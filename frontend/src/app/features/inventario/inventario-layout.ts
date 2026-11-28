@@ -1,11 +1,12 @@
 import { Component } from '@angular/core';
 import { MatTabsModule } from '@angular/material/tabs';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Icono } from '../../shared/icono/icono';
 
 /** Estructura del módulo Inventario: título y pestañas (cada pestaña es una ruta). */
 @Component({
   selector: 'app-inventario-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatTabsModule],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatTabsModule, Icono],
   template: `
     <h1 class="titulo-grande m-0">Inventario</h1>
     <p class="texto-secundario m-0 mt-1">Bienes del grupo, préstamos para actividades y bajas.</p>
@@ -19,6 +20,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
           #rla="routerLinkActive"
           [active]="rla.isActive"
         >
+          <app-icono class="icono-pestana" [nombre]="pestana.icono" />
           {{ pestana.etiqueta }}
         </a>
       }
@@ -30,8 +32,8 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 })
 export class InventarioLayout {
   protected readonly pestanas = [
-    { ruta: 'bienes', etiqueta: 'Bienes' },
-    { ruta: 'prestamos', etiqueta: 'Préstamos' },
-    { ruta: 'categorias', etiqueta: 'Categorías' },
+    { ruta: 'bienes', etiqueta: 'Bienes', icono: 'tali:inventario' },
+    { ruta: 'prestamos', etiqueta: 'Préstamos', icono: 'tali:prestamos' },
+    { ruta: 'categorias', etiqueta: 'Categorías', icono: 'category' },
   ];
 }

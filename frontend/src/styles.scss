@@ -100,3 +100,8 @@ app-root {
 .mdc-tab--active .mat-icon {
   font-variation-settings: 'FILL' 1;
 }
+
+// Ícono a la izquierda del texto en las pestañas de los módulos.
+.icono-pestana {
+  margin-right: 8px;
+}

@@ -22,7 +22,7 @@
             [routerLink]="a.enlace"
             [queryParams]="a.parametros"
           >
-            <mat-icon>{{ a.icono }}</mat-icon>
+            <app-icono [nombre]="a.icono" />
             <span class="flex-1"
               ><strong>{{ a.cantidad }}</strong> {{ a.texto }}</span
             >
@@ -30,7 +30,7 @@
           </a>
         } @else {
           <div class="alerta flex items-center gap-2 p-3" [class.grave]="a.grave">
-            <mat-icon>{{ a.icono }}</mat-icon>
+            <app-icono [nombre]="a.icono" />
             <span
               ><strong>{{ a.cantidad }}</strong> {{ a.texto }}</span
             >
@@ -68,7 +68,7 @@
 
       <mat-card appearance="outlined">
         <mat-card-header>
-          <mat-icon matCardAvatar>diversity_3</mat-icon>
+          <img matCardAvatar class="ficha" src="iconos/ficha/unidades.svg" alt="" />
           <mat-card-title>Cupos por unidad</mat-card-title>
           <mat-card-subtitle>Máximo 32 beneficiarios activos por unidad</mat-card-subtitle>
         </mat-card-header>
@@ -98,7 +98,7 @@
     @if (r.inventario; as inv) {
       <mat-card appearance="outlined">
         <mat-card-header>
-          <mat-icon matCardAvatar>inventory_2</mat-icon>
+          <img matCardAvatar class="ficha" src="iconos/ficha/inventario.svg" alt="" />
           <mat-card-title>{{ inv.bienes }} bienes en inventario</mat-card-title>
           <mat-card-subtitle
             >{{ inv.prestamosActivos }} préstamos activos · {{ inv.prestamosVencidos }}
@@ -132,7 +132,7 @@
     @if (r.usuarios; as u) {
       <mat-card appearance="outlined">
         <mat-card-header>
-          <mat-icon matCardAvatar>manage_accounts</mat-icon>
+          <img matCardAvatar class="ficha" src="iconos/ficha/usuarios.svg" alt="" />
           <mat-card-title>{{ u.activos }} usuarios activos</mat-card-title>
           <mat-card-subtitle>
             {{
@@ -151,7 +151,7 @@
     @if (r.finanzasProximamente) {
       <mat-card appearance="outlined" class="proximamente">
         <mat-card-header>
-          <mat-icon matCardAvatar>account_balance_wallet</mat-icon>
+          <img matCardAvatar class="ficha" src="iconos/ficha/finanzas.svg" alt="" />
           <mat-card-title>Finanzas</mat-card-title>
           <mat-card-subtitle
             >Próximamente: cuotas, ingresos y egresos, y libro de control
@@ -171,7 +171,7 @@
         <mat-card-content class="flex-col gap-1 mt-2">
           @if (b.estadoFicha !== 'al-dia') {
             <span class="aviso flex items-center gap-1">
-              <mat-icon>medical_information</mat-icon>
+              <mat-icon svgIcon="tali:ficha-medica" />
               {{
                 b.estadoFicha === 'sin-ficha'
                   ? 'Falta completar la ficha médica.'

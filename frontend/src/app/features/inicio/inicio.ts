@@ -8,6 +8,7 @@ import { RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth/auth';
 import { Modulo, puedeVerModulo } from '../../core/auth/permisos';
 import { formatearFecha } from '../../core/i18n/fechas';
+import { Icono } from '../../shared/icono/icono';
 import { etiquetaRama } from '../miembros/miembros.models';
 import { ResumenInicio } from './inicio.models';
 
@@ -25,7 +26,7 @@ interface Alerta {
 /** Inicio con un resumen según el rol: cifras, cupos por unidad, alertas con acceso directo y, para apoderados, sus beneficiarios. */
 @Component({
   selector: 'app-inicio',
-  imports: [RouterLink, MatCardModule, MatIconModule, MatButtonModule, MatProgressBarModule],
+  imports: [RouterLink, MatCardModule, MatIconModule, MatButtonModule, MatProgressBarModule, Icono],
   templateUrl: './inicio.html',
   styleUrl: './inicio.scss',
 })
@@ -75,7 +76,7 @@ export class Inicio implements OnInit {
             m.fichasDesactualizadas === 1
               ? 'ficha médica con más de 3 meses'
               : 'fichas médicas con más de 3 meses',
-          icono: 'medical_information',
+          icono: 'tali:ficha-medica',
           grave: false,
           enlace: '/miembros/beneficiarios',
           parametros: { aviso: 'ficha-desactualizada', ...unidad },
@@ -84,7 +85,7 @@ export class Inicio implements OnInit {
         {
           cantidad: cercaDelCupo,
           texto: `${cercaDelCupo === 1 ? 'unidad cerca' : 'unidades cerca'} del cupo (${this.umbralCupo} o más de 32)`,
-          icono: 'groups',
+          icono: 'tali:unidades',
           grave: false,
           enlace: '/miembros/unidades',
           modulo: 'miembros',
@@ -95,7 +96,7 @@ export class Inicio implements OnInit {
       alertas.push({
         cantidad: r.inventario.prestamosVencidos,
         texto: r.inventario.prestamosVencidos === 1 ? 'préstamo vencido' : 'préstamos vencidos',
-        icono: 'schedule',
+        icono: 'tali:prestamos',
         grave: true,
         enlace: '/inventario/prestamos',
         parametros: { estado: 'vencidos' },

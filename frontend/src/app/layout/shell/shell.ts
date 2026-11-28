@@ -13,28 +13,31 @@ import { map } from 'rxjs';
 import { Auth } from '../../core/auth/auth';
 import { Modulo, NOMBRE_ROL, puedeVerModulo } from '../../core/auth/permisos';
 import { PaginadorEspanol } from '../../core/i18n/paginador-es';
+import { Icono } from '../../shared/icono/icono';
 
 interface EnlaceMenu {
   ruta: string;
   etiqueta: string;
+  /** Ícono de Material Symbols, o uno propio con el prefijo `tali:`. */
   icono: string;
   /** Módulo protegido por rol; si no se indica, lo ven todos. */
   modulo?: Modulo;
 }
 
 const ENLACES: EnlaceMenu[] = [
-  { ruta: '/inicio', etiqueta: 'Inicio', icono: 'home' },
+  { ruta: '/inicio', etiqueta: 'Inicio', icono: 'tali:inicio' },
   { ruta: '/miembros', etiqueta: 'Miembros', icono: 'groups', modulo: 'miembros' },
-  { ruta: '/inventario', etiqueta: 'Inventario', icono: 'inventory_2', modulo: 'inventario' },
-  { ruta: '/finanzas', etiqueta: 'Finanzas', icono: 'account_balance_wallet', modulo: 'finanzas' },
+  { ruta: '/inventario', etiqueta: 'Inventario', icono: 'tali:inventario', modulo: 'inventario' },
+  { ruta: '/finanzas', etiqueta: 'Finanzas', icono: 'tali:finanzas', modulo: 'finanzas' },
   { ruta: '/portal', etiqueta: 'Portal de pagos', icono: 'payments', modulo: 'portal' },
-  { ruta: '/usuarios', etiqueta: 'Usuarios', icono: 'manage_accounts', modulo: 'administracion' },
+  { ruta: '/usuarios', etiqueta: 'Usuarios', icono: 'tali:usuarios', modulo: 'administracion' },
 ];
 
 /** Estructura común de la aplicación: barra superior, menú lateral con los módulos y área de contenido. */
 @Component({
   selector: 'app-shell',
   imports: [
+    Icono,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
