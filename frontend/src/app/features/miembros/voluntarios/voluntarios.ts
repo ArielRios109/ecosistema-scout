@@ -20,11 +20,13 @@ import { SolicitudVoluntario, Unidad, VoluntarioResumen } from '../miembros.mode
 import { UnidadesService, VoluntariosService } from '../miembros.service';
 import { CargosDialogo } from './cargos-dialogo';
 import { VoluntarioDialogo } from './voluntario-dialogo';
+import { EstadoVacio } from '../../../shared/estado-vacio/estado-vacio';
 
 /** Voluntarios adultos del grupo con sus cargos vigentes; filtros por unidad y por si tienen cargo. */
 @Component({
   selector: 'app-voluntarios',
   imports: [
+    EstadoVacio,
     FormsModule,
     NgTemplateOutlet,
     MatTableModule,

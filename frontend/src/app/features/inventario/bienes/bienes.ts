@@ -20,11 +20,13 @@ import { AccionesInventario } from '../acciones-inventario';
 import { BienResumen, Categoria, ESTADOS_BIEN, opciones } from '../inventario.models';
 import { FiltroBienes, InventarioService } from '../inventario.service';
 import { PermisosInventario } from '../permisos-inventario';
+import { EstadoVacio } from '../../../shared/estado-vacio/estado-vacio';
 
 /** Listado de bienes con búsqueda, filtros, paginación y exportación a Excel (tarjetas en el celular). */
 @Component({
   selector: 'app-bienes',
   imports: [
+    EstadoVacio,
     FormsModule,
     NgTemplateOutlet,
     MatTableModule,

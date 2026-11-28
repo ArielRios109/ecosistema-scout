@@ -26,11 +26,13 @@ import {
   DatosApoderadoDialogo,
   ResultadoApoderadoDialogo,
 } from './apoderado-dialogo';
+import { EstadoVacio } from '../../../shared/estado-vacio/estado-vacio';
 
 /** Listado de apoderados: búsqueda, registro, edición, cuenta del Portal y eliminación (si no tiene vínculos). */
 @Component({
   selector: 'app-apoderados',
   imports: [
+    EstadoVacio,
     FormsModule,
     NgTemplateOutlet,
     MatTableModule,

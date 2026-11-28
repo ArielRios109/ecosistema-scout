@@ -10,11 +10,12 @@ import { DatosTextoDialogo, TextoDialogo } from '../../../shared/texto-dialogo/t
 import { Categoria } from '../inventario.models';
 import { InventarioService } from '../inventario.service';
 import { PermisosInventario } from '../permisos-inventario';
+import { EstadoVacio } from '../../../shared/estado-vacio/estado-vacio';
 
 /** Categorías de bienes. Se crean y renombran en un modal; solo se eliminan si no tienen bienes. */
 @Component({
   selector: 'app-categorias',
-  imports: [MatButtonModule, MatIconModule, MatListModule, MatTooltipModule],
+  imports: [EstadoVacio, MatButtonModule, MatIconModule, MatListModule, MatTooltipModule],
   template: `
     @if (permisos.gestionar) {
       <div class="flex justify-end mb-2">
@@ -53,7 +54,10 @@ import { PermisosInventario } from '../permisos-inventario';
           }
         </mat-list-item>
       } @empty {
-        <p class="texto-secundario p-3 m-0">Aún no hay categorías.</p>
+        <app-estado-vacio
+          titulo="Aún no hay categorías."
+          texto="Crea la primera para ordenar los bienes del inventario."
+        />
       }
     </mat-list>
   `,

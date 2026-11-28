@@ -58,7 +58,11 @@
         </mat-card-content>
       </mat-card>
     } @empty {
-      <p class="texto-secundario texto-centro p-4">No hay apoderados que coincidan.</p>
+      <app-estado-vacio
+        ilustracion="sin-resultados"
+        titulo="No hay apoderados que coincidan."
+        texto="Prueba con otra búsqueda o cambia los filtros."
+      />
     }
   </div>
 } @else {
@@ -114,8 +118,12 @@
       <tr mat-header-row *matHeaderRowDef="columnas"></tr>
       <tr mat-row *matRowDef="let fila; columns: columnas"></tr>
       <tr class="mat-row" *matNoDataRow>
-        <td class="mat-cell p-3 texto-secundario" [attr.colspan]="columnas.length">
-          No hay apoderados que coincidan.
+        <td class="mat-cell" [attr.colspan]="columnas.length">
+          <app-estado-vacio
+            ilustracion="sin-resultados"
+            titulo="No hay apoderados que coincidan."
+            texto="Prueba con otra búsqueda o cambia los filtros."
+          />
         </td>
       </tr>
     </table>

@@ -106,8 +106,12 @@
     <tr mat-header-row *matHeaderRowDef="columnas()"></tr>
     <tr mat-row *matRowDef="let fila; columns: columnas()"></tr>
     <tr class="mat-row" *matNoDataRow>
-      <td class="mat-cell p-3 texto-secundario" [attr.colspan]="columnas().length">
-        No hay usuarios que coincidan.
+      <td class="mat-cell" [attr.colspan]="columnas().length">
+        <app-estado-vacio
+          ilustracion="sin-resultados"
+          titulo="No hay usuarios que coincidan."
+          texto="Prueba con otra búsqueda o cambia los filtros."
+        />
       </td>
     </tr>
   </table>

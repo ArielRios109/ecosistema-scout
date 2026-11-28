@@ -24,11 +24,13 @@ import {
   UsuarioResumen,
   UsuariosService,
 } from './usuarios.service';
+import { EstadoVacio } from '../../shared/estado-vacio/estado-vacio';
 
 /** Administración de usuarios: listado con búsqueda y filtros, creación, roles, estado y contraseñas temporales. */
 @Component({
   selector: 'app-usuarios',
   imports: [
+    EstadoVacio,
     DatePipe,
     FormsModule,
     MatTableModule,
