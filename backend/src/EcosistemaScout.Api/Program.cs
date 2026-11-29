@@ -132,6 +132,8 @@ using (var scope = app.Services.CreateScope())
         }
     }
 
+    await MigracionFichasAgsch.EjecutarAsync(db, scope.ServiceProvider.GetRequiredService<CifradoFichaMedica>(), app.Logger);
+
     var usuariosDemo = app.Configuration.GetValue("Seed:UsuariosDemo", false);
     await scope.ServiceProvider.GetRequiredService<DatosIniciales>().CargarAsync(usuariosDemo);
     if (usuariosDemo)

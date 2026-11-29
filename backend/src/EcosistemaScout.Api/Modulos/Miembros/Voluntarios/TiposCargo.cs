@@ -28,6 +28,7 @@ public static class TiposCargo
 
     public const long ResponsableGrupo = 1;
     public const long AsistenteGrupo = 2;
+    public const long SecretariaConsejo = 3;
     public const long Colaborador = 13;
 
     public static readonly IReadOnlyList<TipoCargo> Catalogo =

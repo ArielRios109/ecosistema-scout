@@ -1506,6 +1506,14 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasColumnType("bigint")
                         .HasColumnName("beneficiario_id");
 
+                    b.Property<DateTime?>("ConsentimientoEl")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consentimiento_el");
+
+                    b.Property<long?>("ConsentimientoPor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("consentimiento_por");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -1515,6 +1523,11 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                     b.Property<string>("Enfermedades")
                         .HasColumnType("text")
                         .HasColumnName("enfermedades")
+                        .HasAnnotation("Talí:Sensible", true);
+
+                    b.Property<string>("Formulario")
+                        .HasColumnType("text")
+                        .HasColumnName("formulario")
                         .HasAnnotation("Talí:Sensible", true);
 
                     b.Property<string>("GrupoSanguineo")
@@ -1542,6 +1555,14 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasColumnName("restricciones_alimentarias")
                         .HasAnnotation("Talí:Sensible", true);
 
+                    b.Property<DateTime?>("RevisadaEl")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revisada_el");
+
+                    b.Property<long?>("RevisadaPor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("revisada_por");
+
                     b.Property<DateTime>("UpdatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -1557,6 +1578,12 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                     b.HasIndex("BeneficiarioId")
                         .IsUnique()
                         .HasDatabaseName("ix_fichas_medicas_beneficiario_id");
+
+                    b.HasIndex("ConsentimientoPor")
+                        .HasDatabaseName("ix_fichas_medicas_consentimiento_por");
+
+                    b.HasIndex("RevisadaPor")
+                        .HasDatabaseName("ix_fichas_medicas_revisada_por");
 
                     b.ToTable("fichas_medicas", (string)null);
                 });
@@ -2568,6 +2595,18 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_fichas_medicas_beneficiarios_beneficiario_id");
+
+                    b.HasOne("EcosistemaScout.Api.Modulos.Base.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("ConsentimientoPor")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_fichas_medicas_usuarios_consentimiento_por");
+
+                    b.HasOne("EcosistemaScout.Api.Modulos.Base.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("RevisadaPor")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_fichas_medicas_usuarios_revisada_por");
 
                     b.Navigation("Beneficiario");
                 });

@@ -56,6 +56,9 @@ internal static class ModeloMiembros
             e.Property(x => x.Medicamentos).Sensible();
             e.Property(x => x.RestriccionesAlimentarias).Sensible();
             e.Property(x => x.NecesidadesEmocionales).Sensible();
+            e.Property(x => x.Formulario).Sensible();
+            e.HasOne<Usuario>().WithMany().HasForeignKey(x => x.ConsentimientoPor).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<Usuario>().WithMany().HasForeignKey(x => x.RevisadaPor).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(x => x.BeneficiarioId).IsUnique();
             e.HasOne(x => x.Beneficiario).WithOne(b => b.FichaMedica)
                 .HasForeignKey<FichaMedica>(x => x.BeneficiarioId).OnDelete(DeleteBehavior.Cascade);

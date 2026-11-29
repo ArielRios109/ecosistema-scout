@@ -9,28 +9,47 @@ namespace EcosistemaScout.Api.Modulos.Miembros.FichasMedicas;
 
 public enum AccesoFicha { Ninguno, Lectura, Edicion }
 
+/// <summary>Qué puede hacer la persona con la ficha de un beneficiario.</summary>
+/// <param name="EsApoderado">La edita como apoderado: al guardar debe dar su consentimiento ("doy fe y autorizo").</param>
+/// <param name="PuedeRevisar">Puede marcarla como revisada (RG, AG, o RU y AU de la unidad).</param>
+public record PermisoFicha(AccesoFicha Nivel, bool EsApoderado, bool PuedeRevisar)
+{
+    public static PermisoFicha Ninguno { get; } = new(AccesoFicha.Ninguno, false, false);
+}
+
 /// <summary>
-/// Mínimo acceso a la ficha médica (PGS, sección de seguridad): la ven y editan administración, el Responsable de Grupo
-/// y los dirigentes con un cargo vigente en la unidad del beneficiario; el apoderado ve la de sus hijos.
-/// Tesorería, la comisión revisora y los dirigentes de otras unidades no la ven.
+/// Acceso a la ficha médica según el PGS: solo la ven el apoderado correspondiente, el Responsable y el Asistente de
+/// Grupo, y el Responsable y los Asistentes de la unidad del beneficiario (más la cuenta de administración técnica).
+/// La Secretaría del Consejo administra Talí, pero no ve datos de salud. Tampoco la ven tesorería, la comisión revisora
+/// ni los dirigentes de otras unidades.
 /// </summary>
 public class ServicioAccesoFicha(AppDbContext db, IUsuarioActual usuarioActual)
 {
-    public async Task<AccesoFicha> NivelAsync(ClaimsPrincipal usuario, long beneficiarioId, long unidadId, CancellationToken ct)
+    /// <summary>Compatibilidad con quien solo necesita el nivel.</summary>
+    public async Task<AccesoFicha> NivelAsync(ClaimsPrincipal usuario, long beneficiarioId, long unidadId, CancellationToken ct) =>
+        (await PermisoAsync(usuario, beneficiarioId, unidadId, ct)).Nivel;
+
+    public async Task<PermisoFicha> PermisoAsync(ClaimsPrincipal usuario, long beneficiarioId, long unidadId, CancellationToken ct)
     {
-        if (usuario.IsInRole(Roles.Administrador)) return AccesoFicha.Edicion;
-        if (usuarioActual.Id is not { } id) return AccesoFicha.Ninguno;
+        if (usuarioActual.Id is not { } id) return PermisoFicha.Ninguno;
 
         var hoy = DateOnly.FromDateTime(DateTime.Today);
-        var tieneCargo = await db.CargosVoluntario.AnyAsync(c =>
-            c.Voluntario.UsuarioId == id
-            && c.FechaInicio <= hoy && (c.FechaTermino == null || c.FechaTermino >= hoy)
-            && (c.TipoCargoId == TiposCargo.ResponsableGrupo || (c.TipoCargo.EsDirigente && c.UnidadId == unidadId)), ct);
-        if (tieneCargo) return AccesoFicha.Edicion;
+        var cargos = await db.CargosVoluntario.AsNoTracking()
+            .Where(c => c.Voluntario.UsuarioId == id && c.FechaInicio <= hoy && (c.FechaTermino == null || c.FechaTermino >= hoy))
+            .Select(c => new { c.TipoCargoId, c.TipoCargo.EsDirigente, c.UnidadId })
+            .ToListAsync(ct);
+
+        var dirigeElGrupo = cargos.Any(c => c.TipoCargoId is TiposCargo.ResponsableGrupo or TiposCargo.AsistenteGrupo);
+        var dirigeLaUnidad = cargos.Any(c => c.EsDirigente && c.UnidadId == unidadId);
+        if (dirigeElGrupo || dirigeLaUnidad) return new(AccesoFicha.Edicion, false, true);
+
+        // La administración técnica la ve, salvo que esa cuenta sea la de la Secretaría del Consejo (administra sin datos sensibles).
+        var esSecretaria = cargos.Any(c => c.TipoCargoId == TiposCargo.SecretariaConsejo);
+        if (usuario.IsInRole(Roles.Administrador) && !esSecretaria) return new(AccesoFicha.Edicion, false, true);
 
         var esSuApoderado = await db.BeneficiarioApoderado.AnyAsync(v =>
             v.BeneficiarioId == beneficiarioId && v.Apoderado.UsuarioId == id, ct);
-        return esSuApoderado ? AccesoFicha.Lectura : AccesoFicha.Ninguno;
+        return esSuApoderado ? new(AccesoFicha.Edicion, true, false) : PermisoFicha.Ninguno;
     }
 
     /// <summary>Deja en la bitácora que alguien leyó una ficha médica (los cambios ya los registra el interceptor).</summary>

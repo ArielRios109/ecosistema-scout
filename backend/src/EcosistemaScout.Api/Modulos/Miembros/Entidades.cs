@@ -70,7 +70,15 @@ public class FichaMedica : IConFechas
     public string? Medicamentos { get; set; }
     public string? RestriccionesAlimentarias { get; set; }
     public string? NecesidadesEmocionales { get; set; }
+    /// <summary>Ficha completa con el formato oficial de la AGSCH (JSON cifrado; los campos de arriba son su resumen).</summary>
+    public string? Formulario { get; set; }
     public long? ActualizadoPor { get; set; }
+    /// <summary>El apoderado dio fe de los datos y autorizó su uso (reemplaza su firma en el formato).</summary>
+    public DateTime? ConsentimientoEl { get; set; }
+    public long? ConsentimientoPor { get; set; }
+    /// <summary>La revisó el RU, un AU, el RG o el AG (reemplaza la firma del dirigente responsable).</summary>
+    public DateTime? RevisadaEl { get; set; }
+    public long? RevisadaPor { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 

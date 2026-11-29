@@ -121,23 +121,48 @@ public class FichaMedicaTests(FabricaApiPruebas fabrica) : IClassFixture<Fabrica
     }
 
     [Fact]
-    public async Task Apoderado_VeLaFichaDeSuHijo_PeroNoLaModifica_YLaLecturaQuedaEnLaBitacora()
+    public async Task Apoderado_LlenaLaFichaDeSuHijo_ConConsentimiento_YQuedaPendienteDeRevision()
     {
         using var scope = fabrica.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var hijoId = await db.BeneficiarioApoderado
             .Where(v => v.Apoderado.Email == "apoderado@demo.cl").Select(v => v.BeneficiarioId).FirstAsync();
         var ruta = $"/api/miembros/beneficiarios/{hijoId}/ficha-medica";
-        var admin = await fabrica.ClienteComoAsync("admin@demo.cl");
-        await admin.PutAsJsonAsync(ruta, Ficha);
         var apoderado = await fabrica.ClienteComoAsync("apoderado@demo.cl");
+        var admin = await fabrica.ClienteComoAsync("admin@demo.cl");
+        var completa = new FichaAgsch
+        {
+            Prevision = "isapre", PrevisionDetalle = "Colmena", GrupoSanguineo = "a+", TieneAlergias = "si", Alergias = "Penicilina",
+            Enfermedades = ["asma", "otra"], EnfermedadOtra = "Rinitis", DiagnosticoCaracteristicas = "no", AplicaGineco = "n/a",
+        };
 
-        var lectura = await apoderado.GetAsync(ruta);
-        var edicion = await apoderado.PutAsJsonAsync(ruta, Ficha);
+        var sinConsentimiento = await apoderado.PutAsJsonAsync(ruta, Ficha with { Formulario = completa });
+        var conConsentimiento = (await (await apoderado.PutAsJsonAsync(ruta, Ficha with { Formulario = completa, Consentimiento = true }))
+            .LeerAsync<FichaMedicaDto>()).Datos!;
+        var revisada = (await (await admin.PostAsync($"{ruta}/revisar", null)).LeerAsync<FichaMedicaDto>()).Datos!;
+        var noRevisa = await apoderado.PostAsync($"{ruta}/revisar", null);
 
-        Assert.Equal(HttpStatusCode.OK, lectura.StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, edicion.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, sinConsentimiento.StatusCode);
+        Assert.NotNull(conConsentimiento.ConsentimientoEl);
+        Assert.Null(conConsentimiento.RevisadaEl);
+        Assert.Equal("A+", conConsentimiento.Formulario!.GrupoSanguineo);
+        Assert.Equal("Asma, Rinitis", conConsentimiento.Enfermedades);
+        Assert.Equal("Isapre Colmena", conConsentimiento.Prevision);
+        Assert.NotNull(revisada.RevisadaEl);
+        Assert.Equal(HttpStatusCode.Forbidden, noRevisa.StatusCode);
         var fichaId = await db.FichasMedicas.Where(f => f.BeneficiarioId == hijoId).Select(f => f.Id).SingleAsync();
+        await apoderado.GetAsync(ruta);
         Assert.True(await db.Bitacora.AnyAsync(b => b.Accion == "leer" && b.Entidad == "fichas_medicas" && b.EntidadId == fichaId));
+    }
+
+    [Fact]
+    public async Task FichaCompleta_ConRespuestaInvalida_Devuelve400()
+    {
+        var admin = await fabrica.ClienteComoAsync("admin@demo.cl");
+        var (_, ruta) = await NuevoBeneficiarioAsync();
+
+        var respuesta = await admin.PutAsJsonAsync(ruta, Ficha with { Formulario = new FichaAgsch { TieneAlergias = "quizas" } });
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
     }
 }
