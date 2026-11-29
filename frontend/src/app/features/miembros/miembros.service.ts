@@ -14,6 +14,7 @@ import {
   BeneficiarioResumen,
   ContactoEmergencia,
   EstadoBeneficiario,
+  FichaAgsch,
   FichaMedica,
   MovimientoHistorial,
   Patrulla,
@@ -281,8 +282,22 @@ export class FichaMedicaService {
     return this.http.get<FichaMedica>(this.ruta(beneficiarioId));
   }
 
-  guardar(beneficiarioId: number, datos: SolicitudFichaMedica): Observable<FichaMedica> {
-    return this.http.put<FichaMedica>(this.ruta(beneficiarioId), datos, conMensaje());
+  /** Guarda la ficha completa. El apoderado debe enviar su consentimiento. */
+  guardar(
+    beneficiarioId: number,
+    formulario: FichaAgsch,
+    consentimiento: boolean,
+  ): Observable<FichaMedica> {
+    return this.http.put<FichaMedica>(
+      this.ruta(beneficiarioId),
+      { formulario, consentimiento },
+      conMensaje(),
+    );
+  }
+
+  /** La deja como revisada por quien consulta (RG, AG, o RU y AU de la unidad). */
+  revisar(beneficiarioId: number): Observable<FichaMedica> {
+    return this.http.post<FichaMedica>(`${this.ruta(beneficiarioId)}/revisar`, null, conMensaje());
   }
 }
 

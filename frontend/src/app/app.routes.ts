@@ -76,6 +76,15 @@ export const routes: Routes = [
           import('./features/configuracion/configuracion').then((m) => m.Configuracion),
         title: 'Configuración del grupo · Talí',
       },
+      // Sin rolGuard: el apoderado llega desde su inicio; la API decide quién puede ver cada ficha.
+      {
+        path: 'ficha-medica/:id',
+        loadComponent: () =>
+          import('./features/miembros/ficha-medica/ficha-medica-pagina').then(
+            (m) => m.FichaMedicaPagina,
+          ),
+        title: 'Ficha médica · Talí',
+      },
       {
         path: 'cambiar-password',
         loadComponent: () =>

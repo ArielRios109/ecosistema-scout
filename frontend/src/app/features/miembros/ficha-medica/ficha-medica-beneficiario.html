@@ -1,0 +1,239 @@
+@if (ficha(); as f) {
+  @if (f.encabezado; as e) {
+    <section class="encabezado-ficha p-3 mt-3 mb-3">
+      <dl class="datos m-0">
+        <div>
+          <dt>Nombre</dt>
+          <dd>{{ e.nombre }}</dd>
+        </div>
+        <div>
+          <dt>RUN</dt>
+          <dd>{{ e.rut }}</dd>
+        </div>
+        <div>
+          <dt>Fecha de nacimiento</dt>
+          <dd>{{ e.fechaNacimiento | date: 'dd-MM-yyyy' }} ({{ e.edad }} años)</dd>
+        </div>
+        <div>
+          <dt>Grupo</dt>
+          <dd>{{ e.grupo }}</dd>
+        </div>
+        <div>
+          <dt>Rama y unidad</dt>
+          <dd>{{ e.rama }} · {{ e.unidad }}</dd>
+        </div>
+        <div>
+          <dt>Zona y distrito</dt>
+          <dd>{{ e.zona ?? 'Sin información' }} · {{ e.distrito ?? 'Sin información' }}</dd>
+        </div>
+        <div class="completo">
+          <dt>Contactos de emergencia</dt>
+          <dd>
+            @for (c of e.contactos; track $index) {
+              {{ c.nombre }}{{ c.parentesco ? ' (' + c.parentesco + ')' : '' }}: {{ c.telefono
+              }}{{ $last ? '' : ' · ' }}
+            } @empty {
+              Sin contactos registrados.
+            }
+          </dd>
+        </div>
+      </dl>
+    </section>
+  }
+
+  <div class="flex items-center justify-between gap-2 mb-3 estado">
+    <div class="flex-col gap-1">
+      <p class="flex items-center gap-1 texto-secundario m-0">
+        <mat-icon class="icono">lock</mat-icon>
+        @if (f.existe) {
+          Actualizada el {{ f.actualizadaEl | date: 'dd-MM-yyyy HH:mm'
+          }}{{ f.actualizadaPor ? ' por ' + f.actualizadaPor : '' }}.
+        } @else {
+          Aún no tiene ficha médica registrada.
+        }
+        Información confidencial.
+      </p>
+      @if (f.consentimientoEl) {
+        <p class="flex items-center gap-1 texto-secundario m-0">
+          <mat-icon class="icono">verified_user</mat-icon>
+          Consentimiento del apoderado: {{ f.consentimientoPor }}, el
+          {{ f.consentimientoEl | date: 'dd-MM-yyyy' }}.
+        </p>
+      }
+      @if (f.existe) {
+        <p class="flex items-center gap-1 texto-secundario m-0">
+          <mat-icon class="icono">{{ f.revisadaEl ? 'task_alt' : 'pending' }}</mat-icon>
+          @if (f.revisadaEl) {
+            Revisada por {{ f.revisadaPor }} el {{ f.revisadaEl | date: 'dd-MM-yyyy' }}.
+          } @else {
+            Pendiente de revisión por el equipo de la unidad.
+          }
+        </p>
+      }
+    </div>
+    @if (!editando()) {
+      <div class="flex gap-2 acciones">
+        @if (f.existe && f.puedeRevisar && !f.revisadaEl) {
+          <button mat-stroked-button type="button" (click)="revisar()">
+            <mat-icon>task_alt</mat-icon>
+            Marcar como revisada
+          </button>
+        }
+        @if (f.puedeEditar) {
+          <button mat-flat-button type="button" (click)="editar()">
+            <mat-icon>{{ f.existe ? 'edit' : 'add' }}</mat-icon>
+            {{ f.existe ? 'Actualizar ficha' : 'Completar ficha' }}
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  @if (f.desactualizada && !editando()) {
+    <p class="alerta flex items-center gap-2 m-0 mb-3 p-3">
+      <mat-icon>update</mat-icon>
+      Pasó el plazo de vigencia desde el último cambio: hay que revisarla y actualizarla con la
+      familia.
+    </p>
+  }
+
+  @if (editando()) {
+    <form [formGroup]="formulario" class="formulario" (ngSubmit)="guardar()">
+      <mat-stepper orientation="vertical" #stepper>
+        @for (bloque of bloques; track bloque.titulo) {
+          <mat-step [label]="bloque.titulo">
+            <div class="flex-col gap-2 pt-2">
+              @for (campo of bloque.campos; track campo.clave) {
+                <ng-container *ngTemplateOutlet="control; context: { $implicit: campo }" />
+              }
+            </div>
+            <div class="flex gap-2 mt-2">
+              @if (!$first) {
+                <button mat-button type="button" matStepperPrevious>Anterior</button>
+              }
+              @if (!$last) {
+                <button mat-stroked-button type="button" matStepperNext>Siguiente</button>
+              }
+            </div>
+          </mat-step>
+        }
+      </mat-stepper>
+
+      @if (f.esApoderado) {
+        <mat-checkbox [formControl]="consentimiento" class="mt-3 consentimiento">
+          Doy fe de que la información es real y autorizo su uso por el equipo de dirigentes en las
+          actividades del grupo.
+        </mat-checkbox>
+      }
+      <div class="flex gap-2 justify-end mt-2">
+        <button mat-button type="button" (click)="editando.set(false)">Cancelar</button>
+        <button mat-flat-button type="submit" [disabled]="!puedeGuardar()">Guardar ficha</button>
+      </div>
+    </form>
+  } @else if (f.formulario; as respuestas) {
+    @for (bloque of bloquesConDatos(); track bloque.titulo) {
+      <section class="bloque mb-3">
+        <h3 class="flex items-center gap-1 m-0 mb-2">
+          <mat-icon class="icono">{{ bloque.icono }}</mat-icon>{{ bloque.titulo }}
+        </h3>
+        <dl class="datos m-0">
+          @for (campo of bloque.campos; track campo.clave) {
+            <ng-container
+              *ngTemplateOutlet="lectura; context: { $implicit: campo, respuestas: respuestas }"
+            />
+          }
+        </dl>
+      </section>
+    }
+  }
+}
+
+<!-- Control de un campo; si es Sí/No con detalle, el detalle aparece al responder Sí. -->
+<ng-template #control let-campo>
+  @switch (campo.tipo) {
+    @case ('sino') {
+      <div class="flex-col gap-1">
+        <span class="pregunta">{{ campo.etiqueta }}</span>
+        <mat-button-toggle-group
+          [formControl]="formulario.controls[campo.clave]"
+          [attr.aria-label]="campo.etiqueta"
+          hideSingleSelectionIndicator
+        >
+          @for (r of respuestas; track r.valor) {
+            <mat-button-toggle [value]="r.valor">{{ r.etiqueta }}</mat-button-toggle>
+          }
+        </mat-button-toggle-group>
+      </div>
+    }
+    @case ('enfermedades') {
+      <span class="pregunta">{{ campo.etiqueta }}</span>
+      <mat-chip-listbox
+        multiple
+        [formControl]="formulario.controls[campo.clave]"
+        [attr.aria-label]="campo.etiqueta"
+      >
+        @for (o of campo.opciones; track o.valor) {
+          <mat-chip-option [value]="o.valor">{{ o.etiqueta }}</mat-chip-option>
+        }
+      </mat-chip-listbox>
+    }
+    @case ('opciones') {
+      <mat-form-field appearance="outline" class="campo">
+        <mat-label>{{ campo.etiqueta }}</mat-label>
+        <mat-select [formControl]="formulario.controls[campo.clave]">
+          <mat-option [value]="null">Sin responder</mat-option>
+          @for (o of campo.opciones; track o.valor) {
+            <mat-option [value]="o.valor">{{ o.etiqueta }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+    @case ('texto') {
+      <mat-form-field appearance="outline" class="campo">
+        <mat-label>{{ campo.etiqueta }}</mat-label>
+        <input matInput [formControl]="formulario.controls[campo.clave]" maxlength="1000" />
+        @if (campo.ayuda) {
+          <mat-hint>{{ campo.ayuda }}</mat-hint>
+        }
+      </mat-form-field>
+    }
+    @default {
+      <mat-form-field appearance="outline" class="ancho-completo">
+        <mat-label>{{ campo.etiqueta }}</mat-label>
+        <textarea
+          matInput
+          [formControl]="formulario.controls[campo.clave]"
+          rows="2"
+          maxlength="1000"
+        ></textarea>
+        @if (campo.ayuda) {
+          <mat-hint>{{ campo.ayuda }}</mat-hint>
+        }
+      </mat-form-field>
+    }
+  }
+  @if (campo.detalle && muestraDetalle(campo, valor(campo.clave))) {
+    <div class="detalle flex-col gap-2">
+      @for (d of campo.detalle; track d.clave) {
+        <ng-container *ngTemplateOutlet="control; context: { $implicit: d }" />
+      }
+    </div>
+  }
+</ng-template>
+
+<!-- Respuesta de un campo en la vista de lectura (se omite si no se respondió). -->
+<ng-template #lectura let-campo let-respuestas="respuestas">
+  @if (texto(campo, respuestas); as t) {
+    <div [class.completo]="campo.tipo === 'area' || campo.tipo === 'enfermedades'">
+      <dt>{{ campo.etiqueta }}</dt>
+      <dd>{{ t }}</dd>
+    </div>
+  }
+  @if (campo.detalle && muestraDetalle(campo, respuestas[campo.clave])) {
+    @for (d of campo.detalle; track d.clave) {
+      <ng-container
+        *ngTemplateOutlet="lectura; context: { $implicit: d, respuestas: respuestas }"
+      />
+    }
+  }
+</ng-template>

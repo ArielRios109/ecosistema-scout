@@ -200,14 +200,55 @@ export interface FichaMedica {
   necesidadesEmocionales: string | null;
   actualizadaEl: string | null;
   actualizadaPor: string | null;
-  /** Más de 3 meses desde su último cambio. */
+  /** Pasó la vigencia configurada (3 meses por defecto) desde su último cambio. */
   desactualizada: boolean;
+  /** Ficha completa con el formato oficial de la AGSCH. */
+  formulario: FichaAgsch | null;
+  encabezado: EncabezadoFicha | null;
+  consentimientoEl: string | null;
+  consentimientoPor: string | null;
+  revisadaEl: string | null;
+  revisadaPor: string | null;
+  puedeEditar: boolean;
+  /** Quien consulta es su apoderado: al guardar debe dar su consentimiento. */
+  esApoderado: boolean;
+  puedeRevisar: boolean;
 }
 
-export type SolicitudFichaMedica = Omit<
+/** Resumen de la ficha que se usa en la inscripción (el formato completo se llena después). */
+export type SolicitudFichaMedica = Pick<
   FichaMedica,
-  'existe' | 'actualizadaEl' | 'actualizadaPor' | 'desactualizada'
+  | 'prevision'
+  | 'grupoSanguineo'
+  | 'alergias'
+  | 'enfermedades'
+  | 'medicamentos'
+  | 'restriccionesAlimentarias'
+  | 'necesidadesEmocionales'
 >;
+
+/** Datos personales y de grupo que la ficha toma de Miembros. */
+export interface EncabezadoFicha {
+  nombre: string;
+  rut: string;
+  fechaNacimiento: string;
+  edad: number;
+  grupo: string;
+  rama: string;
+  unidad: string;
+  zona: string | null;
+  distrito: string | null;
+  contactos: { nombre: string; parentesco: string | null; telefono: string }[];
+}
+
+/**
+ * Respuestas de la "Ficha Médica y de Necesidades Emocionales" de la AGSCH. Las preguntas Sí/No guardan
+ * 'si', 'no', 's/i' (sin información) o 'n/a' (no aplica).
+ */
+export interface FichaAgsch {
+  [clave: string]: string | string[] | null | undefined;
+  enfermedades?: string[];
+}
 
 export const GRUPOS_SANGUINEOS = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
 export const PREVISIONES = ['Fonasa', 'Isapre', 'Capredena', 'Dipreca', 'Particular', 'Otra'];

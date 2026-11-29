@@ -16,6 +16,15 @@ const VACIA: FichaMedica = {
   actualizadaEl: null,
   actualizadaPor: null,
   desactualizada: false,
+  formulario: null,
+  encabezado: null,
+  consentimientoEl: null,
+  consentimientoPor: null,
+  revisadaEl: null,
+  revisadaPor: null,
+  puedeEditar: true,
+  esApoderado: false,
+  puedeRevisar: true,
 };
 
 async function mostrar(ficha: FichaMedica) {
@@ -32,6 +41,9 @@ async function mostrar(ficha: FichaMedica) {
   return { pagina: fixture.nativeElement as HTMLElement, fixture, http };
 }
 
+const boton = (pagina: HTMLElement, texto: string) =>
+  [...pagina.querySelectorAll('button')].find((b) => b.textContent?.includes(texto))!;
+
 describe('FichaMedicaBeneficiario', () => {
   it('sin ficha, invita a completarla', async () => {
     const { pagina } = await mostrar(VACIA);
@@ -40,37 +52,56 @@ describe('FichaMedicaBeneficiario', () => {
     expect(pagina.textContent).toContain('Completar ficha');
   });
 
-  it('con ficha, muestra los datos y quién la actualizó', async () => {
+  it('con ficha, muestra las respuestas por bloque y que falta revisarla', async () => {
     const { pagina } = await mostrar({
       ...VACIA,
       existe: true,
-      alergias: 'Penicilina',
-      grupoSanguineo: 'O+',
       actualizadaEl: '2026-11-27T05:54:00Z',
       actualizadaPor: 'Administración Demo',
+      formulario: {
+        tieneAlergias: 'si',
+        alergias: 'Penicilina',
+        grupoSanguineo: 'O+',
+        enfermedades: ['asma'],
+      },
     });
 
+    expect(pagina.textContent).toContain('Antecedentes médicos');
     expect(pagina.textContent).toContain('Penicilina');
-    expect(pagina.textContent).toContain('O+');
-    expect(pagina.textContent).toContain('por Administración Demo');
-    expect(pagina.textContent).toContain('Editar ficha');
+    expect(pagina.textContent).toContain('Asma');
+    expect(pagina.textContent).not.toContain('Salud dental');
+    expect(pagina.textContent).toContain('Pendiente de revisión');
+    expect(pagina.textContent).toContain('Marcar como revisada');
   });
 
-  it('al guardar envía los textos vacíos como null', async () => {
-    const { pagina, fixture, http } = await mostrar(VACIA);
-    (pagina.querySelector('button') as HTMLButtonElement).click();
+  it('el apoderado solo guarda con su consentimiento y no envía los detalles de respuestas No', async () => {
+    const { pagina, fixture, http } = await mostrar({
+      ...VACIA,
+      esApoderado: true,
+      puedeRevisar: false,
+    });
+    boton(pagina, 'Completar ficha').click();
     fixture.detectChanges();
     const componente = fixture.componentInstance as unknown as {
       formulario: { patchValue: (v: object) => void };
-      guardar: () => void;
     };
-    componente.formulario.patchValue({ alergias: '  Penicilina ', enfermedades: '   ' });
+    componente.formulario.patchValue({
+      tieneAlergias: 'no',
+      alergias: 'quedó escrito',
+      peso: ' 40 ',
+    });
+    await fixture.whenStable();
+    expect(boton(pagina, 'Guardar ficha').disabled).toBe(true);
 
-    componente.guardar();
+    (pagina.querySelector('mat-checkbox input') as HTMLInputElement).click();
+    await fixture.whenStable();
+    boton(pagina, 'Guardar ficha').click();
 
-    const peticion = http.expectOne((r) => r.method === 'PUT');
-    expect(peticion.request.body).toEqual(
-      expect.objectContaining({ alergias: 'Penicilina', enfermedades: null, prevision: null }),
+    const cuerpo = http.expectOne((r) => r.method === 'PUT').request.body;
+    expect(cuerpo.consentimiento).toBe(true);
+    expect(cuerpo.formulario).toEqual(
+      expect.objectContaining({ tieneAlergias: 'no', peso: '40', enfermedades: [] }),
     );
+    expect(cuerpo.formulario.alergias).toBeUndefined();
   });
 });
