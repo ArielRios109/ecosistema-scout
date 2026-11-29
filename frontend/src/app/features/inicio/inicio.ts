@@ -90,6 +90,27 @@ export class Inicio implements OnInit {
           modulo: 'miembros',
         },
         {
+          cantidad: m.certificadosPendientes,
+          texto:
+            m.certificadosPendientes === 1
+              ? 'dirigente con certificados faltantes o vencidos'
+              : 'dirigentes con certificados faltantes o vencidos',
+          icono: 'assignment_late',
+          grave: false,
+          enlace: '/miembros/voluntarios',
+          parametros: { certificados: 'pendientes' },
+          modulo: 'miembros',
+        },
+        {
+          cantidad: m.imagenPendiente,
+          texto: 'sin autorización de imagen y voz vigente',
+          icono: 'no_photography',
+          grave: false,
+          enlace: '/miembros/beneficiarios',
+          parametros: { aviso: 'imagen-pendiente', ...unidad },
+          modulo: 'miembros',
+        },
+        {
           cantidad: sobreElCupo,
           texto:
             sobreElCupo === 1 ? 'unidad sobre el cupo máximo' : 'unidades sobre el cupo máximo',

@@ -20,6 +20,10 @@ export interface ResumenMiembros {
   sinFicha: number;
   egresos: number;
   sobreEdadMaxima: number;
+  /** Beneficiarios activos sin autorización de imagen y voz vigente. */
+  imagenPendiente: number;
+  /** Dirigentes con certificados faltantes o vencidos. */
+  certificadosPendientes: number;
 }
 
 export interface ResumenInventario {

@@ -5,6 +5,7 @@ using EcosistemaScout.Api.Modulos.Base.Configuracion;
 using EcosistemaScout.Api.Modulos.Miembros;
 using EcosistemaScout.Api.Modulos.Miembros.Beneficiarios;
 using EcosistemaScout.Api.Modulos.Miembros.Unidades;
+using EcosistemaScout.Api.Modulos.Miembros.Voluntarios;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -18,7 +19,8 @@ public record CupoUnidad(long Id, string Nombre, string Rama, int Activos, int M
 /// <summary>Cifras de Miembros según el alcance de quien consulta (Alcance nombra lo que ve: el grupo o sus unidades).</summary>
 public record ResumenMiembros(
     string Alcance, long? UnidadId, int BeneficiariosActivos, int Voluntarios, IReadOnlyList<ConteoRama> PorRama,
-    IReadOnlyList<CupoUnidad> Unidades, int FichasDesactualizadas, int SinFicha, int Egresos, int SobreEdadMaxima);
+    IReadOnlyList<CupoUnidad> Unidades, int FichasDesactualizadas, int SinFicha, int Egresos, int SobreEdadMaxima,
+    int ImagenPendiente, int CertificadosPendientes);
 
 public record PrestamoVencidoBreve(long BienId, string Bien, string Destinatario, DateOnly FechaDevolucionEsperada);
 
@@ -95,7 +97,12 @@ public class InicioController(
             await AvisosBeneficiario.Filtrar(activos, AvisosBeneficiario.FichaDesactualizada, p).CountAsync(ct),
             await AvisosBeneficiario.Filtrar(activos, AvisosBeneficiario.SinFicha, p).CountAsync(ct),
             await AvisosBeneficiario.Filtrar(activos, AvisosBeneficiario.Egreso, p).CountAsync(ct),
-            await AvisosBeneficiario.Filtrar(activos, AvisosBeneficiario.EdadMaxima, p).CountAsync(ct));
+            await AvisosBeneficiario.Filtrar(activos, AvisosBeneficiario.EdadMaxima, p).CountAsync(ct),
+            await AvisosBeneficiario.Filtrar(activos, AvisosBeneficiario.ImagenPendiente, p).CountAsync(ct),
+            await VoluntariosController.FiltrarCertificadosPendientes(
+                db.Voluntarios.AsNoTracking().Where(v => visible.TodoElGrupo
+                    || v.Cargos.Any(c => c.UnidadId != null && visible.Unidades.Contains(c.UnidadId.Value))),
+                hoy, hoy.AddMonths(-ParametrosGrupo.MesesVigenciaCertificados)).CountAsync(ct));
     }
 
     private async Task<ResumenInventario> InventarioAsync(CancellationToken ct)
