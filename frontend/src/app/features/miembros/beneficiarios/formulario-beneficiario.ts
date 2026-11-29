@@ -155,10 +155,7 @@ export class CamposPersonales {
           (selectionChange)="grupo().get('patrullaId')?.setValue(null)"
         >
           @for (u of unidades(); track u.id) {
-            <mat-option
-              [value]="u.id"
-              [disabled]="u.beneficiarios >= u.maximo && u.id !== unidadActual()"
-            >
+            <mat-option [value]="u.id">
               {{ u.nombre }} · {{ etiquetaRama(u.rama) }}
               {{ u.beneficiarios >= u.maximo ? '(completa)' : '' }}
             </mat-option>
@@ -174,14 +171,9 @@ export class CamposPersonales {
         <mat-select formControlName="patrullaId">
           <mat-option [value]="null">Sin {{ subgrupo().nombre }}</mat-option>
           @for (p of patrullas(); track p.id) {
-            <mat-option
-              [value]="p.id"
-              [disabled]="completa(p.beneficiarios) && p.id !== patrullaActual()"
-            >
-              {{ p.nombre }}
-              @if (subgrupo().maximo) {
-                · {{ p.beneficiarios }}/{{ subgrupo().maximo }}
-              }
+            <mat-option [value]="p.id">
+              {{ p.nombre }} · {{ p.beneficiarios }}/{{ subgrupo().maximo }}
+              {{ completa(p.beneficiarios) ? '(completa)' : '' }}
             </mat-option>
           }
         </mat-select>
@@ -229,7 +221,7 @@ export class CamposPersonales {
 export class CamposUbicacion {
   readonly grupo = input.required<FormGroup>();
   readonly unidades = input.required<Unidad[]>();
-  /** Unidad y patrulla actuales al editar: se pueden mantener aunque estén completas o desactivadas. */
+  /** Unidad y patrulla actuales al editar: se pueden mantener aunque estén desactivadas. */
   readonly unidadActual = input<number | null>(null);
   readonly patrullaActual = input<number | null>(null);
   protected readonly hoy = new Date();

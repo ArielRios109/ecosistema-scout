@@ -51,7 +51,10 @@ export class Inicio implements OnInit {
     const alertas: Alerta[] = [];
     const m = r.miembros;
     if (m) {
-      const cercaDelCupo = m.unidades.filter((u) => this.cercaDelCupo(u)).length;
+      const sobreElCupo = m.unidades.filter((u) => u.activos > u.maximo).length;
+      const cercaDelCupo = m.unidades.filter(
+        (u) => this.cercaDelCupo(u) && u.activos <= u.maximo,
+      ).length;
       alertas.push(
         {
           cantidad: m.sobreEdadMaxima,
@@ -81,6 +84,15 @@ export class Inicio implements OnInit {
           grave: false,
           enlace: '/miembros/beneficiarios',
           parametros: { aviso: 'ficha-desactualizada', ...unidad },
+          modulo: 'miembros',
+        },
+        {
+          cantidad: sobreElCupo,
+          texto:
+            sobreElCupo === 1 ? 'unidad sobre el cupo máximo' : 'unidades sobre el cupo máximo',
+          icono: 'tali:unidades',
+          grave: true,
+          enlace: '/miembros/unidades',
           modulo: 'miembros',
         },
         {
