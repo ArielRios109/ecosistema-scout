@@ -1,13 +1,9 @@
-<header class="flex items-center justify-between gap-3 mb-3">
-  <div>
-    <h1 class="titulo-grande m-0">Usuarios</h1>
-    <p class="texto-secundario m-0 mt-1">Cuentas de acceso a Talí y sus roles.</p>
-  </div>
+<app-encabezado-pagina titulo="Usuarios" descripcion="Cuentas de acceso a Talí y sus roles.">
   <button mat-flat-button (click)="nuevo()">
     <mat-icon>person_add</mat-icon>
     Nuevo usuario
   </button>
-</header>
+</app-encabezado-pagina>
 
 <div class="filtros flex gap-2 mb-2">
   <mat-form-field appearance="outline" class="flex-1" subscriptSizing="dynamic">

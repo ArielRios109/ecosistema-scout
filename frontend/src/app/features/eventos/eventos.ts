@@ -26,6 +26,7 @@ import {
 import { DatosEventoDialogo, EventoDialogo } from './evento-dialogo';
 import { Evento, TIPOS_EVENTO, tipoEvento } from './eventos.models';
 import { EventosService } from './eventos.service';
+import { EncabezadoPagina } from '../../shared/encabezado-pagina/encabezado-pagina';
 
 type Vista = 'mes' | 'semana';
 
@@ -35,7 +36,13 @@ type Vista = 'mes' | 'semana';
  */
 @Component({
   selector: 'app-eventos',
-  imports: [MatButtonModule, MatButtonToggleModule, MatChipsModule, MatIconModule],
+  imports: [
+    EncabezadoPagina,
+    MatButtonModule,
+    MatButtonToggleModule,
+    MatChipsModule,
+    MatIconModule,
+  ],
   templateUrl: './eventos.html',
   styleUrl: './eventos.scss',
 })

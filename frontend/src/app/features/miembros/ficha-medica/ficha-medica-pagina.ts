@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { FichaMedicaBeneficiario } from './ficha-medica-beneficiario';
+import { EncabezadoPagina } from '../../../shared/encabezado-pagina/encabezado-pagina';
 
 /**
  * Ficha médica en su propia página, para que el apoderado la llene y la actualice desde su inicio sin entrar a
@@ -10,17 +11,16 @@ import { FichaMedicaBeneficiario } from './ficha-medica-beneficiario';
  */
 @Component({
   selector: 'app-ficha-medica-pagina',
-  imports: [RouterLink, MatButtonModule, MatIconModule, FichaMedicaBeneficiario],
+  imports: [EncabezadoPagina, RouterLink, MatButtonModule, MatIconModule, FichaMedicaBeneficiario],
   template: `
     <a mat-button routerLink="/inicio" class="mb-2">
       <mat-icon>arrow_back</mat-icon>
       Volver al inicio
     </a>
-    <h2 class="titulo-grande m-0">Ficha médica y de necesidades emocionales</h2>
-    <p class="texto-secundario m-0">
-      Formato oficial de la AGSCH. Mantenla al día: el equipo de dirigentes la usa en las
-      actividades.
-    </p>
+    <app-encabezado-pagina
+      titulo="Ficha médica y de necesidades emocionales"
+      descripcion="Formato oficial de la AGSCH. Mantenla al día: el equipo de dirigentes la usa en las actividades."
+    />
     <app-ficha-medica-beneficiario [beneficiarioId]="id()" />
   `,
 })

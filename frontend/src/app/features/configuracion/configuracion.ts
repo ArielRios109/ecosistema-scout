@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MOSTRAR_MENSAJE_EXITO } from '../../core/api/respuesta-interceptor';
 import { ConCambiosSinGuardar } from '../../shared/confirmacion/cambios-sin-guardar.guard';
 import { etiquetaRama } from '../miembros/miembros.models';
+import { EncabezadoPagina } from '../../shared/encabezado-pagina/encabezado-pagina';
 
 export interface ConfiguracionGrupo {
   nombreGrupo: string;
@@ -90,6 +91,7 @@ const REGLAS: {
 @Component({
   selector: 'app-configuracion',
   imports: [
+    EncabezadoPagina,
     ReactiveFormsModule,
     MatCardModule,
     MatFormFieldModule,
@@ -97,11 +99,10 @@ const REGLAS: {
     MatButtonModule,
   ],
   template: `
-    <h1 class="titulo-grande m-0">Configuración del grupo</h1>
-    <p class="texto-secundario m-0 mt-1">
-      Datos del grupo y reglas del PGS. Cuando una regla no se cumple, Talí avisa, pero no impide
-      registrar.
-    </p>
+    <app-encabezado-pagina
+      titulo="Configuración del grupo"
+      descripcion="Datos del grupo y reglas del PGS. Cuando una regla no se cumple, Talí avisa, pero no impide registrar."
+    />
 
     <form [formGroup]="formulario" (ngSubmit)="guardar()" class="mt-3 flex-col gap-3">
       <mat-card appearance="outlined">

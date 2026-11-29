@@ -2,16 +2,17 @@ import { Component } from '@angular/core';
 import { MatTabsModule } from '@angular/material/tabs';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Icono } from '../../shared/icono/icono';
+import { EncabezadoPagina } from '../../shared/encabezado-pagina/encabezado-pagina';
 
 /** Estructura del módulo Miembros: título y pestañas de navegación (cada pestaña es una ruta). */
 @Component({
   selector: 'app-miembros-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatTabsModule, Icono],
+  imports: [EncabezadoPagina, RouterOutlet, RouterLink, RouterLinkActive, MatTabsModule, Icono],
   template: `
-    <h1 class="titulo-grande m-0">Miembros</h1>
-    <p class="texto-secundario m-0 mt-1">
-      Beneficiarios, unidades, apoderados y voluntarios del grupo.
-    </p>
+    <app-encabezado-pagina
+      titulo="Miembros"
+      descripcion="Beneficiarios, unidades, apoderados y voluntarios del grupo."
+    />
 
     <nav mat-tab-nav-bar [tabPanel]="panel" class="mt-2 mb-3" aria-label="Secciones de Miembros">
       @for (pestana of pestanas; track pestana.ruta) {

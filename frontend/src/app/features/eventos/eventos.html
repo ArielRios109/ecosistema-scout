@@ -1,15 +1,14 @@
-<header class="flex items-center justify-between gap-3 mb-3 encabezado">
-  <div>
-    <h1 class="titulo-grande m-0">Eventos</h1>
-    <p class="texto-secundario m-0 mt-1">Planifica y gestiona las actividades del grupo</p>
-  </div>
+<app-encabezado-pagina
+  titulo="Eventos"
+  descripcion="Planifica y gestiona las actividades del grupo"
+>
   @if (puedeCrear()) {
     <button mat-flat-button type="button" (click)="crear()">
       <mat-icon>add</mat-icon>
       Crear evento
     </button>
   }
-</header>
+</app-encabezado-pagina>
 
 <div class="flex items-center justify-between gap-2 mb-2 barra-calendario">
   <div class="flex items-center gap-1">

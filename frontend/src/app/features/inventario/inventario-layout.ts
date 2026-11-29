@@ -2,14 +2,17 @@ import { Component } from '@angular/core';
 import { MatTabsModule } from '@angular/material/tabs';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Icono } from '../../shared/icono/icono';
+import { EncabezadoPagina } from '../../shared/encabezado-pagina/encabezado-pagina';
 
 /** Estructura del módulo Inventario: título y pestañas (cada pestaña es una ruta). */
 @Component({
   selector: 'app-inventario-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatTabsModule, Icono],
+  imports: [EncabezadoPagina, RouterOutlet, RouterLink, RouterLinkActive, MatTabsModule, Icono],
   template: `
-    <h1 class="titulo-grande m-0">Inventario</h1>
-    <p class="texto-secundario m-0 mt-1">Ítems del grupo, préstamos para actividades y bajas.</p>
+    <app-encabezado-pagina
+      titulo="Inventario"
+      descripcion="Ítems del grupo, préstamos para actividades y bajas."
+    />
 
     <nav mat-tab-nav-bar [tabPanel]="panel" class="mt-2 mb-3" aria-label="Secciones de Inventario">
       @for (pestana of pestanas; track pestana.ruta) {
