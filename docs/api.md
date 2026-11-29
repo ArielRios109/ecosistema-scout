@@ -167,6 +167,22 @@ El PGS dice que el sistema nunca impide registrar: cuando una regla no se cumple
 
 Un aviso por confirmar responde **409** con `datos: { requiereConfirmacion: true, avisos: [...] }` y no guarda. Si la persona confirma, el frontend repite la petición con el encabezado `X-Confirmar-Avisos: true` y se guarda. Las validaciones de datos (RUT, fechas, unidad desactivada) siguen siendo errores, y prestar más bienes de los disponibles sigue bloqueado.
 
+### Permisos por cargo y alcance por unidad
+
+Los cargos salen del catálogo de la AGSCH (`GET /api/miembros/tipos-cargo`): Responsable y Asistente de Grupo, Secretaría del Consejo, Responsable y Asistente de Unidad, Presidencia, Tesorería y Secretaría del Comité, Representante de rama, Representante de la Institución Patrocinante, asesor religioso, Comisión Revisora y Colaborador o apoyo. Cada cargo tiene un alcance (`grupo`, `unidad` o `libre`), período, quién lo designó y una referencia al acta.
+
+El alcance se calcula en cada petición con los cargos **vigentes** del voluntario vinculado a la cuenta, así que al terminar un cargo el acceso se pierde solo:
+
+| Quién | Ve y gestiona |
+|---|---|
+| Administración, RG, AG, Secretaría del Consejo | Todo el grupo |
+| Dirigente con cargo de unidad (RU, AU) | Solo sus unidades: beneficiarios (y su ficha, contactos, apoderados e historial), unidades y patrullas, apoderados de esos beneficiarios, y los bienes del grupo más los de su unidad |
+| Dirigente sin cargo vigente | Nada de Miembros |
+
+Un registro fuera del alcance responde **404**, como si no existiera, y registrar un beneficiario en otra unidad responde **403**. Tesorería y la comisión revisora siguen limitadas por las políticas de cada módulo.
+
+**Art. 87:** si una persona que es apoderada queda con un cargo de dirigente y otro en el Comité (salvo que sea RG o AG), la API responde con un aviso por confirmar (409 + `X-Confirmar-Avisos`), igual que las demás reglas del PGS.
+
 ### Miembros: unidades y patrullas
 
 | Método | Ruta | Roles | Descripción |

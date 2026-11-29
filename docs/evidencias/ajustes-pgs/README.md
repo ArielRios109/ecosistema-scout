@@ -8,3 +8,5 @@ Capturas tomadas el 29-11-2026 con el sistema corriendo en Docker, sobre una bas
 | `02-unidades-sobre-el-cupo.png` | Unidades marcadas "Sobre el cupo" según el máximo configurado |
 | `03-aviso-por-confirmar.png` | "PGS nunca impide registrar: avisa": modal para guardar igual |
 | `04-apoderado-ficha-en-lectura.png` | El apoderado ve la ficha médica de su hijo en solo lectura |
+| `05-dirigente-solo-su-unidad.png` | El Responsable de Unidad solo ve los beneficiarios de su unidad |
+| `06-catalogo-de-cargos.png` | Asignación de cargos desde el catálogo de la AGSCH |
