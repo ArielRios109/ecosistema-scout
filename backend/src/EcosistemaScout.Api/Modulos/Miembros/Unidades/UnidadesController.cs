@@ -17,7 +17,7 @@ public static class Ramas
 {
     private static readonly Dictionary<string, (string Nombre, string Plural)> Subgrupos = new()
     {
-        ["golondrinas"] = ("seisena", "seisenas"),
+        ["golondrinas"] = ("colonia", "colonias"),
         ["lobatos"] = ("seisena", "seisenas"),
         ["guias"] = ("patrulla", "patrullas"),
         ["scouts"] = ("patrulla", "patrullas"),
@@ -251,7 +251,7 @@ public class UnidadesController(AppDbContext db, ServicioParametros parametros, 
         ConReglas(await db.Unidades.AsNoTracking().Where(u => u.Id == id).Select(Proyeccion).FirstAsync(ct), await parametros.ObtenerAsync(ct));
 
     private static UnidadDto ConReglas(UnidadDto unidad, ParametrosGrupo p) =>
-        unidad with { Maximo = p.MaximoPorUnidad, Subgrupo = Ramas.Subgrupo(unidad.Rama, p) };
+        unidad with { Maximo = p.MaximoUnidad(unidad.Rama), Subgrupo = Ramas.Subgrupo(unidad.Rama, p) };
 
     private async Task<PatrullaDto> PatrullaDtoAsync(long id, CancellationToken ct) =>
         await db.Patrullas.AsNoTracking().Where(p => p.Id == id)

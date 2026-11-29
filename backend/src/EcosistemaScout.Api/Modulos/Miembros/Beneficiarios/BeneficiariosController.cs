@@ -577,9 +577,9 @@ public class BeneficiariosController(
         var p = await parametros.ObtenerAsync(ct);
         var activos = db.Beneficiarios.Where(b => b.Estado == EstadosBeneficiario.Activo && b.Id != beneficiarioId);
         var enUnidad = await activos.CountAsync(b => b.UnidadId == unidadId, ct);
-        if (enUnidad >= p.MaximoPorUnidad)
+        if (enUnidad >= p.MaximoUnidad(unidad.Rama))
         {
-            avisos.Add($"{unidad.Nombre} ya tiene {enUnidad} beneficiarios activos y el máximo por unidad es {p.MaximoPorUnidad}.");
+            avisos.Add($"{unidad.Nombre} ya tiene {enUnidad} beneficiarios activos y el tamaño sugerido para la unidad es {p.MaximoUnidad(unidad.Rama)}.");
         }
 
         if (patrullaId is { } idPatrulla)

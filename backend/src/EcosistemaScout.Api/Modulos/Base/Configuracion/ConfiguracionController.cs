@@ -10,7 +10,7 @@ namespace EcosistemaScout.Api.Modulos.Base.Configuracion;
 
 public record ConfiguracionDto(
     string NombreGrupo, string? NumeroGrupo, string? Distrito, string? Zona,
-    int MaximoPorUnidad, int MaximoSeisena, int MaximoPatrulla, int MesesVigenciaFicha,
+    IReadOnlyList<LimiteRama> Limites, int MesesVigenciaFicha,
     int EdadEgreso, int EdadMaxima, int MesesVigenciaImagen, int SemanasInscripcionImpaga);
 
 public record SolicitudConfiguracion(
@@ -18,9 +18,7 @@ public record SolicitudConfiguracion(
     [MaxLength(20, ErrorMessage = "El número admite hasta 20 caracteres.")] string? NumeroGrupo,
     [MaxLength(80, ErrorMessage = "El distrito admite hasta 80 caracteres.")] string? Distrito,
     [MaxLength(80, ErrorMessage = "La zona admite hasta 80 caracteres.")] string? Zona,
-    [Range(1, 200, ErrorMessage = "El máximo por unidad debe estar entre 1 y 200.")] int MaximoPorUnidad,
-    [Range(1, 50, ErrorMessage = "El máximo por seisena debe estar entre 1 y 50.")] int MaximoSeisena,
-    [Range(1, 50, ErrorMessage = "El máximo por patrulla, comunidad o equipo debe estar entre 1 y 50.")] int MaximoPatrulla,
+    [Required(ErrorMessage = "Indica los tamaños por rama.")] IReadOnlyList<LimiteRama> Limites,
     [Range(1, 24, ErrorMessage = "La vigencia de la ficha médica debe estar entre 1 y 24 meses.")] int MesesVigenciaFicha,
     [Range(5, 30, ErrorMessage = "La edad de egreso debe estar entre 5 y 30 años.")] int EdadEgreso,
     [Range(5, 30, ErrorMessage = "La edad máxima debe estar entre 5 y 30 años.")] int EdadMaxima,
@@ -43,15 +41,18 @@ public class ConfiguracionController(AppDbContext db) : ControllerBase
         {
             return BadRequest(ResponseData.Error("La edad máxima debe ser mayor que la edad de egreso."));
         }
+        if (solicitud.Limites.Any(l => l.Unidad is < 1 or > 200 || l.Subgrupo is < 1 or > 50))
+        {
+            return BadRequest(ResponseData.Error("Cada unidad admite entre 1 y 200 y cada subgrupo entre 1 y 50."));
+        }
 
         var c = await FilaAsync(ct);
         c.NombreGrupo = solicitud.NombreGrupo.Trim();
         c.NumeroGrupo = Limpio(solicitud.NumeroGrupo);
         c.Distrito = Limpio(solicitud.Distrito);
         c.Zona = Limpio(solicitud.Zona);
-        c.MaximoPorUnidad = solicitud.MaximoPorUnidad;
-        c.MaximoSeisena = solicitud.MaximoSeisena;
-        c.MaximoPatrulla = solicitud.MaximoPatrulla;
+        c.LimitesPorRama = ParametrosGrupo.EscribirLimites(
+            ParametrosGrupo.LimitesPorDefecto.Select(d => solicitud.Limites.FirstOrDefault(l => l.Rama == d.Rama) ?? d));
         c.MesesVigenciaFicha = solicitud.MesesVigenciaFicha;
         c.EdadEgreso = solicitud.EdadEgreso;
         c.EdadMaxima = solicitud.EdadMaxima;
@@ -73,7 +74,7 @@ public class ConfiguracionController(AppDbContext db) : ControllerBase
     }
 
     private static ConfiguracionDto Dto(ConfiguracionGrupo c) => new(
-        c.NombreGrupo, c.NumeroGrupo, c.Distrito, c.Zona, c.MaximoPorUnidad, c.MaximoSeisena, c.MaximoPatrulla,
+        c.NombreGrupo, c.NumeroGrupo, c.Distrito, c.Zona, ParametrosGrupo.LeerLimites(c.LimitesPorRama),
         c.MesesVigenciaFicha, c.EdadEgreso, c.EdadMaxima, c.MesesVigenciaImagen, c.SemanasInscripcionImpaga);
 
     private static string? Limpio(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();

@@ -124,28 +124,14 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasColumnType("character varying(120)")
                         .HasColumnName("email_tesoreria");
 
+                    b.Property<string>("LimitesPorRama")
+                        .HasColumnType("text")
+                        .HasColumnName("limites_por_rama");
+
                     b.Property<string>("LogoPath")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("logo_path");
-
-                    b.Property<int>("MaximoPatrulla")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(8)
-                        .HasColumnName("maximo_patrulla");
-
-                    b.Property<int>("MaximoPorUnidad")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(32)
-                        .HasColumnName("maximo_por_unidad");
-
-                    b.Property<int>("MaximoSeisena")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(6)
-                        .HasColumnName("maximo_seisena");
 
                     b.Property<int>("MesesVigenciaFicha")
                         .ValueGeneratedOnAdd()

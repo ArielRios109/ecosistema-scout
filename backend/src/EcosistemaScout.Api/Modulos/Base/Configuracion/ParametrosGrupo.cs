@@ -1,31 +1,56 @@
+using System.Text.Json;
 using EcosistemaScout.Api.Datos;
 using Microsoft.EntityFrameworkCore;
 
 namespace EcosistemaScout.Api.Modulos.Base.Configuracion;
 
+/// <summary>Tamaño orientativo de una unidad y de sus subgrupos (se usa para avisar, no para bloquear).</summary>
+public record LimiteRama(string Rama, int Unidad, int Subgrupo);
+
 /// <summary>
-/// Reglas del PGS que cada grupo puede ajustar. Los valores por defecto son los del documento:
-/// 32 por unidad, 6 por seisena, 8 por patrulla, comunidad o equipo, ficha médica de 3 meses, egreso a los 18,
-/// edad máxima de 21, autorización de imagen por 12 meses e inscripción impaga con aviso a las 2 semanas.
+/// Reglas del PGS que cada grupo puede ajustar. Los tamaños por rama vienen de los manuales de rama (Bandada y Manada 24,
+/// Compañía y Tropa 32, Avanzada y Clan 24; colonias y seisenas de 6, patrullas de 8, comunidades y equipos de 6).
+/// Además: ficha médica de 3 meses, egreso a los 18, edad máxima de 21, autorización de imagen por 12 meses e
+/// inscripción impaga con aviso a las 2 semanas.
 /// </summary>
 public record ParametrosGrupo(
-    int MaximoPorUnidad,
-    int MaximoSeisena,
-    int MaximoPatrulla,
+    IReadOnlyList<LimiteRama> Limites,
     int MesesVigenciaFicha,
     int EdadEgreso,
     int EdadMaxima,
     int MesesVigenciaImagen,
     int SemanasInscripcionImpaga)
 {
-    public static ParametrosGrupo PorDefecto { get; } = new(32, 6, 8, 3, 18, 21, 12, 2);
+    public static IReadOnlyList<LimiteRama> LimitesPorDefecto { get; } =
+    [
+        new("golondrinas", 24, 6), new("lobatos", 24, 6), new("guias", 32, 8),
+        new("scouts", 32, 8), new("pioneros", 24, 6), new("caminantes", 24, 6),
+    ];
+
+    public static ParametrosGrupo PorDefecto { get; } = new(LimitesPorDefecto, 3, 18, 21, 12, 2);
 
     public static ParametrosGrupo Desde(ConfiguracionGrupo c) => new(
-        c.MaximoPorUnidad, c.MaximoSeisena, c.MaximoPatrulla, c.MesesVigenciaFicha,
+        LeerLimites(c.LimitesPorRama), c.MesesVigenciaFicha,
         c.EdadEgreso, c.EdadMaxima, c.MesesVigenciaImagen, c.SemanasInscripcionImpaga);
 
-    /// <summary>Máximo de integrantes del subgrupo de una rama: seisenas por un lado; patrullas, comunidades y equipos por otro.</summary>
-    public int MaximoSubgrupo(string rama) => rama is "golondrinas" or "lobatos" ? MaximoSeisena : MaximoPatrulla;
+    /// <summary>Los límites se guardan como JSON; si falta una rama, se usa el valor de su manual.</summary>
+    public static IReadOnlyList<LimiteRama> LeerLimites(string? json)
+    {
+        var guardados = string.IsNullOrWhiteSpace(json) ? [] : JsonSerializer.Deserialize<List<LimiteRama>>(json, Json) ?? [];
+        return [.. LimitesPorDefecto.Select(d => guardados.FirstOrDefault(g => g.Rama == d.Rama) ?? d)];
+    }
+
+    public static string EscribirLimites(IEnumerable<LimiteRama> limites) => JsonSerializer.Serialize(limites, Json);
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    private LimiteRama Limite(string rama) => Limites.FirstOrDefault(l => l.Rama == rama) ?? new(rama, 32, 8);
+
+    /// <summary>Tamaño orientativo de una unidad de la rama.</summary>
+    public int MaximoUnidad(string rama) => Limite(rama).Unidad;
+
+    /// <summary>Tamaño orientativo de un subgrupo de la rama (colonia, seisena, patrulla, comunidad o equipo).</summary>
+    public int MaximoSubgrupo(string rama) => Limite(rama).Subgrupo;
 
     /// <summary>"egreso" desde la edad de egreso, "edad-maxima" desde la edad máxima, null si no hay aviso.</summary>
     public string? AvisoEdad(int edad) => edad >= EdadMaxima ? "edad-maxima" : edad >= EdadEgreso ? "egreso" : null;

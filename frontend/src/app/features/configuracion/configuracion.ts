@@ -1,27 +1,43 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Component, inject, OnInit } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MOSTRAR_MENSAJE_EXITO } from '../../core/api/respuesta-interceptor';
 import { ConCambiosSinGuardar } from '../../shared/confirmacion/cambios-sin-guardar.guard';
+import { etiquetaRama } from '../miembros/miembros.models';
 
 export interface ConfiguracionGrupo {
   nombreGrupo: string;
   numeroGrupo: string | null;
   distrito: string | null;
   zona: string | null;
-  maximoPorUnidad: number;
-  maximoSeisena: number;
-  maximoPatrulla: number;
+  limites: LimiteRama[];
   mesesVigenciaFicha: number;
   edadEgreso: number;
   edadMaxima: number;
   mesesVigenciaImagen: number;
   semanasInscripcionImpaga: number;
 }
+
+/** Tamaño sugerido de la unidad y de sus subgrupos (de los manuales de rama). */
+export interface LimiteRama {
+  rama: string;
+  unidad: number;
+  subgrupo: number;
+}
+
+/** Nombre del subgrupo de cada rama, igual que en la API. */
+const SUBGRUPO: Record<string, string> = {
+  golondrinas: 'colonia',
+  lobatos: 'seisena',
+  guias: 'patrulla',
+  scouts: 'patrulla',
+  pioneros: 'comunidad',
+  caminantes: 'equipo',
+};
 
 const URL = '/api/base/configuracion';
 
@@ -33,27 +49,6 @@ const REGLAS: {
   max: number;
   ayuda: string;
 }[] = [
-  {
-    campo: 'maximoPorUnidad',
-    etiqueta: 'Máximo por unidad',
-    min: 1,
-    max: 200,
-    ayuda: 'Beneficiarios activos (PGS: 32)',
-  },
-  {
-    campo: 'maximoSeisena',
-    etiqueta: 'Máximo por seisena',
-    min: 1,
-    max: 50,
-    ayuda: 'Golondrinas y lobatos (PGS: 6)',
-  },
-  {
-    campo: 'maximoPatrulla',
-    etiqueta: 'Máximo por patrulla, comunidad o equipo',
-    min: 1,
-    max: 50,
-    ayuda: 'PGS: 8',
-  },
   {
     campo: 'edadEgreso',
     etiqueta: 'Edad de egreso',
@@ -135,7 +130,31 @@ const REGLAS: {
       </mat-card>
 
       <mat-card appearance="outlined">
-        <mat-card-header><mat-card-title>Reglas del PGS</mat-card-title></mat-card-header>
+        <mat-card-header>
+          <mat-card-title>Tamaño de las unidades</mat-card-title>
+          <mat-card-subtitle>
+            Valores sugeridos por los manuales de rama. Si se superan, Talí avisa al inscribir.
+          </mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content class="mt-2" formArrayName="limites">
+          @for (fila of limites.controls; track $index) {
+            <div class="fila-rama" [formGroupName]="$index">
+              <span class="rama">{{ etiquetaRama(fila.getRawValue().rama) }}</span>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Por unidad</mat-label>
+                <input matInput type="number" formControlName="unidad" min="1" max="200" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Por {{ subgrupo[fila.getRawValue().rama] }}</mat-label>
+                <input matInput type="number" formControlName="subgrupo" min="1" max="50" />
+              </mat-form-field>
+            </div>
+          }
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card appearance="outlined">
+        <mat-card-header><mat-card-title>Edades y vigencias</mat-card-title></mat-card-header>
         <mat-card-content class="grilla mt-2">
           @for (regla of reglas; track regla.campo) {
             <mat-form-field appearance="outline">
@@ -171,6 +190,24 @@ const REGLAS: {
       grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
       gap: 16px;
     }
+    .fila-rama {
+      display: grid;
+      grid-template-columns: minmax(160px, 1fr) minmax(110px, 160px) minmax(110px, 160px);
+      align-items: center;
+      gap: 12px;
+      padding-block: 6px;
+    }
+    .rama {
+      font: var(--mat-sys-title-small);
+    }
+    @media (max-width: 599px) {
+      .fila-rama {
+        grid-template-columns: 1fr 1fr;
+      }
+      .rama {
+        grid-column: 1 / -1;
+      }
+    }
   `,
 })
 export class Configuracion implements OnInit, ConCambiosSinGuardar {
@@ -178,11 +215,14 @@ export class Configuracion implements OnInit, ConCambiosSinGuardar {
   private readonly fb = inject(FormBuilder).nonNullable;
 
   protected readonly reglas = REGLAS;
+  protected readonly etiquetaRama = etiquetaRama;
+  protected readonly subgrupo = SUBGRUPO;
   protected readonly formulario = this.fb.group({
     nombreGrupo: ['', [Validators.required, Validators.maxLength(120)]],
     numeroGrupo: [''],
     distrito: [''],
     zona: [''],
+    limites: this.fb.array<ReturnType<typeof this.filaLimite>>([]),
     ...Object.fromEntries(
       REGLAS.map((r) => [
         r.campo,
@@ -191,8 +231,27 @@ export class Configuracion implements OnInit, ConCambiosSinGuardar {
     ),
   });
 
+  protected get limites(): FormArray {
+    return this.formulario.controls.limites as FormArray;
+  }
+
   ngOnInit(): void {
-    this.http.get<ConfiguracionGrupo>(URL).subscribe((c) => this.formulario.reset(c as never));
+    this.http.get<ConfiguracionGrupo>(URL).subscribe((c) => this.cargar(c));
+  }
+
+  private filaLimite(l: LimiteRama) {
+    return this.fb.group({
+      rama: [l.rama],
+      unidad: [l.unidad, [Validators.required, Validators.min(1), Validators.max(200)]],
+      subgrupo: [l.subgrupo, [Validators.required, Validators.min(1), Validators.max(50)]],
+    });
+  }
+
+  /** Arma una fila por rama y luego carga el resto de los valores. */
+  private cargar(c: ConfiguracionGrupo): void {
+    this.limites.clear();
+    c.limites.forEach((l) => this.limites.push(this.filaLimite(l)));
+    this.formulario.reset(c as never);
   }
 
   tieneCambiosSinGuardar(): boolean {
@@ -204,6 +263,6 @@ export class Configuracion implements OnInit, ConCambiosSinGuardar {
     const contexto = new HttpContext().set(MOSTRAR_MENSAJE_EXITO, true);
     this.http
       .put<ConfiguracionGrupo>(URL, this.formulario.getRawValue(), { context: contexto })
-      .subscribe((c) => this.formulario.reset(c as never));
+      .subscribe((c) => this.cargar(c));
   }
 }

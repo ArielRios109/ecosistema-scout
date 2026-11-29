@@ -75,8 +75,9 @@ public class InicioController(
 
         var cupos = await unidades
             .OrderBy(u => u.Nombre)
-            .Select(u => new CupoUnidad(u.Id, u.Nombre, u.Rama, u.Beneficiarios.Count(b => b.Estado == EstadosBeneficiario.Activo), p.MaximoPorUnidad))
+            .Select(u => new CupoUnidad(u.Id, u.Nombre, u.Rama, u.Beneficiarios.Count(b => b.Estado == EstadosBeneficiario.Activo), 0))
             .ToListAsync(ct);
+        cupos = [.. cupos.Select(c => c with { Maximo = p.MaximoUnidad(c.Rama) })];
         var porRama = await activos
             .GroupBy(b => b.Unidad.Rama)
             .Select(g => new ConteoRama(g.Key, g.Count()))

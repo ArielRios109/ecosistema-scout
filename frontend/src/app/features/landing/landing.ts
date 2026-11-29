@@ -95,7 +95,8 @@ export class Landing {
     {
       icono: 'badge',
       titulo: 'RUT y ramas',
-      texto: 'RUT validado, las seis ramas con sus seisenas, patrullas, comunidades y equipos.',
+      texto:
+        'RUT validado, las seis ramas con sus colonias, seisenas, patrullas, comunidades y equipos.',
     },
     {
       icono: 'account_tree',

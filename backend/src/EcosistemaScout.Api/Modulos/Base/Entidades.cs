@@ -21,9 +21,8 @@ public class ConfiguracionGrupo : IConFechas
     public string? LogoPath { get; set; }
 
     // Reglas del PGS que el grupo puede ajustar (ver ParametrosGrupo para los valores por defecto).
-    public int MaximoPorUnidad { get; set; } = 32;
-    public int MaximoSeisena { get; set; } = 6;
-    public int MaximoPatrulla { get; set; } = 8;
+    /// <summary>Tamaño de unidad y de subgrupo por rama, en JSON (ver ParametrosGrupo.LimitesPorDefecto).</summary>
+    public string? LimitesPorRama { get; set; }
     public int MesesVigenciaFicha { get; set; } = 3;
     public int EdadEgreso { get; set; } = 18;
     public int EdadMaxima { get; set; } = 21;
