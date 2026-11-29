@@ -36,7 +36,11 @@ public record BeneficiarioDeApoderado(long Id, string Nombre, string Unidad, str
 /// <summary>Lo que muestra la página de inicio. Cada sección viene solo si el rol de la persona puede verla.</summary>
 public record ResumenInicio(
     ResumenMiembros? Miembros, ResumenInventario? Inventario, ResumenUsuarios? Usuarios,
-    IReadOnlyList<BeneficiarioDeApoderado>? MisBeneficiarios, bool FinanzasProximamente);
+    IReadOnlyList<BeneficiarioDeApoderado>? MisBeneficiarios, bool FinanzasProximamente)
+{
+    /// <summary>Nombre del grupo (configuración), para la barra superior.</summary>
+    public string? Grupo { get; init; }
+}
 
 /// <summary>Resumen de la página de inicio, armado según las políticas de cada módulo.</summary>
 [ApiController]
@@ -61,7 +65,10 @@ public class InicioController(
             await PuedeAsync(Politicas.Inventario) ? await InventarioAsync(ct) : null,
             await PuedeAsync(Politicas.Administracion) ? await UsuariosAsync(ct) : null,
             esApoderado ? await MisBeneficiariosAsync(ct) : null,
-            await PuedeAsync(Politicas.Finanzas)));
+            await PuedeAsync(Politicas.Finanzas))
+        {
+            Grupo = await db.ConfiguracionGrupo.AsNoTracking().Select(c => c.NombreGrupo).FirstOrDefaultAsync(ct),
+        });
     }
 
     private async Task<ResumenMiembros> MiembrosAsync(CancellationToken ct)

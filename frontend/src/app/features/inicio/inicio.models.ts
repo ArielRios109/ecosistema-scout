@@ -51,6 +51,8 @@ export interface BeneficiarioDeApoderado {
 }
 
 export interface ResumenInicio {
+  /** Nombre del grupo, para la barra superior. */
+  grupo?: string | null;
   miembros: ResumenMiembros | null;
   inventario: ResumenInventario | null;
   usuarios: { activos: number; conPasswordTemporal: number } | null;

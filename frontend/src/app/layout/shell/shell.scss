@@ -37,6 +37,20 @@
   color: var(--mat-sys-primary);
 }
 
+.grupo {
+  padding-left: 12px;
+  margin-left: 4px;
+  border-left: 1px solid var(--mat-sys-outline-variant);
+  font: var(--mat-sys-title-small);
+  color: var(--mat-sys-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  @media (max-width: 959px) {
+    display: none;
+  }
+}
+
 .boton-usuario {
   height: auto;
   padding-block: 4px;

@@ -1,6 +1,7 @@
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { MatBadgeModule } from '@angular/material/badge';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
@@ -8,13 +9,14 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatPaginatorIntl } from '@angular/material/paginator';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { map } from 'rxjs';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { Auth } from '../../core/auth/auth';
 import { Modulo, NOMBRE_ROL, puedeVerModulo } from '../../core/auth/permisos';
 import { PaginadorEspanol } from '../../core/i18n/paginador-es';
-import { Icono } from '../../shared/icono/icono';
 import { Avatar } from '../../shared/avatar/avatar';
+import { Icono } from '../../shared/icono/icono';
+import { ResumenInicioService } from '../../features/inicio/resumen-inicio.service';
 
 interface EnlaceMenu {
   ruta: string;
@@ -45,6 +47,7 @@ const ENLACES: EnlaceMenu[] = [
 @Component({
   selector: 'app-shell',
   imports: [
+    MatBadgeModule,
     Avatar,
     Icono,
     RouterOutlet,
@@ -64,6 +67,26 @@ const ENLACES: EnlaceMenu[] = [
 })
 export class Shell {
   protected readonly auth = inject(Auth);
+  private readonly resumen = inject(ResumenInicioService);
+  /** Mismas alertas del inicio, solo las de módulos a los que la persona puede entrar. */
+  protected readonly alertas = computed(() =>
+    this.resumen
+      .alertas()
+      .filter((a) => puedeVerModulo(this.auth.usuario()?.roles ?? [], a.modulo)),
+  );
+
+  /** Nombre del grupo junto a la marca (se oculta en pantallas chicas). */
+  protected readonly grupo = computed(() => this.resumen.resumen()?.grupo ?? null);
+
+  constructor() {
+    // Se actualizan al entrar y al cambiar de pantalla (por ejemplo, después de registrar algo).
+    inject(Router)
+      .events.pipe(
+        filter((e) => e instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.resumen.cargar());
+  }
 
   protected readonly esMovil = toSignal(
     inject(BreakpointObserver)
