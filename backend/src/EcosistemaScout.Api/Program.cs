@@ -23,6 +23,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IUsuarioActual, ServicioUsuarioActual>();
 builder.Services.AddScoped<InterceptorBitacora>();
 builder.Services.AddScoped<ServicioParametros>();
+builder.Services.AddScoped<ServicioAccesoFicha>();
 
 // ----- Base de datos (PostgreSQL) -----
 builder.Services.AddDbContext<AppDbContext>((servicios, opciones) =>

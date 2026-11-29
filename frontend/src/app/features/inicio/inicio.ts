@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
@@ -10,6 +11,7 @@ import { Modulo, puedeVerModulo } from '../../core/auth/permisos';
 import { formatearFecha } from '../../core/i18n/fechas';
 import { Icono } from '../../shared/icono/icono';
 import { etiquetaRama } from '../miembros/miembros.models';
+import { FichaMedicaLectura } from './ficha-medica-lectura';
 import { ResumenInicio } from './inicio.models';
 
 /** Alerta del inicio: cuántos casos hay y, si la persona puede entrar al módulo, el enlace al listado ya filtrado. */
@@ -33,6 +35,7 @@ interface Alerta {
 export class Inicio implements OnInit {
   private readonly http = inject(HttpClient);
   protected readonly auth = inject(Auth);
+  private readonly dialogo = inject(MatDialog);
 
   protected readonly resumen = signal<ResumenInicio | null>(null);
   protected readonly etiquetaRama = etiquetaRama;
@@ -138,6 +141,11 @@ export class Inicio implements OnInit {
 
   protected puedeEntrar(modulo: Modulo): boolean {
     return puedeVerModulo(this.auth.usuario()?.roles ?? [], modulo);
+  }
+
+  /** El apoderado revisa la ficha médica de su hijo o hija (solo lectura). */
+  protected verFicha(id: number, nombre: string): void {
+    this.dialogo.open(FichaMedicaLectura, { data: { id, nombre }, width: '480px' });
   }
 
   protected porcentaje(activos: number, maximo: number): number {

@@ -36,27 +36,35 @@ public record SolicitudFichaMedica(
     [MaxLength(1000, ErrorMessage = "Las necesidades emocionales admiten hasta 1000 caracteres.")] string? NecesidadesEmocionales);
 
 /// <summary>
-/// Ficha médica y de necesidades emocionales del beneficiario. Solo la ven y editan administración y dirigentes
-/// (política Miembros). Los datos se guardan cifrados y se registra quién la modificó por última vez.
+/// Ficha médica y de necesidades emocionales del beneficiario, con mínimo acceso (ver <see cref="ServicioAccesoFicha"/>).
+/// Los datos se guardan cifrados, se registra quién la modificó por última vez y cada lectura queda en la bitácora.
 /// </summary>
 [ApiController]
 [Route("api/miembros/beneficiarios/{beneficiarioId:long}/ficha-medica")]
-[Authorize(Policy = Politicas.Miembros)]
+[Authorize]
 public class FichaMedicaController(
-    AppDbContext db, CifradoFichaMedica cifrado, IUsuarioActual usuarioActual, ServicioParametros parametros) : ControllerBase
+    AppDbContext db, CifradoFichaMedica cifrado, IUsuarioActual usuarioActual, ServicioParametros parametros,
+    ServicioAccesoFicha acceso) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> Obtener(long beneficiarioId, CancellationToken ct)
     {
-        if (!await db.Beneficiarios.AnyAsync(b => b.Id == beneficiarioId, ct)) return BeneficiarioNoEncontrado();
-        return Ok(ResponseData.Ok(await DtoAsync(beneficiarioId, ct)));
+        if (await RevisarAccesoAsync(beneficiarioId, AccesoFicha.Lectura, ct) is { } sinAcceso) return sinAcceso;
+
+        var dto = await DtoAsync(beneficiarioId, ct);
+        if (dto.Existe)
+        {
+            var fichaId = await db.FichasMedicas.Where(f => f.BeneficiarioId == beneficiarioId).Select(f => f.Id).FirstAsync(ct);
+            await acceso.RegistrarLecturaAsync(fichaId, ct);
+        }
+        return Ok(ResponseData.Ok(dto));
     }
 
     /// <summary>Crea o actualiza la ficha médica.</summary>
     [HttpPut]
     public async Task<IActionResult> Guardar(long beneficiarioId, SolicitudFichaMedica solicitud, CancellationToken ct)
     {
-        if (!await db.Beneficiarios.AnyAsync(b => b.Id == beneficiarioId, ct)) return BeneficiarioNoEncontrado();
+        if (await RevisarAccesoAsync(beneficiarioId, AccesoFicha.Edicion, ct) is { } sinAcceso) return sinAcceso;
 
         var ficha = await db.FichasMedicas.FirstOrDefaultAsync(f => f.BeneficiarioId == beneficiarioId, ct);
         if (ficha is null)
@@ -69,6 +77,19 @@ public class FichaMedicaController(
         await db.SaveChangesAsync(ct);
 
         return Ok(ResponseData.Ok(await DtoAsync(beneficiarioId, ct), "Ficha médica guardada."));
+    }
+
+    /// <summary>404 si el beneficiario no existe; 403 si la persona no tiene el acceso mínimo que pide la operación.</summary>
+    private async Task<IActionResult?> RevisarAccesoAsync(long beneficiarioId, AccesoFicha requerido, CancellationToken ct)
+    {
+        var unidadId = await db.Beneficiarios.Where(b => b.Id == beneficiarioId).Select(b => (long?)b.UnidadId).FirstOrDefaultAsync(ct);
+        if (unidadId is null) return BeneficiarioNoEncontrado();
+        var nivel = await acceso.NivelAsync(User, beneficiarioId, unidadId.Value, ct);
+        if (nivel >= requerido) return null;
+        var mensaje = nivel == AccesoFicha.Lectura
+            ? "Puedes ver la ficha médica, pero no modificarla."
+            : "La ficha médica solo la ven la administración, el Responsable de Grupo, los dirigentes de su unidad y sus apoderados.";
+        return StatusCode(StatusCodes.Status403Forbidden, ResponseData.Error(mensaje));
     }
 
     /// <summary>Cifra y copia los datos en la ficha (también lo usa la inscripción de beneficiarios).</summary>

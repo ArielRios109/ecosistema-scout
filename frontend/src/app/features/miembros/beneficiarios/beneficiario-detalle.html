@@ -76,11 +76,13 @@
       </ng-template>
     </mat-tab>
 
-    <mat-tab label="Ficha médica">
-      <ng-template matTabContent>
-        <app-ficha-medica-beneficiario [beneficiarioId]="b.id" />
-      </ng-template>
-    </mat-tab>
+    @if (b.puedeVerFicha) {
+      <mat-tab label="Ficha médica">
+        <ng-template matTabContent>
+          <app-ficha-medica-beneficiario [beneficiarioId]="b.id" />
+        </ng-template>
+      </mat-tab>
+    }
 
     <mat-tab label="Historial">
       <ol class="linea-tiempo mt-3">

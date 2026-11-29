@@ -17,16 +17,24 @@ public class FichaMedicaTests(FabricaApiPruebas fabrica) : IClassFixture<Fabrica
     private static readonly SolicitudFichaMedica Ficha = new(
         "Fonasa", "o+", "Penicilina", "Asma leve", "Inhalador salbutamol", "Celíaco", "Se angustia de noche lejos de casa");
 
-    private async Task<(long Id, string Ruta)> NuevoBeneficiarioAsync()
+    /// <summary>Beneficiario nuevo en la unidad indicada o, si no se indica, en una unidad nueva (sin dirigentes).</summary>
+    private async Task<(long Id, string Ruta)> NuevoBeneficiarioAsync(long? unidadId = null)
     {
         var admin = await fabrica.ClienteComoAsync("admin@demo.cl");
-        var unidad = (await (await admin.PostAsJsonAsync("/api/miembros/unidades",
-            new SolicitudUnidad($"Unidad {Guid.NewGuid():N}"[..20], "pioneros"))).LeerAsync<UnidadDto>()).Datos!;
+        unidadId ??= (await (await admin.PostAsJsonAsync("/api/miembros/unidades",
+            new SolicitudUnidad($"Unidad {Guid.NewGuid():N}"[..20], "pioneros"))).LeerAsync<UnidadDto>()).Datos!.Id;
         var numero = Interlocked.Increment(ref _siguienteRut);
         var beneficiario = (await (await admin.PostAsJsonAsync("/api/miembros/beneficiarios",
-            new SolicitudBeneficiario($"{numero}-{Rut.CalcularDv(numero)}", "Benjamín", "Rojas", new DateOnly(2010, 1, 15),
-                null, unidad.Id, null, null, null))).LeerAsync<BeneficiarioDetalle>()).Datos!;
+            new SolicitudBeneficiario($"{numero}-{Rut.CalcularDv(numero)}", "Benjamín", "Rojas", new DateOnly(2014, 1, 15),
+                null, unidadId.Value, null, null, null))).LeerAsync<BeneficiarioDetalle>()).Datos!;
         return (beneficiario.Id, $"/api/miembros/beneficiarios/{beneficiario.Id}/ficha-medica");
+    }
+
+    private async Task<long> UnidadIdAsync(string nombre)
+    {
+        using var scope = fabrica.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.Unidades.Where(u => u.Nombre == nombre).Select(u => u.Id).SingleAsync();
     }
 
     [Fact]
@@ -41,10 +49,11 @@ public class FichaMedicaTests(FabricaApiPruebas fabrica) : IClassFixture<Fabrica
     }
 
     [Fact]
-    public async Task Dirigente_GuardaYLeeLaFicha_ConAutorYFecha()
+    public async Task DirigenteDeLaUnidad_GuardaYLeeLaFicha_ConAutorYFecha()
     {
+        // En los datos demo, dirigente@demo.cl es Responsable de Unidad de la Tropa Lautaro.
         var dirigente = await fabrica.ClienteComoAsync("dirigente@demo.cl");
-        var (_, ruta) = await NuevoBeneficiarioAsync();
+        var (_, ruta) = await NuevoBeneficiarioAsync(await UnidadIdAsync("Tropa Lautaro"));
 
         var put = await dirigente.PutAsJsonAsync(ruta, Ficha);
         Assert.True(put.IsSuccessStatusCode, await put.Content.ReadAsStringAsync());
@@ -93,11 +102,33 @@ public class FichaMedicaTests(FabricaApiPruebas fabrica) : IClassFixture<Fabrica
     [InlineData("tesoreria@demo.cl")]
     [InlineData("apoderado@demo.cl")]
     [InlineData("revisor@demo.cl")]
-    public async Task OtrosRoles_NoAccedenALaFicha(string usuario)
+    [InlineData("dirigente@demo.cl")]
+    public async Task SinCargoEnLaUnidadNiSerApoderado_NoAccedenALaFicha(string usuario)
     {
         var cliente = await fabrica.ClienteComoAsync(usuario);
         var (_, ruta) = await NuevoBeneficiarioAsync();
 
         Assert.Equal(HttpStatusCode.Forbidden, (await cliente.GetAsync(ruta)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Apoderado_VeLaFichaDeSuHijo_PeroNoLaModifica_YLaLecturaQuedaEnLaBitacora()
+    {
+        using var scope = fabrica.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var hijoId = await db.BeneficiarioApoderado
+            .Where(v => v.Apoderado.Email == "apoderado@demo.cl").Select(v => v.BeneficiarioId).FirstAsync();
+        var ruta = $"/api/miembros/beneficiarios/{hijoId}/ficha-medica";
+        var admin = await fabrica.ClienteComoAsync("admin@demo.cl");
+        await admin.PutAsJsonAsync(ruta, Ficha);
+        var apoderado = await fabrica.ClienteComoAsync("apoderado@demo.cl");
+
+        var lectura = await apoderado.GetAsync(ruta);
+        var edicion = await apoderado.PutAsJsonAsync(ruta, Ficha);
+
+        Assert.Equal(HttpStatusCode.OK, lectura.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, edicion.StatusCode);
+        var fichaId = await db.FichasMedicas.Where(f => f.BeneficiarioId == hijoId).Select(f => f.Id).SingleAsync();
+        Assert.True(await db.Bitacora.AnyAsync(b => b.Accion == "leer" && b.Entidad == "fichas_medicas" && b.EntidadId == fichaId));
     }
 }

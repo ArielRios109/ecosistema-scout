@@ -59,7 +59,9 @@ public class InscripcionTests(FabricaApiPruebas fabrica) : IClassFixture<Fabrica
         var contactos = (await (await cliente.GetAsync($"/api/miembros/beneficiarios/{id}/contactos"))
             .LeerAsync<List<ContactoDto>>()).Datos!;
         Assert.Single(contactos);
-        var ficha = (await (await cliente.GetAsync($"/api/miembros/beneficiarios/{id}/ficha-medica"))
+        // La unidad de la prueba no es la del dirigente, así que la ficha la lee administración (mínimo acceso).
+        var admin = await fabrica.ClienteComoAsync("admin@demo.cl");
+        var ficha = (await (await admin.GetAsync($"/api/miembros/beneficiarios/{id}/ficha-medica"))
             .LeerAsync<FichaMedicaDto>()).Datos!;
         Assert.Equal("Penicilina", ficha.Alergias);
         var historial = (await (await cliente.GetAsync($"/api/miembros/beneficiarios/{id}/historial"))

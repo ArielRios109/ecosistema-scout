@@ -74,6 +74,8 @@ export interface BeneficiarioDetalle extends BeneficiarioResumen {
   direccion: string | null;
   rama: string;
   registroInstitucionalAnio: number | null;
+  /** Quien consulta puede ver la ficha médica (mínimo acceso). */
+  puedeVerFicha: boolean;
 }
 
 export interface SolicitudBeneficiario {

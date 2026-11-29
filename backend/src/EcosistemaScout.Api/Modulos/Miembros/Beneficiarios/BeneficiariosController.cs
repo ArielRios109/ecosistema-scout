@@ -77,7 +77,11 @@ public record BeneficiarioResumen(
 public record BeneficiarioDetalle(
     long Id, string Rut, string Nombres, string Apellidos, DateOnly FechaNacimiento, int Edad, string? Direccion,
     long UnidadId, string Unidad, string Rama, long? PatrullaId, string? Patrulla, string Estado, DateOnly FechaIngreso,
-    short? RegistroInstitucionalAnio, string? AvisoEdad, string EstadoFicha);
+    short? RegistroInstitucionalAnio, string? AvisoEdad, string EstadoFicha)
+{
+    /// <summary>Quien consulta puede ver la ficha médica (mínimo acceso).</summary>
+    public bool PuedeVerFicha { get; init; }
+}
 
 public record MovimientoHistorial(
     long Id, string Tipo, DateOnly Fecha, string? UnidadOrigen, string? UnidadDestino, string? Detalle, string? Usuario);
@@ -122,7 +126,8 @@ public record SolicitudInscripcion(
 [Route("api/miembros/beneficiarios")]
 [Authorize(Policy = Politicas.Miembros)]
 public class BeneficiariosController(
-    AppDbContext db, IUsuarioActual usuarioActual, CifradoFichaMedica cifrado, ServicioParametros parametros) : ControllerBase
+    AppDbContext db, IUsuarioActual usuarioActual, CifradoFichaMedica cifrado, ServicioParametros parametros,
+    ServicioAccesoFicha accesoFicha) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> Listar([FromQuery] FiltroBeneficiarios filtro, CancellationToken ct)
@@ -504,7 +509,10 @@ public class BeneficiariosController(
         var p = await parametros.ObtenerAsync(ct);
         return new BeneficiarioDetalle(b.Id, Rut.Formatear(b.Rut), b.Nombres, b.Apellidos, b.FechaNacimiento,
             edad, b.Direccion, b.UnidadId, b.Unidad.Nombre, b.Unidad.Rama, b.PatrullaId, b.Patrulla?.Nombre, b.Estado,
-            b.FechaIngreso, b.RegistroInstitucionalAnio, p.AvisoEdad(edad), p.EstadoFicha(b.FichaMedica?.UpdatedAt));
+            b.FechaIngreso, b.RegistroInstitucionalAnio, p.AvisoEdad(edad), p.EstadoFicha(b.FichaMedica?.UpdatedAt))
+        {
+            PuedeVerFicha = await accesoFicha.NivelAsync(User, b.Id, b.UnidadId, ct) != AccesoFicha.Ninguno,
+        };
     }
 
     /// <summary>
