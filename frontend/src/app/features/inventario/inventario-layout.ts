@@ -34,6 +34,7 @@ export class InventarioLayout {
   protected readonly pestanas = [
     { ruta: 'bienes', etiqueta: 'Bienes', icono: 'tali:inventario' },
     { ruta: 'prestamos', etiqueta: 'Préstamos', icono: 'tali:prestamos' },
+    { ruta: 'reservas', etiqueta: 'Reservas', icono: 'event_available' },
     { ruta: 'categorias', etiqueta: 'Categorías', icono: 'category' },
   ];
 }

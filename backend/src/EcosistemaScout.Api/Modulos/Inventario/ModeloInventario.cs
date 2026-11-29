@@ -26,7 +26,9 @@ internal static class ModeloInventario
                 t.HasCheckConstraint("ck_bienes_precio_compra", "precio_compra >= 0");
                 t.HasCheckConstraint("ck_bienes_valor_estimado", "valor_estimado >= 0");
                 t.HasCheckConstraint("ck_bienes_origen",
-                    EnLista("origen", "propio", "prestamo", "consignacion", "comodato", "donacion"));
+                    EnLista("origen", "propio", "prestamo", "consignacion", "comodato", "donacion", "institucion"));
+                t.HasCheckConstraint("ck_bienes_tipo_recurso", EnLista("tipo_recurso", "equipo", "util", "consumible", "contenedor", "perecible"));
+                t.HasCheckConstraint("ck_bienes_stock_minimo", "stock_minimo >= 0");
                 t.HasCheckConstraint("ck_bienes_estado", EnLista("estado", "bueno", "regular", "malo", "reparacion"));
             });
             e.Property(x => x.Codigo).HasMaxLength(20);
@@ -40,8 +42,23 @@ internal static class ModeloInventario
             e.Property(x => x.FotoPath).HasMaxLength(255);
             e.HasOne(x => x.Categoria).WithMany(c => c.Bienes).HasForeignKey(x => x.CategoriaId);
             e.HasOne<Unidad>().WithMany().HasForeignKey(x => x.UnidadId);
+            e.Property(x => x.TipoRecurso).HasMaxLength(12).HasDefaultValue("equipo");
             e.HasOne<Voluntario>().WithMany().HasForeignKey(x => x.ResponsableId);
             e.ConFechas();
+        });
+
+        builder.Entity<ReservaBien>(e =>
+        {
+            e.ToTable("reservas_bien", t =>
+            {
+                t.HasCheckConstraint("ck_reservas_bien_cantidad", "cantidad > 0");
+                t.HasCheckConstraint("ck_reservas_bien_estado", EnLista("estado", "activa", "cancelada", "usada"));
+            });
+            e.Property(x => x.Actividad).HasMaxLength(120);
+            e.Property(x => x.Estado).HasMaxLength(10);
+            e.HasOne(x => x.Bien).WithMany().HasForeignKey(x => x.BienId);
+            e.HasOne<Usuario>().WithMany().HasForeignKey(x => x.ReservadoPor);
+            e.HasIndex(x => new { x.BienId, x.Estado });
         });
 
         builder.Entity<Prestamo>(e =>

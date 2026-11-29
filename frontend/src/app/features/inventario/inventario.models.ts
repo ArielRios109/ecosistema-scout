@@ -22,6 +22,45 @@ export interface BienResumen {
   tienePrestamoVencido: boolean;
   /** Unidad dueña del bien; null si es del grupo. */
   unidad: string | null;
+  tipoRecurso: TipoRecurso;
+  fechaVencimiento: string | null;
+  stockMinimo: number | null;
+  /** Perecible vencido o que vence en los próximos días. */
+  porVencer: boolean;
+  /** Consumible con la cantidad en su stock mínimo o bajo él. */
+  stockBajo: boolean;
+}
+
+export type TipoRecurso = 'equipo' | 'util' | 'consumible' | 'contenedor' | 'perecible';
+
+/** Tipos de recurso del PGS: cada uno se controla distinto. */
+export const TIPOS_RECURSO: Record<TipoRecurso, string> = {
+  equipo: 'Equipo',
+  util: 'Útil',
+  consumible: 'Consumible',
+  contenedor: 'Contenedor',
+  perecible: 'Perecible',
+};
+
+/** Material apartado para una salida o evento. */
+export interface Reserva {
+  id: number;
+  bienId: number;
+  codigoBien: string;
+  bien: string;
+  cantidad: number;
+  actividad: string;
+  fechaDesde: string;
+  fechaHasta: string;
+  estado: 'activa' | 'cancelada' | 'usada';
+  reservadoPor: string | null;
+}
+
+export interface SolicitudReserva {
+  cantidad: number;
+  actividad: string;
+  fechaDesde: string;
+  fechaHasta: string;
 }
 
 export interface Prestamo {
@@ -77,6 +116,9 @@ export interface SolicitudBien {
   ubicacion: string | null;
   responsableId: number | null;
   unidadId: number | null;
+  tipoRecurso: TipoRecurso;
+  fechaVencimiento: string | null;
+  stockMinimo: number | null;
 }
 
 export interface SolicitudPrestamo {
@@ -85,6 +127,8 @@ export interface SolicitudPrestamo {
   actividad: string | null;
   fechaSalida: string | null;
   fechaDevolucionEsperada: string;
+  /** Reserva que se convierte en este préstamo. */
+  reservaId?: number | null;
 }
 
 /** Textos para mostrar de los valores que guarda la API. */
@@ -101,6 +145,7 @@ export const ORIGENES_BIEN: Record<string, string> = {
   prestamo: 'Préstamo de terceros',
   consignacion: 'Consignación',
   comodato: 'Comodato',
+  institucion: 'Institución patrocinante',
 };
 
 export const MOTIVOS_BAJA: Record<string, string> = {

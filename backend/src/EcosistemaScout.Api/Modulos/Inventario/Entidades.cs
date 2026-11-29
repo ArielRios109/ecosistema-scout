@@ -33,6 +33,12 @@ public class Bien : IConFechas
     public long? ResponsableId { get; set; }
     /// <summary>Unidad dueña del bien; null si es del grupo (PGS: hay material de grupo y de cada unidad).</summary>
     public long? UnidadId { get; set; }
+    /// <summary>equipo, util, consumible, contenedor o perecible (PGS: cada tipo se controla distinto).</summary>
+    public string TipoRecurso { get; set; } = "equipo";
+    /// <summary>Solo perecibles: fecha de vencimiento del lote.</summary>
+    public DateOnly? FechaVencimiento { get; set; }
+    /// <summary>Solo consumibles: bajo esta cantidad hay que reponer.</summary>
+    public int? StockMinimo { get; set; }
     public string? FotoPath { get; set; }
     public bool DadoDeBaja { get; set; }
     public DateTime CreatedAt { get; set; }
@@ -41,6 +47,30 @@ public class Bien : IConFechas
     public CategoriaBien Categoria { get; set; } = null!;
     public ICollection<Prestamo> Prestamos { get; set; } = new List<Prestamo>();
     public BajaBien? Baja { get; set; }
+}
+
+/// <summary>Material apartado para una salida o evento en un rango de fechas.</summary>
+public class ReservaBien
+{
+    public long Id { get; set; }
+    public long BienId { get; set; }
+    public int Cantidad { get; set; }
+    public string Actividad { get; set; } = null!;
+    public DateOnly FechaDesde { get; set; }
+    public DateOnly FechaHasta { get; set; }
+    /// <summary>activa, cancelada o usada (cuando se convirtió en préstamo).</summary>
+    public string Estado { get; set; } = "activa";
+    public long ReservadoPor { get; set; }
+    public DateTime CreatedAt { get; set; }
+
+    public Bien Bien { get; set; } = null!;
+}
+
+public static class EstadosReserva
+{
+    public const string Activa = "activa";
+    public const string Cancelada = "cancelada";
+    public const string Usada = "usada";
 }
 
 /// <summary>Salidas de bienes a personas o actividades, con devolución.</summary>

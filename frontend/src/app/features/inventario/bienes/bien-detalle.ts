@@ -16,6 +16,7 @@ import {
   ESTADOS_DEVOLUCION,
   MOTIVOS_BAJA,
   ORIGENES_BIEN,
+  TIPOS_RECURSO,
   Prestamo,
 } from '../inventario.models';
 import { InventarioService } from '../inventario.service';
@@ -59,6 +60,7 @@ export class BienDetalleVista {
     valor === null ? '—' : `$${valor.toLocaleString('es-CL')}`;
   protected readonly estados = ESTADOS_BIEN;
   protected readonly origenes = ORIGENES_BIEN;
+  protected readonly tiposRecurso = TIPOS_RECURSO;
   protected readonly motivos = MOTIVOS_BAJA;
   protected readonly devoluciones = ESTADOS_DEVOLUCION;
   protected readonly columnas = [
@@ -77,6 +79,13 @@ export class BienDetalleVista {
 
   protected editar(): void {
     this.router.navigate(['/inventario/bienes', this.bien()!.id, 'editar']);
+  }
+
+  protected reservar(): void {
+    const b = this.bien()!;
+    this.acciones
+      .reservar({ id: b.id, nombre: b.nombre, cantidad: b.cantidad })
+      .subscribe(() => this.cargar(b.id));
   }
 
   protected prestar(): void {

@@ -939,6 +939,10 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasColumnType("date")
                         .HasColumnName("fecha_adquisicion");
 
+                    b.Property<DateOnly?>("FechaVencimiento")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha_vencimiento");
+
                     b.Property<string>("FotoPath")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
@@ -973,6 +977,18 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                     b.Property<long?>("ResponsableId")
                         .HasColumnType("bigint")
                         .HasColumnName("responsable_id");
+
+                    b.Property<int?>("StockMinimo")
+                        .HasColumnType("integer")
+                        .HasColumnName("stock_minimo");
+
+                    b.Property<string>("TipoRecurso")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasDefaultValue("equipo")
+                        .HasColumnName("tipo_recurso");
 
                     b.Property<string>("Ubicacion")
                         .HasMaxLength(120)
@@ -1015,9 +1031,13 @@ namespace EcosistemaScout.Api.Datos.Migraciones
 
                             t.HasCheckConstraint("ck_bienes_estado", "estado IN ('bueno', 'regular', 'malo', 'reparacion')");
 
-                            t.HasCheckConstraint("ck_bienes_origen", "origen IN ('propio', 'prestamo', 'consignacion', 'comodato', 'donacion')");
+                            t.HasCheckConstraint("ck_bienes_origen", "origen IN ('propio', 'prestamo', 'consignacion', 'comodato', 'donacion', 'institucion')");
 
                             t.HasCheckConstraint("ck_bienes_precio_compra", "precio_compra >= 0");
+
+                            t.HasCheckConstraint("ck_bienes_stock_minimo", "stock_minimo >= 0");
+
+                            t.HasCheckConstraint("ck_bienes_tipo_recurso", "tipo_recurso IN ('equipo', 'util', 'consumible', 'contenedor', 'perecible')");
 
                             t.HasCheckConstraint("ck_bienes_valor_estimado", "valor_estimado >= 0");
                         });
@@ -1121,6 +1141,68 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                     b.ToTable("prestamos", null, t =>
                         {
                             t.HasCheckConstraint("ck_prestamos_cantidad", "cantidad > 0");
+                        });
+                });
+
+            modelBuilder.Entity("EcosistemaScout.Api.Modulos.Inventario.ReservaBien", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Actividad")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("actividad");
+
+                    b.Property<long>("BienId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("bien_id");
+
+                    b.Property<int>("Cantidad")
+                        .HasColumnType("integer")
+                        .HasColumnName("cantidad");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("estado");
+
+                    b.Property<DateOnly>("FechaDesde")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha_desde");
+
+                    b.Property<DateOnly>("FechaHasta")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha_hasta");
+
+                    b.Property<long>("ReservadoPor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("reservado_por");
+
+                    b.HasKey("Id")
+                        .HasName("pk_reservas_bien");
+
+                    b.HasIndex("ReservadoPor")
+                        .HasDatabaseName("ix_reservas_bien_reservado_por");
+
+                    b.HasIndex("BienId", "Estado")
+                        .HasDatabaseName("ix_reservas_bien_bien_id_estado");
+
+                    b.ToTable("reservas_bien", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_reservas_bien_cantidad", "cantidad > 0");
+
+                            t.HasCheckConstraint("ck_reservas_bien_estado", "estado IN ('activa', 'cancelada', 'usada')");
                         });
                 });
 
@@ -2380,6 +2462,23 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasForeignKey("RegistradoPor")
                         .IsRequired()
                         .HasConstraintName("fk_prestamos_usuarios_registrado_por");
+
+                    b.Navigation("Bien");
+                });
+
+            modelBuilder.Entity("EcosistemaScout.Api.Modulos.Inventario.ReservaBien", b =>
+                {
+                    b.HasOne("EcosistemaScout.Api.Modulos.Inventario.Bien", "Bien")
+                        .WithMany()
+                        .HasForeignKey("BienId")
+                        .IsRequired()
+                        .HasConstraintName("fk_reservas_bien_bienes_bien_id");
+
+                    b.HasOne("EcosistemaScout.Api.Modulos.Base.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("ReservadoPor")
+                        .IsRequired()
+                        .HasConstraintName("fk_reservas_bien_usuarios_reservado_por");
 
                     b.Navigation("Bien");
                 });

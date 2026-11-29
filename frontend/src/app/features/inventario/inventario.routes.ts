@@ -37,6 +37,11 @@ export const INVENTARIO_ROUTES: Routes = [
         title: 'Préstamos · Talí',
       },
       {
+        path: 'reservas',
+        loadComponent: () => import('./reservas/reservas').then((m) => m.Reservas),
+        title: 'Reservas · Talí',
+      },
+      {
         path: 'categorias',
         loadComponent: () => import('./categorias/categorias').then((m) => m.Categorias),
         title: 'Categorías · Talí',

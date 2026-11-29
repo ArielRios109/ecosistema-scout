@@ -45,6 +45,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Bien> Bienes => Set<Bien>();
     public DbSet<Prestamo> Prestamos => Set<Prestamo>();
     public DbSet<BajaBien> BajasBien => Set<BajaBien>();
+    public DbSet<ReservaBien> ReservasBien => Set<ReservaBien>();
 
     // Módulo Financiamiento
     public DbSet<ItemPresupuestario> ItemsPresupuestarios => Set<ItemPresupuestario>();

@@ -27,6 +27,8 @@ public class DatosDemoInventario(AppDbContext db, ILogger<DatosDemoInventario> l
         ("Herramientas", "Pala plegable", 4, null, "propio", "malo", "Bodega del grupo", 12_990),
         ("Primeros auxilios", "Botiquín de campamento", 3, null, "propio", "bueno", "Oficina de dirigentes", 35_000),
         ("Ceremonial", "Banderín de la Tropa", 1, null, "propio", "bueno", "Sala de la Tropa", 60_000),
+        ("Cocina", "Cartucho de gas 227 g", 3, "Coleman", "propio", "bueno", "Bodega del grupo", 2_990),
+        ("Cocina", "Harina 1 kg", 8, null, "propio", "bueno", "Bodega del grupo", 1_200),
     ];
 
     public async Task CargarAsync()
@@ -60,7 +62,21 @@ public class DatosDemoInventario(AppDbContext db, ILogger<DatosDemoInventario> l
             FechaAdquisicion = hoy.AddMonths(-6 - i * 3),
             ResponsableId = b.Ubicacion == "Sala de la Tropa" ? responsable : null,
         }).ToList();
+        // Un consumible bajo su stock mínimo y un perecible por vencer, para que se vean las alertas.
+        bienes[12].TipoRecurso = "consumible";
+        bienes[12].StockMinimo = 6;
+        bienes[13].TipoRecurso = "perecible";
+        bienes[13].FechaVencimiento = hoy.AddDays(5);
+        bienes[3].TipoRecurso = "util";
+        bienes[10].TipoRecurso = "contenedor";
         db.Bienes.AddRange(bienes);
+
+        db.ReservasBien.Add(new ReservaBien
+        {
+            Bien = bienes[1], Cantidad = 1, Actividad = "Colores de inicio de semestre",
+            FechaDesde = hoy.AddDays(3), FechaHasta = hoy.AddDays(4), Estado = EstadosReserva.Activa,
+            ReservadoPor = registrador, CreatedAt = DateTime.UtcNow,
+        });
 
         db.Prestamos.AddRange(
             new Prestamo

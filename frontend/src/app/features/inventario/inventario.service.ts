@@ -12,6 +12,8 @@ import {
   Prestamo,
   SolicitudBien,
   SolicitudPrestamo,
+  Reserva,
+  SolicitudReserva,
 } from './inventario.models';
 
 const BASE = '/api/inventario';
@@ -22,6 +24,9 @@ export interface FiltroBienes extends ConsultaPaginada {
   estado?: string | null;
   ubicacion?: string | null;
   incluirBajas?: boolean;
+  tipoRecurso?: string | null;
+  /** "vencimiento" o "stock", desde las alertas del inicio. */
+  alerta?: string | null;
 }
 
 export interface FiltroPrestamos extends ConsultaPaginada {
@@ -99,6 +104,11 @@ export class InventarioService {
     });
   }
 
+  /** Corte anual al 31 de marzo con las columnas del DAF-FOR-04. */
+  corteAnual(anio: number): Observable<Blob> {
+    return this.http.get(`${BASE}/bienes/corte-anual`, { params: { anio }, responseType: 'blob' });
+  }
+
   responsables(): Observable<{ id: number; nombre: string }[]> {
     return this.http.get<{ id: number; nombre: string }[]>(`${BASE}/responsables`);
   }
@@ -111,6 +121,20 @@ export class InventarioService {
 
   prestar(bienId: number, datos: SolicitudPrestamo): Observable<Prestamo> {
     return this.http.post<Prestamo>(`${BASE}/bienes/${bienId}/prestamos`, datos, conMensaje());
+  }
+
+  // ----- Reservas -----
+
+  reservas(): Observable<Reserva[]> {
+    return this.http.get<Reserva[]>(`${BASE}/reservas`);
+  }
+
+  reservar(bienId: number, datos: SolicitudReserva): Observable<Reserva> {
+    return this.http.post<Reserva>(`${BASE}/bienes/${bienId}/reservas`, datos, conMensaje());
+  }
+
+  cancelarReserva(id: number): Observable<unknown> {
+    return this.http.post(`${BASE}/reservas/${id}/cancelar`, {}, conMensaje());
   }
 
   devolver(
