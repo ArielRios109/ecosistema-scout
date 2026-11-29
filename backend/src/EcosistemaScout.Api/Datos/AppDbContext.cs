@@ -1,4 +1,5 @@
 using EcosistemaScout.Api.Modulos.Base;
+using EcosistemaScout.Api.Modulos.Eventos;
 using EcosistemaScout.Api.Modulos.Finanzas;
 using EcosistemaScout.Api.Modulos.Inventario;
 using EcosistemaScout.Api.Modulos.Miembros;
@@ -47,6 +48,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<BajaBien> BajasBien => Set<BajaBien>();
     public DbSet<ReservaBien> ReservasBien => Set<ReservaBien>();
 
+    // Eventos
+    public DbSet<Evento> Eventos => Set<Evento>();
+    public DbSet<EventoUnidad> EventoUnidad => Set<EventoUnidad>();
+
     // Módulo Financiamiento
     public DbSet<ItemPresupuestario> ItemsPresupuestarios => Set<ItemPresupuestario>();
     public DbSet<CentroCosto> CentrosCosto => Set<CentroCosto>();
@@ -73,6 +78,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         ModeloBase.Configurar(builder);
         ModeloMiembros.Configurar(builder);
         ModeloInventario.Configurar(builder);
+        ModeloEventos.Configurar(builder);
         ModeloFinanzas.Configurar(builder);
         ModeloPortal.Configurar(builder);
 

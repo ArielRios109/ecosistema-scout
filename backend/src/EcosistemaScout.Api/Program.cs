@@ -6,6 +6,7 @@ using EcosistemaScout.Api.Modulos.Base;
 using EcosistemaScout.Api.Modulos.Base.Autenticacion;
 using EcosistemaScout.Api.Modulos.Base.Autorizacion;
 using EcosistemaScout.Api.Modulos.Base.Configuracion;
+using EcosistemaScout.Api.Modulos.Eventos;
 using EcosistemaScout.Api.Modulos.Miembros;
 using EcosistemaScout.Api.Modulos.Miembros.FichasMedicas;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -26,6 +27,7 @@ builder.Services.AddScoped<InterceptorBitacora>();
 builder.Services.AddScoped<ServicioParametros>();
 builder.Services.AddScoped<ServicioAccesoFicha>();
 builder.Services.AddScoped<ServicioAlcance>();
+builder.Services.AddScoped<ServicioAccesoEventos>();
 
 // ----- Base de datos (PostgreSQL) -----
 builder.Services.AddDbContext<AppDbContext>((servicios, opciones) =>
@@ -96,6 +98,7 @@ builder.Services.AddScoped<ServicioTokens>();
 builder.Services.AddScoped<DatosIniciales>();
 builder.Services.AddScoped<DatosDemoMiembros>();
 builder.Services.AddScoped<DatosDemoInventario>();
+builder.Services.AddScoped<DatosDemoEventos>();
 
 // ----- CORS para el frontend Angular -----
 const string PoliticaFrontend = "frontend";
@@ -143,6 +146,7 @@ using (var scope = app.Services.CreateScope())
         var inventarioDemo = scope.ServiceProvider.GetRequiredService<DatosDemoInventario>();
         await inventarioDemo.CargarAsync();
         await inventarioDemo.AsignarFotosAsync();
+        await scope.ServiceProvider.GetRequiredService<DatosDemoEventos>().CargarAsync();
     }
 }
 

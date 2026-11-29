@@ -15,6 +15,8 @@ public static class Politicas
     public const string Finanzas = "Finanzas";
     public const string Portal = "Portal";
     public const string Administracion = "Administracion";
+    /// <summary>Ver el calendario (crear y editar lo decide el alcance de cada persona).</summary>
+    public const string Eventos = "Eventos";
 
     // Escritura (crear, modificar, anular). El revisor solo consulta.
     /// <summary>Registrar préstamos y devoluciones (también el dirigente).</summary>
@@ -30,6 +32,7 @@ public static class Politicas
         [Finanzas] = [Roles.Administrador, Roles.Tesoreria, Roles.Revisor],
         [Portal] = [Roles.Administrador, Roles.Tesoreria, Roles.Apoderado],
         [Administracion] = [Roles.Administrador],
+        [Eventos] = [Roles.Administrador, Roles.Tesoreria, Roles.Dirigente, Roles.Apoderado, Roles.Revisor],
         [InventarioEscritura] = [Roles.Administrador, Roles.Tesoreria, Roles.Dirigente],
         [InventarioGestion] = [Roles.Administrador, Roles.Tesoreria],
         [FinanzasEscritura] = [Roles.Administrador, Roles.Tesoreria],
