@@ -302,6 +302,7 @@ Actividades del grupo o de una o más unidades: `dia-actividades`, `salida`, `ex
 Con el entorno levantado (`docker compose up -d`), la API responde en `http://localhost:8081`. En desarrollo, la especificación OpenAPI está en `/openapi/v1.json`:
 
 ```bash
+# SEED_PASSWORD_DEMO: la contraseña de demostración (ver docker-compose.yml o tu .env)
 curl -s -X POST http://localhost:8081/api/auth/login -H "Content-Type: application/json" \
-  -d '{"email":"admin@demo.cl","password":"TaliDemo2026"}'
+  -d "{\"email\":\"admin@demo.cl\",\"password\":\"$SEED_PASSWORD_DEMO\"}"
 ```
