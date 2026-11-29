@@ -278,6 +278,21 @@ Las fotos se guardan fuera de la base de datos, en la carpeta `Archivos:Ruta` (e
 - **Reservas:** `GET /api/inventario/reservas` (activas), `POST /api/inventario/bienes/{id}/reservas` (cantidad, actividad, desde, hasta) y `POST /api/inventario/reservas/{id}/cancelar`. Una reserva activa descuenta lo disponible para préstamos y reservas que se crucen con sus fechas; reservar más de lo libre responde 409. Un préstamo con `reservaId` usa esa reserva (no se cuenta dos veces y queda como usada).
 - **Corte anual:** `GET /api/inventario/bienes/corte-anual?anio=2026` (administración y tesorería) entrega el Excel del inventario al 31 de marzo con las columnas del DAF-FOR-04 y un resumen: lo que había al corte anterior, las altas y las bajas del período y el total. No incluye consumibles ni perecibles.
 
+### Eventos
+
+Actividades del grupo o de una o más unidades: `dia-actividades`, `salida`, `excursion`, `campamento` o `especial`, con estado `preparacion`, `confirmado`, `realizado` o `cancelado`. Las fechas (`inicio`, `fin`) van en hora local del grupo, sin zona horaria (`"2026-12-05T09:00:00"`).
+
+| Método | Ruta | Quién | Qué hace |
+|---|---|---|---|
+| GET | `/api/eventos?desde=aaaa-mm-dd&hasta=aaaa-mm-dd&tipo=` | todos los roles | Eventos que se cruzan con el rango (incluye los de varios días). 400 si `hasta < desde` o el rango supera 400 días |
+| GET | `/api/eventos/proximos?dias=14&maximo=5` | todos los roles | Próximos eventos no cancelados (para el inicio) |
+| GET | `/api/eventos/{id}` | todos los roles | Detalle (404 si está fuera de su alcance) |
+| POST / PUT | `/api/eventos`, `/api/eventos/{id}` | RG, AG, admin; RU y AU de la unidad | Crea o modifica (título, tipo, inicio, fin, lugar, `deTodoElGrupo` o `unidades`, `responsableId`, estado, descripción) |
+
+**Alcance:** RG, AG y administración ven y gestionan todo. RU y AU crean y editan los eventos de sus unidades (no los de grupo ni los compartidos con otra unidad: 403) y ven además los de grupo. El apoderado ve, en solo lectura, los de grupo y los de las unidades de sus hijos, salvo los que aún están en preparación. Tesorería y la comisión revisora solo consultan. Cada evento trae `puedeEditar`.
+
+**Art. 65:** una salida o excursión en preparación o confirmada que empieza en menos de 15 días trae `aviso` ("Recuerda informar la salida al distrito con 15 días de anticipación (Art. 65)."); el aviso no impide guardar.
+
 ### Módulos en construcción
 
 `GET /api/finanzas` y `/api/portal` solo informan que el módulo está en construcción, pero ya están protegidos por su política.
