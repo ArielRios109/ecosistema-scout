@@ -3,67 +3,165 @@
     <img src="img/tali-icono.svg" alt="" width="36" height="36" />
     <span class="fuente-marca texto-primario">Talí</span>
   </a>
+  <nav class="navegacion" aria-label="Secciones de la página">
+    @for (n of navegacion; track n.id) {
+      <a [href]="'#' + n.id" (click)="irA(n.id, $event)">{{ n.texto }}</a>
+    }
+  </nav>
   <a mat-flat-button [routerLink]="destinoIngresar()">Ingresar</a>
 </header>
 
 <main>
+  <!-- Portada: texto a la izquierda y el producto real a la derecha -->
   <section class="portada seccion" aria-labelledby="titulo-portada">
-    <img
-      class="logo"
-      src="img/tali-logo.svg"
-      alt="Logo de Talí: un libro abierto con el pañolín scout y montañas"
-      width="222"
-      height="192"
-    />
-    <h1 id="titulo-portada" class="fuente-marca m-0">
-      La gestión de tu grupo scout, en un solo lugar
-    </h1>
-    <p class="lema">
-      Talí ordena a los miembros, la ficha médica y el material del grupo, con las reglas de la
-      AGSCH y los datos de los menores protegidos.
-    </p>
-    <div class="acciones">
-      <a mat-flat-button [routerLink]="destinoIngresar()">Ingresar</a>
-      <a mat-stroked-button [href]="correoDemo">Solicitar demo</a>
+    <div class="portada-texto">
+      <p class="sobretitulo m-0">Hecho para grupos de la AGSCH</p>
+      <h1 id="titulo-portada" class="fuente-marca m-0">
+        La gestión de tu grupo scout, en un solo lugar
+      </h1>
+      <p class="lema">
+        Miembros, ficha médica, actividades y material del grupo, con las reglas del PGS y los datos
+        de los menores protegidos.
+      </p>
+      <div class="acciones">
+        <a mat-flat-button [href]="correoDemo">Solicitar demo</a>
+        <a mat-stroked-button [routerLink]="destinoIngresar()">Ingresar</a>
+      </div>
+      <ul class="sellos" aria-label="Características">
+        <li><mat-icon>smartphone</mat-icon>Funciona en el celular</li>
+        <li><mat-icon>lock</mat-icon>Datos cifrados</li>
+        <li><mat-icon>gavel</mat-icon>Reglas del PGS</li>
+      </ul>
+    </div>
+    <div class="portada-producto" aria-hidden="true">
+      <div class="navegador">
+        <div class="navegador-barra"><span></span><span></span><span></span></div>
+        <img src="img/landing/inicio.webp" alt="" width="1280" height="800" />
+      </div>
+      <div class="celular">
+        <img src="img/landing/eventos-celular.webp" alt="" width="390" height="844" />
+      </div>
     </div>
   </section>
 
-  <section class="seccion" aria-labelledby="titulo-problema">
+  <section class="seccion aparece" aria-labelledby="titulo-problema">
     <h2 id="titulo-problema" class="fuente-marca">El problema</h2>
     <p class="introduccion">
-      La gestión de un grupo la hacen voluntarios con poco tiempo, y hoy vive repartida en
-      herramientas que no se pensaron para eso.
+      En la mayoría de los grupos, la información vive repartida entre planillas, papeles y chats.
     </p>
-    <div class="grilla">
+    <ul class="grilla tres">
       @for (p of problemas; track p.titulo) {
-        <mat-card appearance="outlined">
-          <mat-card-content>
-            <mat-icon class="icono" aria-hidden="true">{{ p.icono }}</mat-icon>
+        <li class="tarjeta-simple">
+          <mat-icon class="icono-tarjeta">{{ p.icono }}</mat-icon>
+          <div>
             <h3>{{ p.titulo }}</h3>
             <p class="texto-secundario m-0">{{ p.texto }}</p>
-          </mat-card-content>
-        </mat-card>
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <!-- Recorrido por funciones con capturas reales (datos de demostración) -->
+  <section id="producto" class="seccion" aria-labelledby="titulo-producto">
+    <h2 id="titulo-producto" class="fuente-marca aparece">Así se ve Talí</h2>
+    @for (f of funciones; track f.titulo; let par = $odd) {
+      <article class="funcion aparece" [class.invertida]="par">
+        <div class="funcion-texto">
+          <h3 class="titulo-funcion">{{ f.titulo }}</h3>
+          <p class="texto-secundario">{{ f.texto }}</p>
+          <ul class="puntos">
+            @for (punto of f.puntos; track punto) {
+              <li><mat-icon>check_circle</mat-icon>{{ punto }}</li>
+            }
+          </ul>
+        </div>
+        <div class="navegador funcion-imagen">
+          <div class="navegador-barra"><span></span><span></span><span></span></div>
+          <img [src]="f.imagen" [alt]="f.alt" width="1280" height="800" loading="lazy" />
+        </div>
+      </article>
+    }
+  </section>
+
+  <section id="para-quien" class="seccion aparece" aria-labelledby="titulo-roles">
+    <h2 id="titulo-roles" class="fuente-marca">Para cada rol</h2>
+    <p class="introduccion">
+      Cada persona entra con su cuenta y ve lo que le corresponde según su cargo.
+    </p>
+    <mat-chip-listbox
+      class="roles"
+      aria-label="Elige un rol"
+      [value]="rolActivo()"
+      (change)="$event.value && rolActivo.set($event.value)"
+      hideSingleSelectionIndicator
+    >
+      @for (r of roles; track r.id) {
+        <mat-chip-option [value]="r.id">
+          <mat-icon matChipAvatar>{{ r.icono }}</mat-icon>
+          {{ r.nombre }}
+        </mat-chip-option>
+      }
+    </mat-chip-listbox>
+    <div class="panel-rol" aria-live="polite">
+      <h3 class="m-0 mb-2">{{ rol().nombre }}</h3>
+      <ul class="puntos m-0">
+        @for (punto of rol().puntos; track punto) {
+          <li><mat-icon>check_circle</mat-icon>{{ punto }}</li>
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section id="seguridad" class="seccion aparece" aria-labelledby="titulo-seguridad">
+    <h2 id="titulo-seguridad" class="fuente-marca">
+      Hecho para la AGSCH, con los datos protegidos
+    </h2>
+    <ul class="insignias" aria-label="Respaldo">
+      @for (i of insignias; track i.texto) {
+        <li>
+          <mat-icon>{{ i.icono }}</mat-icon>{{ i.texto }}
+        </li>
+      }
+    </ul>
+    <ul class="grilla tres mb-3">
+      @for (d of proteccion; track d.titulo) {
+        <li class="tarjeta-simple">
+          <mat-icon class="icono-tarjeta">{{ d.icono }}</mat-icon>
+          <div>
+            <h3>{{ d.titulo }}</h3>
+            <p class="texto-secundario m-0">{{ d.texto }}</p>
+          </div>
+        </li>
+      }
+    </ul>
+    <div class="comparacion" role="table" aria-label="Planilla y WhatsApp comparado con Talí">
+      <div class="fila cabecera" role="row">
+        <span role="columnheader"></span>
+        <span role="columnheader">Planilla + WhatsApp</span>
+        <span role="columnheader" class="texto-primario">Con Talí</span>
+      </div>
+      @for (c of comparacion; track c.tema) {
+        <div class="fila" role="row">
+          <strong role="rowheader">{{ c.tema }}</strong>
+          <span role="cell" class="antes"><mat-icon>close</mat-icon>{{ c.antes }}</span>
+          <span role="cell" class="con-tali"><mat-icon>check</mat-icon>{{ c.tali }}</span>
+        </div>
       }
     </div>
   </section>
 
-  <section class="seccion" aria-labelledby="titulo-modulos">
-    <h2 id="titulo-modulos" class="fuente-marca">Qué hace Talí</h2>
-    <div class="grilla">
+  <section class="seccion aparece" aria-labelledby="titulo-modulos">
+    <h2 id="titulo-modulos" class="fuente-marca">Qué incluye</h2>
+    <ul class="grilla modulos">
       @for (m of modulos; track m.titulo) {
-        <mat-card appearance="outlined" [class.proximamente]="m.proximamente">
-          <mat-card-content>
-            @if (m.ilustracion) {
-              <img
-                class="ilustracion"
-                [src]="'iconos/linea/' + m.ilustracion + '.svg'"
-                alt=""
-                width="48"
-                height="48"
-              />
-            } @else {
-              <mat-icon class="icono" aria-hidden="true">{{ m.icono }}</mat-icon>
-            }
+        <li class="tarjeta-simple" [class.proximamente]="m.proximamente">
+          @if (m.ilustracion) {
+            <img class="ilustracion" [src]="'iconos/linea/' + m.ilustracion + '.svg'" alt="" />
+          } @else {
+            <mat-icon class="icono-tarjeta">{{ m.icono }}</mat-icon>
+          }
+          <div>
             <h3>
               {{ m.titulo }}
               @if (m.proximamente) {
@@ -71,73 +169,78 @@
               }
             </h3>
             <p class="texto-secundario m-0">{{ m.texto }}</p>
-          </mat-card-content>
-        </mat-card>
+          </div>
+        </li>
       }
-    </div>
+    </ul>
   </section>
 
-  <div class="banda">
-    <section class="seccion" aria-labelledby="titulo-agsch">
-      <h2 id="titulo-agsch" class="fuente-marca">Hecho para la AGSCH</h2>
-      <p class="introduccion">
-        Talí sigue la estructura, los cargos y los plazos del Estatuto y el Reglamento de la
-        Asociación de Guías y Scouts de Chile, para que cualquier grupo lo reconozca como propio.
-      </p>
-      <ul class="lista">
-        @for (a of agsch; track a.titulo) {
-          <li>
-            <mat-icon class="icono" aria-hidden="true">{{ a.icono }}</mat-icon>
-            <div>
-              <h3 class="m-0">{{ a.titulo }}</h3>
-              <p class="texto-secundario m-0">{{ a.texto }}</p>
-            </div>
-          </li>
-        }
-      </ul>
-    </section>
-  </div>
-
-  <section class="seccion" aria-labelledby="titulo-datos">
-    <h2 id="titulo-datos" class="fuente-marca">Los datos de los menores, protegidos</h2>
-    <div class="grilla">
-      @for (d of proteccion; track d.titulo) {
-        <mat-card appearance="outlined">
-          <mat-card-content>
-            <mat-icon class="icono" aria-hidden="true">{{ d.icono }}</mat-icon>
-            <h3>{{ d.titulo }}</h3>
-            <p class="texto-secundario m-0">{{ d.texto }}</p>
-          </mat-card-content>
-        </mat-card>
-      }
-    </div>
-  </section>
-
-  <section class="seccion" aria-labelledby="titulo-como">
+  <section class="seccion aparece" aria-labelledby="titulo-como">
     <h2 id="titulo-como" class="fuente-marca">Cómo funciona</h2>
-    <ol class="pasos">
+    <ol class="grilla tres pasos">
       @for (p of pasos; track p.titulo; let i = $index) {
-        <li>
+        <li class="tarjeta-simple">
           <span class="numero" aria-hidden="true">{{ i + 1 }}</span>
           <div>
             <h3 class="m-0">{{ p.titulo }}</h3>
-            <p class="texto-secundario m-0">{{ p.texto }}</p>
+            <p class="texto-secundario m-0 mt-1">{{ p.texto }}</p>
           </div>
         </li>
       }
     </ol>
   </section>
 
-  <section class="seccion contacto" aria-labelledby="titulo-contacto">
-    <img src="iconos/estados-vacios/lista-vacia.svg" alt="" width="180" height="120" />
-    <h2 id="titulo-contacto" class="fuente-marca m-0">¿Quieres verlo funcionando?</h2>
-    <p class="texto-secundario m-0">
-      Escríbenos y te mostramos Talí con los datos de demostración.
-    </p>
-    <a mat-flat-button [href]="correoDemo">Solicitar demo</a>
+  <section id="preguntas" class="seccion aparece" aria-labelledby="titulo-preguntas">
+    <h2 id="titulo-preguntas" class="fuente-marca">Preguntas frecuentes</h2>
+    <mat-accordion class="preguntas">
+      @for (p of preguntas; track p.pregunta) {
+        <mat-expansion-panel>
+          <mat-expansion-panel-header>
+            <mat-panel-title>{{ p.pregunta }}</mat-panel-title>
+          </mat-expansion-panel-header>
+          <p class="m-0">{{ p.respuesta }}</p>
+        </mat-expansion-panel>
+      }
+    </mat-accordion>
+  </section>
+
+  <!-- Cierre: el mismo paisaje del inicio de sesión, con una capa para que el texto se lea -->
+  <section class="cierre" aria-labelledby="titulo-contacto">
+    <div
+      class="cierre-fondo"
+      aria-hidden="true"
+      [style.background-image]="'url(' + imagenCierre + ')'"
+    >
+      @if (videoCierre(); as video) {
+        <video [src]="video" [poster]="imagenCierre" autoplay muted loop playsinline></video>
+      }
+    </div>
+    <div class="cierre-contenido">
+      <h2 id="titulo-contacto" class="fuente-marca m-0">¿Quieres verlo funcionando?</h2>
+      <p class="m-0">Escríbenos y te mostramos Talí con los datos de demostración.</p>
+      <a mat-flat-button [href]="correoDemo">Solicitar demo</a>
+    </div>
   </section>
 </main>
 
 <footer class="pie">
-  <p class="m-0">© {{ anio }} Talí · Ecosistema Digital Scout</p>
+  <div class="pie-columnas">
+    <div>
+      <p class="pie-marca fuente-marca m-0">Talí</p>
+      <p class="m-0">Gestión para grupos scout de la AGSCH.</p>
+    </div>
+    <div>
+      <p class="pie-titulo m-0">Contacto</p>
+      <a [href]="correoDemo">Solicitar demo</a>
+      <a [routerLink]="destinoIngresar()">Ingresar</a>
+    </div>
+    <div>
+      <p class="pie-titulo m-0">Créditos</p>
+      <p class="m-0">Paisajes de Chile y fotos de demostración de Pexels (licencia Pexels).</p>
+    </div>
+  </div>
+  <p class="pie-licencia m-0">
+    © {{ anio }} Talí · Ecosistema Digital Scout. Software propietario de Ariel Rios y Alonso Salas.
+    Todos los derechos reservados.
+  </p>
 </footer>
