@@ -1,7 +1,7 @@
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -57,6 +57,7 @@ export class Beneficiarios implements OnInit {
   protected readonly total = signal(0);
   protected readonly unidades = signal<Unidad[]>([]);
 
+  private readonly destruir = inject(DestroyRef);
   protected pagina = 1;
   protected tamano = 10;
   protected buscar = '';
@@ -82,15 +83,18 @@ export class Beneficiarios implements OnInit {
   protected readonly columnas = ['nombre', 'rut', 'edad', 'unidad', 'estado', 'acciones'];
 
   ngOnInit(): void {
-    const parametros = this.ruta.snapshot.queryParamMap;
-    this.aviso = parametros.get('aviso');
-    this.unidadId = parametros.has('unidadId') ? Number(parametros.get('unidadId')) : null;
     this.unidadesServicio.listar(true).subscribe((unidades) => this.unidades.set(unidades));
     this.busqueda$.pipe(debounceTime(350)).subscribe(() => {
       this.pagina = 1;
       this.cargar();
     });
-    this.cargar();
+    // Desde el inicio o las tarjetas del módulo se llega con ?aviso=... (y la unidad del dirigente).
+    this.ruta.queryParamMap.pipe(takeUntilDestroyed(this.destruir)).subscribe((parametros) => {
+      this.aviso = parametros.get('aviso');
+      if (parametros.has('unidadId')) this.unidadId = Number(parametros.get('unidadId'));
+      this.pagina = 1;
+      this.cargar();
+    });
   }
 
   protected alBuscar(texto: string): void {
@@ -127,7 +131,6 @@ export class Beneficiarios implements OnInit {
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
-    this.alFiltrar();
   }
 
   protected retirarOReingresar(beneficiario: BeneficiarioResumen): void {

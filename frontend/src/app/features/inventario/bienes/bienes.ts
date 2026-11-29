@@ -1,7 +1,7 @@
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -104,14 +104,18 @@ export class Bienes implements OnInit {
     'acciones',
   ];
 
+  private readonly destruir = inject(DestroyRef);
+
   ngOnInit(): void {
-    // Desde las alertas del inicio se llega con ?alerta=vencimiento o ?alerta=stock.
-    const alerta = this.ruta.snapshot.queryParamMap.get('alerta');
-    if (alerta === 'vencimiento' || alerta === 'stock') this.filtro.alerta = alerta;
     this.servicio.categorias().subscribe((c) => this.categorias.set(c));
     // Los campos de texto esperan a que se deje de escribir; los selectores filtran al tiro.
     this.escritura$.pipe(debounceTime(350)).subscribe(() => this.alFiltrar());
-    this.cargar();
+    // Desde las alertas del inicio o las tarjetas se llega con ?alerta=vencimiento o ?alerta=stock.
+    this.ruta.queryParamMap.pipe(takeUntilDestroyed(this.destruir)).subscribe((parametros) => {
+      const alerta = parametros.get('alerta');
+      this.filtro.alerta = alerta === 'vencimiento' || alerta === 'stock' ? alerta : null;
+      this.alFiltrar();
+    });
   }
 
   protected alEscribir(): void {
@@ -156,7 +160,6 @@ export class Bienes implements OnInit {
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
-    this.alFiltrar();
   }
 
   /** Descarga el corte anual (DAF-FOR-04) para entregar al distrito. */
