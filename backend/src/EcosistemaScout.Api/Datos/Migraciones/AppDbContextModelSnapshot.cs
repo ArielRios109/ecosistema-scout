@@ -979,6 +979,10 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasColumnType("character varying(120)")
                         .HasColumnName("ubicacion");
 
+                    b.Property<long?>("UnidadId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("unidad_id");
+
                     b.Property<DateTime>("UpdatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -1001,6 +1005,9 @@ namespace EcosistemaScout.Api.Datos.Migraciones
 
                     b.HasIndex("ResponsableId")
                         .HasDatabaseName("ix_bienes_responsable_id");
+
+                    b.HasIndex("UnidadId")
+                        .HasDatabaseName("ix_bienes_unidad_id");
 
                     b.ToTable("bienes", null, t =>
                         {
@@ -1312,11 +1319,20 @@ namespace EcosistemaScout.Api.Datos.Migraciones
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
-                    b.Property<string>("Cargo")
-                        .IsRequired()
+                    b.Property<string>("ActaReferencia")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
-                        .HasColumnName("cargo");
+                        .HasColumnName("acta_referencia");
+
+                    b.Property<string>("DesignadoPor")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("designado_por");
+
+                    b.Property<string>("Detalle")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("detalle");
 
                     b.Property<DateOnly>("FechaInicio")
                         .HasColumnType("date")
@@ -1325,6 +1341,10 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                     b.Property<DateOnly?>("FechaTermino")
                         .HasColumnType("date")
                         .HasColumnName("fecha_termino");
+
+                    b.Property<long>("TipoCargoId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tipo_cargo_id");
 
                     b.Property<long?>("UnidadId")
                         .HasColumnType("bigint")
@@ -1336,6 +1356,9 @@ namespace EcosistemaScout.Api.Datos.Migraciones
 
                     b.HasKey("Id")
                         .HasName("pk_cargos_voluntario");
+
+                    b.HasIndex("TipoCargoId")
+                        .HasDatabaseName("ix_cargos_voluntario_tipo_cargo_id");
 
                     b.HasIndex("UnidadId")
                         .HasDatabaseName("ix_cargos_voluntario_unidad_id");
@@ -1667,6 +1690,207 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasDatabaseName("ix_voluntarios_usuario_id");
 
                     b.ToTable("voluntarios", (string)null);
+                });
+
+            modelBuilder.Entity("EcosistemaScout.Api.Modulos.Miembros.Voluntarios.TipoCargo", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Alcance")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("alcance");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("codigo");
+
+                    b.Property<bool>("EsComite")
+                        .HasColumnType("boolean")
+                        .HasColumnName("es_comite");
+
+                    b.Property<bool>("EsDirigente")
+                        .HasColumnType("boolean")
+                        .HasColumnName("es_dirigente");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("nombre");
+
+                    b.Property<short>("Orden")
+                        .HasColumnType("smallint")
+                        .HasColumnName("orden");
+
+                    b.Property<bool>("VeTodoElGrupo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ve_todo_el_grupo");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tipos_cargo");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tipos_cargo_codigo");
+
+                    b.ToTable("tipos_cargo", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_tipos_cargo_alcance", "alcance IN ('grupo', 'unidad', 'libre')");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1L,
+                            Alcance = "grupo",
+                            Codigo = "responsable-grupo",
+                            EsComite = false,
+                            EsDirigente = true,
+                            Nombre = "Responsable de Grupo",
+                            Orden = (short)1,
+                            VeTodoElGrupo = true
+                        },
+                        new
+                        {
+                            Id = 2L,
+                            Alcance = "grupo",
+                            Codigo = "asistente-grupo",
+                            EsComite = false,
+                            EsDirigente = true,
+                            Nombre = "Asistente de Grupo",
+                            Orden = (short)2,
+                            VeTodoElGrupo = true
+                        },
+                        new
+                        {
+                            Id = 3L,
+                            Alcance = "grupo",
+                            Codigo = "secretaria-consejo",
+                            EsComite = false,
+                            EsDirigente = false,
+                            Nombre = "Secretaría del Consejo",
+                            Orden = (short)3,
+                            VeTodoElGrupo = true
+                        },
+                        new
+                        {
+                            Id = 4L,
+                            Alcance = "unidad",
+                            Codigo = "responsable-unidad",
+                            EsComite = false,
+                            EsDirigente = true,
+                            Nombre = "Responsable de Unidad",
+                            Orden = (short)4,
+                            VeTodoElGrupo = false
+                        },
+                        new
+                        {
+                            Id = 5L,
+                            Alcance = "unidad",
+                            Codigo = "asistente-unidad",
+                            EsComite = false,
+                            EsDirigente = true,
+                            Nombre = "Asistente de Unidad",
+                            Orden = (short)5,
+                            VeTodoElGrupo = false
+                        },
+                        new
+                        {
+                            Id = 6L,
+                            Alcance = "grupo",
+                            Codigo = "presidencia-comite",
+                            EsComite = true,
+                            EsDirigente = false,
+                            Nombre = "Presidencia del Comité",
+                            Orden = (short)6,
+                            VeTodoElGrupo = false
+                        },
+                        new
+                        {
+                            Id = 7L,
+                            Alcance = "grupo",
+                            Codigo = "tesoreria-comite",
+                            EsComite = true,
+                            EsDirigente = false,
+                            Nombre = "Tesorería del Comité",
+                            Orden = (short)7,
+                            VeTodoElGrupo = false
+                        },
+                        new
+                        {
+                            Id = 8L,
+                            Alcance = "grupo",
+                            Codigo = "secretaria-comite",
+                            EsComite = true,
+                            EsDirigente = false,
+                            Nombre = "Secretaría del Comité",
+                            Orden = (short)8,
+                            VeTodoElGrupo = false
+                        },
+                        new
+                        {
+                            Id = 9L,
+                            Alcance = "unidad",
+                            Codigo = "representante-rama",
+                            EsComite = true,
+                            EsDirigente = false,
+                            Nombre = "Representante de rama",
+                            Orden = (short)9,
+                            VeTodoElGrupo = false
+                        },
+                        new
+                        {
+                            Id = 10L,
+                            Alcance = "grupo",
+                            Codigo = "representante-patrocinante",
+                            EsComite = false,
+                            EsDirigente = false,
+                            Nombre = "Representante de la Institución Patrocinante",
+                            Orden = (short)10,
+                            VeTodoElGrupo = false
+                        },
+                        new
+                        {
+                            Id = 11L,
+                            Alcance = "grupo",
+                            Codigo = "asesor-religioso",
+                            EsComite = false,
+                            EsDirigente = false,
+                            Nombre = "Asesora o asesor religioso",
+                            Orden = (short)11,
+                            VeTodoElGrupo = false
+                        },
+                        new
+                        {
+                            Id = 12L,
+                            Alcance = "grupo",
+                            Codigo = "comision-revisora",
+                            EsComite = false,
+                            EsDirigente = false,
+                            Nombre = "Comisión Revisora de Cuentas",
+                            Orden = (short)12,
+                            VeTodoElGrupo = false
+                        },
+                        new
+                        {
+                            Id = 13L,
+                            Alcance = "libre",
+                            Codigo = "colaborador",
+                            EsComite = false,
+                            EsDirigente = false,
+                            Nombre = "Colaborador o apoyo",
+                            Orden = (short)13,
+                            VeTodoElGrupo = false
+                        });
                 });
 
             modelBuilder.Entity("EcosistemaScout.Api.Modulos.Portal.PagoInformado", b =>
@@ -2108,6 +2332,11 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasForeignKey("ResponsableId")
                         .HasConstraintName("fk_bienes_voluntarios_responsable_id");
 
+                    b.HasOne("EcosistemaScout.Api.Modulos.Miembros.Unidad", null)
+                        .WithMany()
+                        .HasForeignKey("UnidadId")
+                        .HasConstraintName("fk_bienes_unidades_unidad_id");
+
                     b.Navigation("Categoria");
                 });
 
@@ -2177,6 +2406,12 @@ namespace EcosistemaScout.Api.Datos.Migraciones
 
             modelBuilder.Entity("EcosistemaScout.Api.Modulos.Miembros.CargoVoluntario", b =>
                 {
+                    b.HasOne("EcosistemaScout.Api.Modulos.Miembros.Voluntarios.TipoCargo", "TipoCargo")
+                        .WithMany()
+                        .HasForeignKey("TipoCargoId")
+                        .IsRequired()
+                        .HasConstraintName("fk_cargos_voluntario_tipos_cargo_tipo_cargo_id");
+
                     b.HasOne("EcosistemaScout.Api.Modulos.Miembros.Unidad", "Unidad")
                         .WithMany()
                         .HasForeignKey("UnidadId")
@@ -2187,6 +2422,8 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasForeignKey("VoluntarioId")
                         .IsRequired()
                         .HasConstraintName("fk_cargos_voluntario_voluntarios_voluntario_id");
+
+                    b.Navigation("TipoCargo");
 
                     b.Navigation("Unidad");
 

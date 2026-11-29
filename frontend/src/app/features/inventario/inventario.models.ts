@@ -20,6 +20,8 @@ export interface BienResumen {
   dadoDeBaja: boolean;
   tieneFoto: boolean;
   tienePrestamoVencido: boolean;
+  /** Unidad dueña del bien; null si es del grupo. */
+  unidad: string | null;
 }
 
 export interface Prestamo {
@@ -57,6 +59,7 @@ export interface BienDetalle extends Omit<BienResumen, 'responsable' | 'tienePre
   responsable: string | null;
   prestamos: Prestamo[];
   baja: Baja | null;
+  unidadId: number | null;
 }
 
 export interface SolicitudBien {
@@ -73,6 +76,7 @@ export interface SolicitudBien {
   estado: string;
   ubicacion: string | null;
   responsableId: number | null;
+  unidadId: number | null;
 }
 
 export interface SolicitudPrestamo {

@@ -3,6 +3,7 @@ using ClosedXML.Excel;
 using EcosistemaScout.Api.Comun;
 using EcosistemaScout.Api.Datos;
 using EcosistemaScout.Api.Modulos.Base.Autorizacion;
+using EcosistemaScout.Api.Modulos.Miembros;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -20,7 +21,8 @@ public class FiltroBienes : ConsultaPaginada
 
 public record BienResumen(
     long Id, string Codigo, string Nombre, long CategoriaId, string Categoria, int Cantidad, int Disponible,
-    string Estado, string? Ubicacion, string? Responsable, bool DadoDeBaja, bool TieneFoto, bool TienePrestamoVencido);
+    string Estado, string? Ubicacion, string? Responsable, bool DadoDeBaja, bool TieneFoto, bool TienePrestamoVencido,
+    string? Unidad);
 
 public record ResponsableDto(long Id, string Nombre);
 
@@ -30,7 +32,7 @@ public record BienDetalle(
     long Id, string Codigo, string Nombre, long CategoriaId, string Categoria, int Cantidad, int Disponible,
     string? Marca, string? NumeroSerie, string? Descripcion, DateOnly? FechaAdquisicion, int? PrecioCompra,
     int? ValorEstimado, string Origen, string Estado, string? Ubicacion, long? ResponsableId, string? Responsable,
-    bool DadoDeBaja, bool TieneFoto, IReadOnlyList<PrestamoDto> Prestamos, BajaDto? Baja);
+    bool DadoDeBaja, bool TieneFoto, IReadOnlyList<PrestamoDto> Prestamos, BajaDto? Baja, long? UnidadId, string? Unidad);
 
 public record SolicitudBien(
     [Required(ErrorMessage = "Ingresa el nombre del bien.")][MaxLength(120, ErrorMessage = "El nombre admite hasta 120 caracteres.")] string Nombre,
@@ -45,7 +47,8 @@ public record SolicitudBien(
     [Required(ErrorMessage = "Indica el origen del bien.")] string Origen,
     [Required(ErrorMessage = "Indica el estado del bien.")] string Estado,
     [MaxLength(120, ErrorMessage = "La ubicación admite hasta 120 caracteres.")] string? Ubicacion,
-    long? ResponsableId);
+    long? ResponsableId,
+    long? UnidadId = null);
 
 public record SolicitudBaja(
     [Required(ErrorMessage = "Indica el motivo de la baja.")] string Motivo,
@@ -59,7 +62,8 @@ public record SolicitudBaja(
 [ApiController]
 [Route("api/inventario/bienes")]
 [Authorize(Policy = Politicas.Inventario)]
-public class BienesController(AppDbContext db, IUsuarioActual usuarioActual, IAlmacenArchivos archivos) : ControllerBase
+public class BienesController(
+    AppDbContext db, IUsuarioActual usuarioActual, IAlmacenArchivos archivos, ServicioAlcance alcance) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> Listar([FromQuery] FiltroBienes filtro, CancellationToken ct)
@@ -70,7 +74,7 @@ public class BienesController(AppDbContext db, IUsuarioActual usuarioActual, IAl
         }
 
         var hoy = Hoy();
-        var pagina = await Filtrar(filtro)
+        var pagina = await (await FiltrarAsync(filtro, ct))
             .OrderBy(b => b.Nombre).ThenBy(b => b.Codigo)
             .Select(b => new BienResumen(
                 b.Id, b.Codigo, b.Nombre, b.CategoriaId, b.Categoria.Nombre, b.Cantidad,
@@ -78,7 +82,8 @@ public class BienesController(AppDbContext db, IUsuarioActual usuarioActual, IAl
                 b.Estado, b.Ubicacion,
                 db.Voluntarios.Where(v => v.Id == b.ResponsableId).Select(v => v.Nombres + " " + v.Apellidos).FirstOrDefault(),
                 b.DadoDeBaja, b.FotoPath != null,
-                b.Prestamos.Any(p => p.FechaDevolucion == null && p.FechaDevolucionEsperada < hoy)))
+                b.Prestamos.Any(p => p.FechaDevolucion == null && p.FechaDevolucionEsperada < hoy),
+                db.Unidades.Where(u => u.Id == b.UnidadId).Select(u => u.Nombre).FirstOrDefault()))
             .PaginarAsync(filtro, ct);
         return Ok(ResponseData.Ok(pagina));
     }
@@ -226,7 +231,7 @@ public class BienesController(AppDbContext db, IUsuarioActual usuarioActual, IAl
     [HttpGet("exportar")]
     public async Task<IActionResult> Exportar([FromQuery] FiltroBienes filtro, CancellationToken ct)
     {
-        var bienes = await Filtrar(filtro)
+        var bienes = await (await FiltrarAsync(filtro, ct))
             .OrderBy(b => b.Codigo)
             .Select(b => new
             {
@@ -283,9 +288,12 @@ public class BienesController(AppDbContext db, IUsuarioActual usuarioActual, IAl
 
     // ----- Apoyo -----
 
-    private IQueryable<Bien> Filtrar(FiltroBienes filtro)
+    /// <summary>Filtros del listado y alcance: un dirigente de unidad ve los bienes del grupo y los de su unidad.</summary>
+    private async Task<IQueryable<Bien>> FiltrarAsync(FiltroBienes filtro, CancellationToken ct)
     {
         var consulta = db.Bienes.AsNoTracking();
+        var a = await alcance.ObtenerAsync(ct);
+        if (!a.TodoElGrupo) consulta = consulta.Where(b => b.UnidadId == null || a.Unidades.Contains(b.UnidadId.Value));
         if (!filtro.IncluirBajas) consulta = consulta.Where(b => !b.DadoDeBaja);
         if (filtro.BuscarNormalizado is { } texto)
         {
@@ -320,7 +328,8 @@ public class BienesController(AppDbContext db, IUsuarioActual usuarioActual, IAl
 
         return new BienDetalle(b.Id, b.Codigo, b.Nombre, b.CategoriaId, b.Categoria.Nombre, b.Cantidad, b.Cantidad - prestada,
             b.Marca, b.NumeroSerie, b.Descripcion, b.FechaAdquisicion, b.PrecioCompra, b.ValorEstimado, b.Origen, b.Estado,
-            b.Ubicacion, b.ResponsableId, responsable, b.DadoDeBaja, b.FotoPath is not null, prestamos, baja);
+            b.Ubicacion, b.ResponsableId, responsable, b.DadoDeBaja, b.FotoPath is not null, prestamos, baja, b.UnidadId,
+            b.UnidadId is { } uid ? await db.Unidades.Where(u => u.Id == uid).Select(u => u.Nombre).FirstOrDefaultAsync(ct) : null);
     }
 
     private async Task<IActionResult?> ValidarAsync(SolicitudBien solicitud, CancellationToken ct)
@@ -331,6 +340,10 @@ public class BienesController(AppDbContext db, IUsuarioActual usuarioActual, IAl
         if (!await db.CategoriasBien.AnyAsync(c => c.Id == solicitud.CategoriaId, ct))
         {
             return BadRequest(ResponseData.Error("Selecciona una categoría válida."));
+        }
+        if (solicitud.UnidadId is { } unidad && !await db.Unidades.AnyAsync(u => u.Id == unidad, ct))
+        {
+            return BadRequest(ResponseData.Error("Selecciona una unidad válida o deja el bien como del grupo."));
         }
         if (solicitud.ResponsableId is { } responsable && !await db.Voluntarios.AnyAsync(v => v.Id == responsable, ct))
         {
@@ -374,6 +387,7 @@ public class BienesController(AppDbContext db, IUsuarioActual usuarioActual, IAl
         bien.Estado = s.Estado;
         bien.Ubicacion = Limpio(s.Ubicacion);
         bien.ResponsableId = s.ResponsableId;
+        bien.UnidadId = s.UnidadId;
     }
 
     private static string? Limpio(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();

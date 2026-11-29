@@ -31,6 +31,8 @@ public class Bien : IConFechas
     public string Estado { get; set; } = null!;
     public string? Ubicacion { get; set; }
     public long? ResponsableId { get; set; }
+    /// <summary>Unidad dueña del bien; null si es del grupo (PGS: hay material de grupo y de cada unidad).</summary>
+    public long? UnidadId { get; set; }
     public string? FotoPath { get; set; }
     public bool DadoDeBaja { get; set; }
     public DateTime CreatedAt { get; set; }

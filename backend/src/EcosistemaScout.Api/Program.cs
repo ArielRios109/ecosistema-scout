@@ -6,6 +6,7 @@ using EcosistemaScout.Api.Modulos.Base;
 using EcosistemaScout.Api.Modulos.Base.Autenticacion;
 using EcosistemaScout.Api.Modulos.Base.Autorizacion;
 using EcosistemaScout.Api.Modulos.Base.Configuracion;
+using EcosistemaScout.Api.Modulos.Miembros;
 using EcosistemaScout.Api.Modulos.Miembros.FichasMedicas;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
@@ -24,6 +25,7 @@ builder.Services.AddScoped<IUsuarioActual, ServicioUsuarioActual>();
 builder.Services.AddScoped<InterceptorBitacora>();
 builder.Services.AddScoped<ServicioParametros>();
 builder.Services.AddScoped<ServicioAccesoFicha>();
+builder.Services.AddScoped<ServicioAlcance>();
 
 // ----- Base de datos (PostgreSQL) -----
 builder.Services.AddDbContext<AppDbContext>((servicios, opciones) =>
@@ -104,7 +106,11 @@ builder.Services.AddCors(o => o.AddPolicy(PoliticaFrontend, p => p
     .AllowAnyMethod()));
 
 // Filtro global: con contraseña temporal solo se puede cambiar la contraseña.
-builder.Services.AddControllers(o => o.Filters.Add<FiltroCambioPassword>());
+builder.Services.AddControllers(o =>
+{
+    o.Filters.Add<FiltroCambioPassword>();
+    o.Filters.Add<FiltroAlcance>();
+});
 builder.Services.AddOpenApi();
 builder.Services.AgregarManejoErrores();
 

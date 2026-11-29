@@ -80,7 +80,7 @@ public class BeneficiariosTests(FabricaApiPruebas fabrica) : IClassFixture<Fabri
     [Fact]
     public async Task CambioDeUnidadYPatrulla_RetiroYReingreso_QuedanEnElHistorial()
     {
-        var (cliente, unidad) = await PrepararAsync("dirigente@demo.cl");
+        var (cliente, unidad) = await PrepararAsync();
         var (_, destino) = await PrepararAsync();
         var patrulla = (await (await cliente.PostAsJsonAsync($"/api/miembros/unidades/{destino.Id}/patrullas",
             new SolicitudPatrulla("Cóndores"))).LeerAsync<PatrullaDto>()).Datos!;

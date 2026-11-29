@@ -57,7 +57,7 @@ public record SolicitudPatrulla(
 [ApiController]
 [Route("api/miembros")]
 [Authorize(Policy = Politicas.Miembros)]
-public class UnidadesController(AppDbContext db, ServicioParametros parametros) : ControllerBase
+public class UnidadesController(AppDbContext db, ServicioParametros parametros, ServicioAlcance alcance) : ControllerBase
 {
     /// <summary>Unidades con sus patrullas y la cantidad de beneficiarios activos.</summary>
     [HttpGet("unidades")]
@@ -65,6 +65,8 @@ public class UnidadesController(AppDbContext db, ServicioParametros parametros) 
     {
         var consulta = db.Unidades.AsNoTracking();
         if (!incluirInactivas) consulta = consulta.Where(u => u.Activa);
+        var a = await alcance.ObtenerAsync(ct);
+        if (!a.TodoElGrupo) consulta = consulta.Where(u => a.Unidades.Contains(u.Id));
 
         var unidades = await consulta.OrderBy(u => u.Nombre).Select(Proyeccion).ToListAsync(ct);
         var p = await parametros.ObtenerAsync(ct);

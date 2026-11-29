@@ -49,17 +49,16 @@ public class ApoderadosTests(FabricaApiPruebas fabrica) : IClassFixture<FabricaA
     [Fact]
     public async Task Vincular_ElPrimeroQuedaPrincipal_YSoloHayUnPrincipal()
     {
-        var dirigente = await fabrica.ClienteComoAsync("dirigente@demo.cl");
         var admin = await fabrica.ClienteComoAsync("admin@demo.cl");
         var beneficiarioId = await NuevoBeneficiarioAsync(admin);
-        var madre = await CrearAsync(dirigente);
-        var padre = await CrearAsync(dirigente);
+        var madre = await CrearAsync(admin);
+        var padre = await CrearAsync(admin);
         var ruta = $"/api/miembros/beneficiarios/{beneficiarioId}/apoderados";
 
-        await dirigente.PostAsJsonAsync(ruta, new SolicitudVinculo(madre, "Madre", false));
-        var vinculos = (await (await dirigente.PostAsJsonAsync(ruta, new SolicitudVinculo(padre, "Padre", true)))
+        await admin.PostAsJsonAsync(ruta, new SolicitudVinculo(madre, "Madre", false));
+        var vinculos = (await (await admin.PostAsJsonAsync(ruta, new SolicitudVinculo(padre, "Padre", true)))
             .LeerAsync<List<VinculoApoderado>>()).Datos!;
-        var repetido = await dirigente.PostAsJsonAsync(ruta, new SolicitudVinculo(padre, "Padre", false));
+        var repetido = await admin.PostAsJsonAsync(ruta, new SolicitudVinculo(padre, "Padre", false));
 
         Assert.Equal(2, vinculos.Count);
         Assert.Equal(padre, Assert.Single(vinculos, v => v.EsPrincipal).ApoderadoId);

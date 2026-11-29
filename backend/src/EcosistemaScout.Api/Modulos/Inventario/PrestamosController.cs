@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using EcosistemaScout.Api.Comun;
 using EcosistemaScout.Api.Datos;
 using EcosistemaScout.Api.Modulos.Base.Autorizacion;
+using EcosistemaScout.Api.Modulos.Miembros;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -37,7 +38,7 @@ public record SolicitudDevolucion(
 [ApiController]
 [Route("api/inventario")]
 [Authorize(Policy = Politicas.Inventario)]
-public class PrestamosController(AppDbContext db, IUsuarioActual usuarioActual) : ControllerBase
+public class PrestamosController(AppDbContext db, IUsuarioActual usuarioActual, ServicioAlcance alcance) : ControllerBase
 {
     [HttpGet("prestamos")]
     public async Task<IActionResult> Listar([FromQuery] FiltroPrestamos filtro, CancellationToken ct)
@@ -55,6 +56,8 @@ public class PrestamosController(AppDbContext db, IUsuarioActual usuarioActual) 
             "devueltos" => db.Prestamos.Where(p => p.FechaDevolucion != null),
             _ => db.Prestamos,
         };
+        var a = await alcance.ObtenerAsync(ct);
+        if (!a.TodoElGrupo) consulta = consulta.Where(p => p.Bien.UnidadId == null || a.Unidades.Contains(p.Bien.UnidadId.Value));
         if (filtro.BuscarNormalizado is { } texto)
         {
             consulta = consulta.Where(p => p.Destinatario.ToLower().Contains(texto) || p.Bien.Nombre.ToLower().Contains(texto)

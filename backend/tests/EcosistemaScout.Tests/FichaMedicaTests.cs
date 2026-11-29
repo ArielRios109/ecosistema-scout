@@ -102,13 +102,22 @@ public class FichaMedicaTests(FabricaApiPruebas fabrica) : IClassFixture<Fabrica
     [InlineData("tesoreria@demo.cl")]
     [InlineData("apoderado@demo.cl")]
     [InlineData("revisor@demo.cl")]
-    [InlineData("dirigente@demo.cl")]
     public async Task SinCargoEnLaUnidadNiSerApoderado_NoAccedenALaFicha(string usuario)
     {
         var cliente = await fabrica.ClienteComoAsync(usuario);
         var (_, ruta) = await NuevoBeneficiarioAsync();
 
         Assert.Equal(HttpStatusCode.Forbidden, (await cliente.GetAsync(ruta)).StatusCode);
+    }
+
+    [Fact]
+    public async Task DirigenteDeOtraUnidad_NiSiquieraVeAlBeneficiario()
+    {
+        var dirigente = await fabrica.ClienteComoAsync("dirigente@demo.cl");
+        var (id, ruta) = await NuevoBeneficiarioAsync();
+
+        Assert.Equal(HttpStatusCode.NotFound, (await dirigente.GetAsync(ruta)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await dirigente.GetAsync($"/api/miembros/beneficiarios/{id}")).StatusCode);
     }
 
     [Fact]

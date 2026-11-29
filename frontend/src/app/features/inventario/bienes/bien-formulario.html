@@ -115,7 +115,17 @@
         />
         <mat-hint align="end">{{ largo('ubicacion') }}/120</mat-hint>
       </mat-form-field>
-      <mat-form-field appearance="outline" class="completo">
+      <mat-form-field appearance="outline">
+        <mat-label>Dueño</mat-label>
+        <mat-select formControlName="unidadId">
+          <mat-option [value]="null">Grupo</mat-option>
+          @for (u of unidades(); track u.id) {
+            <mat-option [value]="u.id">{{ u.nombre }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>El material puede ser del grupo o de una unidad.</mat-hint>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
         <mat-label>Responsable (opcional)</mat-label>
         <mat-select formControlName="responsableId">
           <mat-option [value]="null">Sin responsable</mat-option>

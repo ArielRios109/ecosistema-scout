@@ -127,7 +127,7 @@ public record SolicitudInscripcion(
 [Authorize(Policy = Politicas.Miembros)]
 public class BeneficiariosController(
     AppDbContext db, IUsuarioActual usuarioActual, CifradoFichaMedica cifrado, ServicioParametros parametros,
-    ServicioAccesoFicha accesoFicha) : ControllerBase
+    ServicioAccesoFicha accesoFicha, ServicioAlcance alcance) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> Listar([FromQuery] FiltroBeneficiarios filtro, CancellationToken ct)
@@ -138,7 +138,7 @@ public class BeneficiariosController(
         }
 
         var p = await parametros.ObtenerAsync(ct);
-        var consulta = db.Beneficiarios.AsNoTracking();
+        var consulta = (await alcance.ObtenerAsync(ct)).Filtrar(db.Beneficiarios.AsNoTracking());
         if (filtro.BuscarNormalizado is { } texto)
         {
             var rut = texto.Replace(".", "").Replace(" ", "");
@@ -525,6 +525,10 @@ public class BeneficiariosController(
     {
         var unidad = await db.Unidades.AsNoTracking().FirstOrDefaultAsync(u => u.Id == unidadId, ct);
         if (unidad is null) return BadRequest(ResponseData.Error("Selecciona una unidad válida."));
+        if (!(await alcance.ObtenerAsync(ct)).Incluye(unidadId))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, ResponseData.Error("Solo puedes registrar beneficiarios en tu unidad."));
+        }
         if (!unidad.Activa) return Conflict(ResponseData.Error("La unidad seleccionada está desactivada."));
 
         var p = await parametros.ObtenerAsync(ct);

@@ -39,6 +39,7 @@ internal static class ModeloInventario
             e.Property(x => x.Ubicacion).HasMaxLength(120);
             e.Property(x => x.FotoPath).HasMaxLength(255);
             e.HasOne(x => x.Categoria).WithMany(c => c.Bienes).HasForeignKey(x => x.CategoriaId);
+            e.HasOne<Unidad>().WithMany().HasForeignKey(x => x.UnidadId);
             e.HasOne<Voluntario>().WithMany().HasForeignKey(x => x.ResponsableId);
             e.ConFechas();
         });

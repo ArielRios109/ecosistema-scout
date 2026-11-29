@@ -24,7 +24,7 @@ public class InscripcionTests(FabricaApiPruebas fabrica) : IClassFixture<Fabrica
 
     private async Task<(HttpClient Cliente, long UnidadId)> PrepararAsync()
     {
-        var cliente = await fabrica.ClienteComoAsync("dirigente@demo.cl");
+        var cliente = await fabrica.ClienteComoAsync("admin@demo.cl");
         var admin = await fabrica.ClienteComoAsync("admin@demo.cl");
         var unidad = (await (await admin.PostAsJsonAsync("/api/miembros/unidades",
             new SolicitudUnidad($"Unidad {Guid.NewGuid():N}"[..20], "scouts"))).LeerAsync<UnidadDto>()).Datos!;

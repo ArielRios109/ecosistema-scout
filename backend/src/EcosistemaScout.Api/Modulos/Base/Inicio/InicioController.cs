@@ -15,7 +15,7 @@ public record ConteoRama(string Rama, int Beneficiarios);
 
 public record CupoUnidad(long Id, string Nombre, string Rama, int Activos, int Maximo);
 
-/// <summary>Cifras de Miembros. Si es un dirigente con cargo en una unidad, solo de esa unidad (Alcance la nombra).</summary>
+/// <summary>Cifras de Miembros según el alcance de quien consulta (Alcance nombra lo que ve: el grupo o sus unidades).</summary>
 public record ResumenMiembros(
     string Alcance, long? UnidadId, int BeneficiariosActivos, int Voluntarios, IReadOnlyList<ConteoRama> PorRama,
     IReadOnlyList<CupoUnidad> Unidades, int FichasDesactualizadas, int SinFicha, int Egresos, int SobreEdadMaxima);
@@ -38,7 +38,8 @@ public record ResumenInicio(
 [Route("api/base/inicio")]
 [Authorize]
 public class InicioController(
-    AppDbContext db, IAuthorizationService autorizacion, IUsuarioActual usuarioActual, ServicioParametros parametros) : ControllerBase
+    AppDbContext db, IAuthorizationService autorizacion, IUsuarioActual usuarioActual, ServicioParametros parametros,
+    ServicioAlcance alcance) : ControllerBase
 {
     /// <summary>Unidades con este cupo ocupado o más se marcan como "cerca del máximo".</summary>
     public const int UmbralCupo = 28;
@@ -60,14 +61,12 @@ public class InicioController(
 
     private async Task<ResumenMiembros> MiembrosAsync(CancellationToken ct)
     {
-        // Un dirigente (que no sea administrador) con un cargo vigente en una unidad ve solo esa unidad.
-        var unidad = !User.IsInRole(Roles.Administrador) && User.IsInRole(Roles.Dirigente) ? await UnidadDelDirigenteAsync(ct) : null;
-        var unidadId = unidad?.Id;
+        // Mismo alcance que el módulo: un dirigente de unidad ve solo sus unidades; los cargos de grupo, todo.
+        var visible = await alcance.ObtenerAsync(ct);
         var p = await parametros.ObtenerAsync(ct);
 
-        var unidades = db.Unidades.AsNoTracking().Where(u => u.Activa && (unidadId == null || u.Id == unidadId));
-        var activos = db.Beneficiarios.AsNoTracking()
-            .Where(b => b.Estado == EstadosBeneficiario.Activo && (unidadId == null || b.UnidadId == unidadId));
+        var unidades = db.Unidades.AsNoTracking().Where(u => u.Activa && (visible.TodoElGrupo || visible.Unidades.Contains(u.Id)));
+        var activos = visible.Filtrar(db.Beneficiarios.AsNoTracking()).Where(b => b.Estado == EstadosBeneficiario.Activo);
 
         var cupos = await unidades
             .OrderBy(u => u.Nombre)
@@ -80,11 +79,15 @@ public class InicioController(
 
         var hoy = DateOnly.FromDateTime(DateTime.Today);
         var voluntarios = await db.Voluntarios.CountAsync(v => v.Cargos.Any(c =>
-            (c.FechaTermino == null || c.FechaTermino >= hoy) && (unidadId == null || c.UnidadId == unidadId)), ct);
+            (c.FechaTermino == null || c.FechaTermino >= hoy)
+            && (visible.TodoElGrupo || (c.UnidadId != null && visible.Unidades.Contains(c.UnidadId.Value)))), ct);
 
+        var alcanceTexto = visible.TodoElGrupo ? "Todo el grupo"
+            : cupos.Count == 0 ? "Sin unidad asignada"
+            : string.Join(", ", cupos.Select(c => c.Nombre));
         return new ResumenMiembros(
-            unidad?.Nombre ?? "Todo el grupo",
-            unidadId,
+            alcanceTexto,
+            !visible.TodoElGrupo && cupos.Count == 1 ? cupos[0].Id : null,
             await activos.CountAsync(ct),
             voluntarios,
             [.. porRama.OrderBy(r => Ramas.Todas.ToList().IndexOf(r.Rama))],
@@ -93,17 +96,6 @@ public class InicioController(
             await AvisosBeneficiario.Filtrar(activos, AvisosBeneficiario.SinFicha, p).CountAsync(ct),
             await AvisosBeneficiario.Filtrar(activos, AvisosBeneficiario.Egreso, p).CountAsync(ct),
             await AvisosBeneficiario.Filtrar(activos, AvisosBeneficiario.EdadMaxima, p).CountAsync(ct));
-    }
-
-    private async Task<(long Id, string Nombre)?> UnidadDelDirigenteAsync(CancellationToken ct)
-    {
-        var hoy = DateOnly.FromDateTime(DateTime.Today);
-        var cargo = await db.CargosVoluntario.AsNoTracking()
-            .Where(c => c.Voluntario.UsuarioId == usuarioActual.Id && c.UnidadId != null && (c.FechaTermino == null || c.FechaTermino >= hoy))
-            .OrderByDescending(c => c.FechaInicio)
-            .Select(c => new { Id = c.UnidadId!.Value, c.Unidad!.Nombre })
-            .FirstOrDefaultAsync(ct);
-        return cargo is null ? null : (cargo.Id, cargo.Nombre);
     }
 
     private async Task<ResumenInventario> InventarioAsync(CancellationToken ct)
