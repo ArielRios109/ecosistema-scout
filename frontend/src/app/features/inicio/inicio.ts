@@ -9,6 +9,9 @@ import { Auth } from '../../core/auth/auth';
 import { Modulo, puedeVerModulo } from '../../core/auth/permisos';
 import { formatearFecha } from '../../core/i18n/fechas';
 import { Icono } from '../../shared/icono/icono';
+import { hora, tituloDia } from '../eventos/calendario';
+import { Evento, tipoEvento } from '../eventos/eventos.models';
+import { EventosService } from '../eventos/eventos.service';
 import { etiquetaRama } from '../miembros/miembros.models';
 import { ResumenInicio } from './inicio.models';
 
@@ -32,9 +35,25 @@ interface Alerta {
 })
 export class Inicio implements OnInit {
   private readonly http = inject(HttpClient);
+  private readonly eventos = inject(EventosService);
   protected readonly auth = inject(Auth);
 
   protected readonly resumen = signal<ResumenInicio | null>(null);
+  /** Eventos de los próximos 15 días (los del Art. 65); la tarjeta muestra los de 14 días. */
+  private readonly proximos = signal<Evento[]>([]);
+  protected readonly tipoEvento = tipoEvento;
+  protected readonly hora = hora;
+
+  protected readonly proximasActividades = computed(() => {
+    const limite = new Date(new Date().setHours(0, 0, 0, 0) + 15 * 86_400_000);
+    return this.proximos()
+      .filter((e) => new Date(e.inicio) < limite)
+      .slice(0, 5);
+  });
+
+  protected diaEvento(e: Evento): string {
+    return tituloDia(new Date(e.inicio));
+  }
   protected readonly etiquetaRama = etiquetaRama;
   protected readonly fecha = formatearFecha;
   /** Una unidad se marca "cerca del cupo" cuando le quedan 4 lugares o menos (28 de 32 con la regla por defecto). */
@@ -175,6 +194,18 @@ export class Inicio implements OnInit {
         },
       );
     }
+    const porInformar = this.proximos().filter((e) => e.aviso && e.puedeEditar).length;
+    alertas.push({
+      cantidad: porInformar,
+      texto:
+        porInformar === 1
+          ? 'salida en menos de 15 días: infórmala al distrito (Art. 65)'
+          : 'salidas en menos de 15 días: infórmalas al distrito (Art. 65)',
+      icono: 'campaign',
+      grave: false,
+      enlace: '/eventos',
+      modulo: 'eventos',
+    });
     return alertas.filter((a) => a.cantidad > 0);
   });
 
@@ -193,6 +224,9 @@ export class Inicio implements OnInit {
 
   ngOnInit(): void {
     this.http.get<ResumenInicio>('/api/base/inicio').subscribe((r) => this.resumen.set(r));
+    if (this.puedeEntrar('eventos')) {
+      this.eventos.proximos(14, 50).subscribe((e) => this.proximos.set(e));
+    }
   }
 
   protected puedeEntrar(modulo: Modulo): boolean {

@@ -46,6 +46,13 @@ export const routes: Routes = [
         title: 'Inventario · Talí',
       },
       {
+        path: 'eventos',
+        canActivate: [rolGuard],
+        data: { modulo: 'eventos' },
+        loadComponent: () => import('./features/eventos/eventos').then((m) => m.Eventos),
+        title: 'Eventos · Talí',
+      },
+      {
         path: 'finanzas',
         canActivate: [rolGuard],
         data: { modulo: 'finanzas' },

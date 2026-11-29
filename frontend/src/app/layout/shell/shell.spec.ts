@@ -39,6 +39,7 @@ describe('Shell: menú según el rol', () => {
       'Inicio',
       'Miembros',
       'Inventario',
+      'Eventos',
       'Finanzas',
       'Portal de pagos',
       'Usuarios',
@@ -46,11 +47,11 @@ describe('Shell: menú según el rol', () => {
     ]);
   });
 
-  it('el apoderado solo ve Inicio y el Portal de pagos', async () => {
-    expect(await menuPara(['apoderado'])).toEqual(['Inicio', 'Portal de pagos']);
+  it('el apoderado solo ve Inicio, Eventos y el Portal de pagos', async () => {
+    expect(await menuPara(['apoderado'])).toEqual(['Inicio', 'Eventos', 'Portal de pagos']);
   });
 
-  it('el revisor ve Inventario y Finanzas', async () => {
-    expect(await menuPara(['revisor'])).toEqual(['Inicio', 'Inventario', 'Finanzas']);
+  it('el revisor ve Inventario, Eventos y Finanzas', async () => {
+    expect(await menuPara(['revisor'])).toEqual(['Inicio', 'Inventario', 'Eventos', 'Finanzas']);
   });
 });

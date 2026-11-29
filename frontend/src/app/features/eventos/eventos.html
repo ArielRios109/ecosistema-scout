@@ -1,0 +1,127 @@
+<header class="flex items-center justify-between gap-3 mb-3 encabezado">
+  <div>
+    <h1 class="titulo-grande m-0">Eventos</h1>
+    <p class="texto-secundario m-0 mt-1">Planifica y gestiona las actividades del grupo</p>
+  </div>
+  @if (puedeCrear()) {
+    <button mat-flat-button type="button" (click)="crear()">
+      <mat-icon>add</mat-icon>
+      Crear evento
+    </button>
+  }
+</header>
+
+<div class="flex items-center justify-between gap-2 mb-2 barra-calendario">
+  <div class="flex items-center gap-1">
+    <button mat-icon-button type="button" (click)="mover(-1)" aria-label="Anterior">
+      <mat-icon>chevron_left</mat-icon>
+    </button>
+    <button mat-icon-button type="button" (click)="mover(1)" aria-label="Siguiente">
+      <mat-icon>chevron_right</mat-icon>
+    </button>
+    <button mat-stroked-button type="button" (click)="irAHoy()">Hoy</button>
+    <h3 class="titulo-periodo m-0 ml-2" aria-live="polite">{{ titulo() }}</h3>
+  </div>
+  <mat-button-toggle-group
+    [value]="vista()"
+    (change)="cambiarVista($event.value)"
+    aria-label="Vista del calendario"
+    hideSingleSelectionIndicator
+  >
+    <mat-button-toggle value="mes">Mes</mat-button-toggle>
+    <mat-button-toggle value="semana">Semana</mat-button-toggle>
+  </mat-button-toggle-group>
+</div>
+
+<mat-chip-set class="mb-3" aria-label="Filtrar por tipo">
+  @for (t of tipos; track t.valor) {
+    <mat-chip-option
+      [selected]="tiposVisibles().includes(t.valor)"
+      (click)="alternarTipo(t.valor)"
+      [style.--color-tipo]="t.fondo"
+    >
+      <span class="punto" [style.background-color]="t.fondo"></span>{{ t.etiqueta }}
+    </mat-chip-option>
+  }
+</mat-chip-set>
+
+@if (esMovil()) {
+  <!-- Celular: lista agrupada por día -->
+  @for (d of agenda(); track d.dia.getTime()) {
+    <section class="dia-agenda mb-3">
+      <h4 class="m-0 mb-1" [class.hoy-texto]="esHoy(d.dia)">{{ tituloDia(d.dia) }}</h4>
+      @for (e of d.eventos; track e.id) {
+        <button
+          type="button"
+          class="evento-lista"
+          [class.cancelado]="e.estado === 'cancelado'"
+          (click)="ver(e)"
+        >
+          <span class="barra-tipo" [style.background-color]="tipo(e.tipo).fondo"></span>
+          <span class="flex-col">
+            <strong>{{ e.titulo }}</strong>
+            <span class="texto-secundario">
+              {{ continua(e, d.dia) ? 'Continúa' : hora(e.inicio) }} · {{ tipo(e.tipo).etiqueta }}
+              {{ e.lugar ? '· ' + e.lugar : '' }}
+            </span>
+          </span>
+        </button>
+      }
+    </section>
+  } @empty {
+    <p class="texto-secundario">No hay eventos en este período.</p>
+  }
+} @else {
+  <div
+    class="calendario"
+    [class.semana]="vista() === 'semana'"
+    role="grid"
+    [attr.aria-label]="titulo()"
+  >
+    <div class="fila cabecera" role="row">
+      @for (d of diasSemana; track d) {
+        <div class="nombre-dia" role="columnheader">{{ d }}</div>
+      }
+    </div>
+    @for (semana of semanas(); track semana[0].getTime()) {
+      <div class="fila" role="row">
+        @for (dia of semana; track dia.getTime()) {
+          <div
+            class="celda"
+            role="gridcell"
+            [class.fuera]="fueraDelMes(dia)"
+            [class.hoy]="esHoy(dia)"
+            [class.creable]="puedeCrear()"
+            (click)="crear(dia)"
+          >
+            <span class="numero" [attr.aria-label]="tituloDia(dia)">{{ dia.getDate() }}</span>
+            @let eventos = delDia(dia);
+            @for (e of vista() === 'mes' ? eventos.slice(0, 3) : eventos; track e.id) {
+              <button
+                type="button"
+                class="evento"
+                [class.continua]="continua(e, dia)"
+                [class.cancelado]="e.estado === 'cancelado'"
+                [style.background-color]="tipo(e.tipo).fondo"
+                [style.color]="tipo(e.tipo).texto"
+                [attr.aria-label]="e.titulo + ', ' + tipo(e.tipo).etiqueta"
+                (click)="ver(e, $event)"
+              >
+                @if (!continua(e, dia)) {
+                  <span class="hora">{{ hora(e.inicio) }}</span>
+                }
+                {{ e.titulo }}
+                @if (vista() === 'semana' && e.lugar) {
+                  <span class="lugar">{{ e.lugar }}</span>
+                }
+              </button>
+            }
+            @if (vista() === 'mes' && eventos.length > 3) {
+              <span class="mas">+{{ eventos.length - 3 }} más</span>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+}

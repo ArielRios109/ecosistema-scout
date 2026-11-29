@@ -78,6 +78,12 @@ export class Landing {
         'Ítems del grupo y de cada unidad, préstamos con devolución y exportación del formulario oficial.',
     },
     {
+      ilustracion: 'eventos',
+      titulo: 'Eventos',
+      texto:
+        'Calendario de actividades del grupo y de cada unidad, con el aviso de salidas al distrito del Art. 65.',
+    },
+    {
       ilustracion: 'finanzas',
       titulo: 'Finanzas',
       texto: 'Cuotas, ingresos y egresos, presupuesto y rendiciones.',

@@ -7,7 +7,8 @@ export const ROLES = {
   revisor: 'revisor',
 } as const;
 
-export type Modulo = 'miembros' | 'inventario' | 'finanzas' | 'portal' | 'administracion';
+export type Modulo =
+  'miembros' | 'inventario' | 'eventos' | 'finanzas' | 'portal' | 'administracion';
 
 /**
  * Qué roles pueden ver cada módulo. Replica las políticas de la API
@@ -17,6 +18,7 @@ export type Modulo = 'miembros' | 'inventario' | 'finanzas' | 'portal' | 'admini
 export const ROLES_POR_MODULO: Record<Modulo, readonly string[]> = {
   miembros: [ROLES.administrador, ROLES.dirigente],
   inventario: [ROLES.administrador, ROLES.tesoreria, ROLES.dirigente, ROLES.revisor],
+  eventos: [ROLES.administrador, ROLES.tesoreria, ROLES.dirigente, ROLES.apoderado, ROLES.revisor],
   finanzas: [ROLES.administrador, ROLES.tesoreria, ROLES.revisor],
   portal: [ROLES.administrador, ROLES.tesoreria, ROLES.apoderado],
   administracion: [ROLES.administrador],

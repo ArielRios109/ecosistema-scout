@@ -29,6 +29,7 @@ const ENLACES: EnlaceMenu[] = [
   { ruta: '/inicio', etiqueta: 'Inicio', icono: 'tali:inicio' },
   { ruta: '/miembros', etiqueta: 'Miembros', icono: 'groups', modulo: 'miembros' },
   { ruta: '/inventario', etiqueta: 'Inventario', icono: 'tali:inventario', modulo: 'inventario' },
+  { ruta: '/eventos', etiqueta: 'Eventos', icono: 'tali:eventos', modulo: 'eventos' },
   { ruta: '/finanzas', etiqueta: 'Finanzas', icono: 'tali:finanzas', modulo: 'finanzas' },
   { ruta: '/portal', etiqueta: 'Portal de pagos', icono: 'payments', modulo: 'portal' },
   { ruta: '/usuarios', etiqueta: 'Usuarios', icono: 'tali:usuarios', modulo: 'administracion' },

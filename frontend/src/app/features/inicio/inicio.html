@@ -41,6 +41,31 @@
   }
 
   <div class="grilla">
+    @if (proximasActividades().length) {
+      <mat-card appearance="outlined">
+        <mat-card-header>
+          <img matCardAvatar class="ficha" src="iconos/ficha/eventos.svg" alt="" />
+          <mat-card-title>Próximas actividades</mat-card-title>
+          <mat-card-subtitle>Los próximos 14 días</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <ul class="lista-simple mt-2">
+            @for (e of proximasActividades(); track e.id) {
+              <li class="flex items-center gap-2">
+                <span class="punto-tipo" [style.background-color]="tipoEvento(e.tipo).fondo"></span>
+                <span class="flex-1"
+                  >{{ e.titulo }}
+                  <span class="texto-secundario"
+                    >· {{ diaEvento(e) }}, {{ hora(e.inicio) }}</span
+                  ></span
+                >
+              </li>
+            }
+          </ul>
+        </mat-card-content>
+        <mat-card-actions><a mat-button routerLink="/eventos">Ver calendario</a></mat-card-actions>
+      </mat-card>
+    }
     @if (r.miembros; as m) {
       <mat-card appearance="outlined">
         <mat-card-header>
