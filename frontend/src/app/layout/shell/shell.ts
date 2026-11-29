@@ -14,6 +14,7 @@ import { Auth } from '../../core/auth/auth';
 import { Modulo, NOMBRE_ROL, puedeVerModulo } from '../../core/auth/permisos';
 import { PaginadorEspanol } from '../../core/i18n/paginador-es';
 import { Icono } from '../../shared/icono/icono';
+import { Avatar } from '../../shared/avatar/avatar';
 
 interface EnlaceMenu {
   ruta: string;
@@ -43,6 +44,7 @@ const ENLACES: EnlaceMenu[] = [
 @Component({
   selector: 'app-shell',
   imports: [
+    Avatar,
     Icono,
     RouterOutlet,
     RouterLink,

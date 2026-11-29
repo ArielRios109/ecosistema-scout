@@ -105,3 +105,10 @@ app-root {
 .icono-pestana {
   margin-right: 8px;
 }
+
+// Celda de listado con el avatar de la persona antes del nombre.
+.con-avatar {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}

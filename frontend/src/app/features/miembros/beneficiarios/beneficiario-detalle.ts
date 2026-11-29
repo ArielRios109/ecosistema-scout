@@ -18,11 +18,13 @@ import { BeneficiariosService } from '../miembros.service';
 import { AccionesBeneficiario } from './acciones-beneficiario';
 import { AvisosBeneficiario } from './avisos-beneficiario';
 import { ConfirmacionService } from '../../../shared/confirmacion/confirmacion';
+import { Avatar } from '../../../shared/avatar/avatar';
 
 /** Ficha del beneficiario: datos, apoderados, contactos, ficha médica e historial de movimientos. */
 @Component({
   selector: 'app-beneficiario-detalle',
   imports: [
+    Avatar,
     RouterLink,
     MatButtonModule,
     MatCardModule,

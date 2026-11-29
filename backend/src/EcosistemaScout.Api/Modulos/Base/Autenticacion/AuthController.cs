@@ -1,9 +1,12 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using EcosistemaScout.Api.Comun;
+using EcosistemaScout.Api.Datos;
+using EcosistemaScout.Api.Modulos.Miembros.Voluntarios;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace EcosistemaScout.Api.Modulos.Base.Autenticacion;
 
@@ -11,7 +14,9 @@ public record SolicitudLogin(
     [Required(ErrorMessage = "Ingresa tu correo.")][EmailAddress(ErrorMessage = "El correo no es válido.")][MaxLength(120, ErrorMessage = "El correo admite hasta 120 caracteres.")] string Email,
     [Required(ErrorMessage = "Ingresa tu contraseña.")][MaxLength(100, ErrorMessage = "La contraseña admite hasta 100 caracteres.")] string Password);
 
-public record UsuarioActual(long Id, string Nombre, string Email, IReadOnlyList<string> Roles, bool DebeCambiarPassword = false);
+/// <param name="Cargo">Cargo vigente principal para mostrar en la barra (ej.: "RU · Tropa Lautaro"); null si no tiene.</param>
+public record UsuarioActual(long Id, string Nombre, string Email, IReadOnlyList<string> Roles, bool DebeCambiarPassword = false,
+    string? Cargo = null);
 
 public record RespuestaLogin(string Token, DateTime Expira, UsuarioActual Usuario);
 
@@ -23,6 +28,7 @@ public record SolicitudCambiarPassword(
 [ApiController]
 [Route("api/auth")]
 public class AuthController(
+    AppDbContext db,
     UserManager<Usuario> usuarios,
     SignInManager<Usuario> acceso,
     ServicioTokens tokens,
@@ -58,7 +64,7 @@ public class AuthController(
         var roles = (await usuarios.GetRolesAsync(usuario)).ToList();
         var (token, expira) = tokens.Generar(usuario, roles);
 
-        var datos = new RespuestaLogin(token, expira, Actual(usuario, roles));
+        var datos = new RespuestaLogin(token, expira, await ActualAsync(usuario, roles));
         var mensaje = usuario.DebeCambiarPassword
             ? "Ingresaste con una contraseña temporal: crea tu propia contraseña para continuar."
             : $"Bienvenido, {usuario.Nombre}.";
@@ -99,7 +105,7 @@ public class AuthController(
 
         var roles = (await usuarios.GetRolesAsync(usuario)).ToList();
         var (token, expira) = tokens.Generar(usuario, roles);
-        return Ok(ResponseData.Ok(new RespuestaLogin(token, expira, Actual(usuario, roles)), "Tu contraseña fue actualizada."));
+        return Ok(ResponseData.Ok(new RespuestaLogin(token, expira, await ActualAsync(usuario, roles)), "Tu contraseña fue actualizada."));
     }
 
     /// <summary>Datos del usuario que hace la petición (requiere token).</summary>
@@ -118,11 +124,31 @@ public class AuthController(
         }
 
         var roles = (await usuarios.GetRolesAsync(usuario)).ToList();
-        return Ok(ResponseData.Ok(Actual(usuario, roles)));
+        return Ok(ResponseData.Ok(await ActualAsync(usuario, roles)));
     }
 
-    private static UsuarioActual Actual(Usuario usuario, IReadOnlyList<string> roles) =>
-        new(usuario.Id, usuario.Nombre, usuario.Email!, roles, usuario.DebeCambiarPassword);
+    private async Task<UsuarioActual> ActualAsync(Usuario usuario, IReadOnlyList<string> roles)
+    {
+        var hoy = DateOnly.FromDateTime(DateTime.Today);
+        var cargo = await db.CargosVoluntario.AsNoTracking()
+            .Where(c => c.Voluntario.UsuarioId == usuario.Id && c.FechaInicio <= hoy && (c.FechaTermino == null || c.FechaTermino >= hoy))
+            .OrderBy(c => c.TipoCargo.Orden)
+            .Select(c => new { c.TipoCargoId, c.TipoCargo.Nombre, Unidad = c.Unidad == null ? null : c.Unidad.Nombre })
+            .FirstOrDefaultAsync();
+        var texto = cargo is null ? null
+            : SiglaCargo(cargo.TipoCargoId, cargo.Nombre) + (cargo.Unidad is null ? "" : $" · {cargo.Unidad}");
+        return new(usuario.Id, usuario.Nombre, usuario.Email!, roles, usuario.DebeCambiarPassword, texto);
+    }
+
+    /// <summary>Las siglas que se usan en el grupo para los cargos de dirigentes.</summary>
+    private static string SiglaCargo(long tipoCargoId, string nombre) => tipoCargoId switch
+    {
+        TiposCargo.ResponsableGrupo => "RG",
+        TiposCargo.AsistenteGrupo => "AG",
+        4 => "RU",
+        5 => "AU",
+        _ => nombre,
+    };
 
     private UnauthorizedObjectResult CredencialesInvalidas() =>
         Unauthorized(ResponseData.Error("Correo o contraseña incorrectos."));

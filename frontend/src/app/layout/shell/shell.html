@@ -15,16 +15,16 @@
       [matMenuTriggerFor]="menuUsuario"
       aria-label="Opciones de la cuenta"
     >
-      <mat-icon>account_circle</mat-icon>
+      <app-avatar [nombre]="usuario.nombre" [tamano]="32" decorativo />
       <span class="identidad">
         <span class="nombre-usuario">{{ usuario.nombre }}</span>
-        <span class="rol-usuario">{{ rolesLegibles() }}</span>
+        <span class="rol-usuario">{{ usuario.cargo ?? rolesLegibles() }}</span>
       </span>
     </button>
     <mat-menu #menuUsuario="matMenu">
       <div class="datos-usuario" mat-menu-item disabled>
         <span>{{ usuario.email }}</span>
-        <small>{{ rolesLegibles() }}</small>
+        <small>{{ usuario.cargo ? usuario.cargo + ' · ' : '' }}{{ rolesLegibles() }}</small>
       </div>
       <a mat-menu-item routerLink="/cambiar-password">
         <mat-icon>key</mat-icon>

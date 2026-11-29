@@ -22,11 +22,13 @@ import { CargosDialogo } from './cargos-dialogo';
 import { VoluntarioDialogo } from './voluntario-dialogo';
 import { EstadoVacio } from '../../../shared/estado-vacio/estado-vacio';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Avatar } from '../../../shared/avatar/avatar';
 
 /** Voluntarios adultos del grupo con sus cargos vigentes; filtros por unidad y por si tienen cargo. */
 @Component({
   selector: 'app-voluntarios',
   imports: [
+    Avatar,
     EstadoVacio,
     FormsModule,
     NgTemplateOutlet,

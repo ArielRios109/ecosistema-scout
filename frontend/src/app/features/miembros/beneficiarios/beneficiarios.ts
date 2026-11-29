@@ -20,11 +20,13 @@ import { BeneficiariosService, UnidadesService } from '../miembros.service';
 import { AccionesBeneficiario } from './acciones-beneficiario';
 import { AvisosBeneficiario } from './avisos-beneficiario';
 import { EstadoVacio } from '../../../shared/estado-vacio/estado-vacio';
+import { Avatar } from '../../../shared/avatar/avatar';
 
 /** Listado de beneficiarios con búsqueda, filtros por unidad y estado, y paginación (tarjetas en el móvil). */
 @Component({
   selector: 'app-beneficiarios',
   imports: [
+    Avatar,
     EstadoVacio,
     FormsModule,
     NgTemplateOutlet,

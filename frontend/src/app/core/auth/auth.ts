@@ -11,6 +11,8 @@ export interface UsuarioActual {
   roles: string[];
   /** true si ingresó con una contraseña temporal y debe cambiarla antes de seguir. */
   debeCambiarPassword: boolean;
+  /** Cargo vigente principal, por ejemplo "RU · Tropa Lautaro". */
+  cargo?: string | null;
 }
 
 interface RespuestaLogin {

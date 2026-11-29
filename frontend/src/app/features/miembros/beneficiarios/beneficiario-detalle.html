@@ -6,7 +6,7 @@
 @if (beneficiario(); as b) {
   <header class="flex items-center justify-between gap-3 mb-3 encabezado">
     <div class="flex items-center gap-3">
-      <div class="avatar" aria-hidden="true">{{ b.nombres[0] }}{{ b.apellidos[0] }}</div>
+      <app-avatar [nombre]="b.nombres + ' ' + b.apellidos" [tamano]="56" decorativo />
       <div>
         <h2 class="titulo-grande m-0">{{ b.nombres }} {{ b.apellidos }}</h2>
         <p class="texto-secundario m-0 mt-1">
