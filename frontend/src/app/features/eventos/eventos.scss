@@ -11,6 +11,8 @@
   height: 10px;
   margin-right: 6px;
   border-radius: 50%;
+  // Borde para que los colores claros (contenedores) se distingan del chip.
+  box-shadow: 0 0 0 1px var(--mat-sys-outline);
 }
 
 .calendario {

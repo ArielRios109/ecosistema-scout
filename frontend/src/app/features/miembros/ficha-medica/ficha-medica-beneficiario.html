@@ -102,7 +102,7 @@
       <mat-stepper orientation="vertical" #stepper>
         @for (bloque of bloques; track bloque.titulo) {
           <mat-step [label]="bloque.titulo">
-            <div class="flex-col gap-2 pt-2">
+            <div class="flex-col gap-2 paso">
               @for (campo of bloque.campos; track campo.clave) {
                 <ng-container *ngTemplateOutlet="control; context: { $implicit: campo }" />
               }

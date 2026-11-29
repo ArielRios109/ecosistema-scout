@@ -23,6 +23,10 @@
 .formulario {
   max-width: 760px;
 }
+mat-button-toggle-group,
+mat-chip-listbox {
+  align-self: flex-start;
+}
 .pregunta {
   font: var(--mat-sys-body-large);
 }
@@ -64,4 +68,9 @@
   .datos {
     grid-template-columns: 1fr;
   }
+}
+
+// El primer campo del paso necesita aire para su etiqueta flotante (el paso recorta lo que sobresale).
+.paso {
+  padding-top: 16px;
 }
