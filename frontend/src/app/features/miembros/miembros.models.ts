@@ -265,9 +265,9 @@ export type CategoriaMiembro = 'activo' | 'colaborador' | 'cooperador' | 'honora
 
 export const CATEGORIAS_MIEMBRO: Record<CategoriaMiembro, string> = {
   activo: 'Miembro activo',
-  colaborador: 'Colaborador',
-  cooperador: 'Cooperador',
-  honorario: 'Honorario',
+  colaborador: 'Miembro colaborador',
+  cooperador: 'Miembro cooperador',
+  honorario: 'Miembro honorario',
 };
 
 export interface VoluntarioDetalle extends Omit<

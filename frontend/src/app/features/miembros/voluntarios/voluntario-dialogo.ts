@@ -117,12 +117,12 @@ const fechaODesconocida = (iso: string | null | undefined): Date | null =>
           </mat-select>
         </mat-form-field>
         <p class="texto-secundario m-0 mb-2">
-          Certificados que el Consejo pide cada semestre a los dirigentes (inhabilidades y
-          antecedentes).
+          Fecha de emisión de los certificados que el Consejo pide cada semestre a los dirigentes
+          (Art. 71). Talí avisa cuando pasan 6 meses.
         </p>
         <div class="flex gap-3 fila-campos">
           <mat-form-field appearance="outline" class="flex-1">
-            <mat-label>Certificado de inhabilidades</mat-label>
+            <mat-label>Emisión del certificado de inhabilidades</mat-label>
             <input
               matInput
               formControlName="certificadoInhabilidadesFecha"
@@ -134,7 +134,7 @@ const fechaODesconocida = (iso: string | null | undefined): Date | null =>
             <mat-datepicker #pickerInhab />
           </mat-form-field>
           <mat-form-field appearance="outline" class="flex-1">
-            <mat-label>Certificado de antecedentes</mat-label>
+            <mat-label>Emisión del certificado de antecedentes</mat-label>
             <input
               matInput
               formControlName="certificadoAntecedentesFecha"
