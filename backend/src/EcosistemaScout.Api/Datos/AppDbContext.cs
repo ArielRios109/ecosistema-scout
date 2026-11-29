@@ -2,6 +2,7 @@ using EcosistemaScout.Api.Modulos.Base;
 using EcosistemaScout.Api.Modulos.Finanzas;
 using EcosistemaScout.Api.Modulos.Inventario;
 using EcosistemaScout.Api.Modulos.Miembros;
+using EcosistemaScout.Api.Modulos.Miembros.Voluntarios;
 using EcosistemaScout.Api.Modulos.Portal;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
@@ -36,6 +37,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<BeneficiarioApoderado> BeneficiarioApoderado => Set<BeneficiarioApoderado>();
     public DbSet<Voluntario> Voluntarios => Set<Voluntario>();
     public DbSet<CargoVoluntario> CargosVoluntario => Set<CargoVoluntario>();
+    public DbSet<TipoCargo> TiposCargo => Set<TipoCargo>();
     public DbSet<HistorialBeneficiario> HistorialBeneficiario => Set<HistorialBeneficiario>();
 
     // Módulo Inventario

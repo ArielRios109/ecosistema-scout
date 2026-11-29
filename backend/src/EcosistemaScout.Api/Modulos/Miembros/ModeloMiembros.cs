@@ -1,5 +1,6 @@
 using EcosistemaScout.Api.Datos;
 using EcosistemaScout.Api.Modulos.Base;
+using EcosistemaScout.Api.Modulos.Miembros.Voluntarios;
 using Microsoft.EntityFrameworkCore;
 using static EcosistemaScout.Api.Datos.ConfiguracionComun;
 
@@ -113,11 +114,24 @@ internal static class ModeloMiembros
             e.ConFechas();
         });
 
+        builder.Entity<TipoCargo>(e =>
+        {
+            e.ToTable("tipos_cargo", t => t.HasCheckConstraint("ck_tipos_cargo_alcance", EnLista("alcance", "grupo", "unidad", "libre")));
+            e.Property(x => x.Codigo).HasMaxLength(40);
+            e.Property(x => x.Nombre).HasMaxLength(80);
+            e.Property(x => x.Alcance).HasMaxLength(10);
+            e.HasIndex(x => x.Codigo).IsUnique();
+            e.HasData(TiposCargo.Catalogo);
+        });
+
         builder.Entity<CargoVoluntario>(e =>
         {
             e.ToTable("cargos_voluntario");
-            e.Property(x => x.Cargo).HasMaxLength(60);
+            e.Property(x => x.Detalle).HasMaxLength(60);
+            e.Property(x => x.DesignadoPor).HasMaxLength(120);
+            e.Property(x => x.ActaReferencia).HasMaxLength(60);
             e.HasOne(x => x.Voluntario).WithMany(v => v.Cargos).HasForeignKey(x => x.VoluntarioId);
+            e.HasOne(x => x.TipoCargo).WithMany().HasForeignKey(x => x.TipoCargoId);
             e.HasOne(x => x.Unidad).WithMany().HasForeignKey(x => x.UnidadId);
         });
 

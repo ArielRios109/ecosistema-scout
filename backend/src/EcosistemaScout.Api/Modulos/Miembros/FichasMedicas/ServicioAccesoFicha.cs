@@ -2,6 +2,7 @@ using System.Security.Claims;
 using EcosistemaScout.Api.Comun;
 using EcosistemaScout.Api.Datos;
 using EcosistemaScout.Api.Modulos.Base;
+using EcosistemaScout.Api.Modulos.Miembros.Voluntarios;
 using Microsoft.EntityFrameworkCore;
 
 namespace EcosistemaScout.Api.Modulos.Miembros.FichasMedicas;
@@ -10,14 +11,11 @@ public enum AccesoFicha { Ninguno, Lectura, Edicion }
 
 /// <summary>
 /// Mínimo acceso a la ficha médica (PGS, sección de seguridad): la ven y editan administración, el Responsable de Grupo
-/// y los voluntarios con un cargo vigente en la unidad del beneficiario; el apoderado ve la de sus hijos.
+/// y los dirigentes con un cargo vigente en la unidad del beneficiario; el apoderado ve la de sus hijos.
 /// Tesorería, la comisión revisora y los dirigentes de otras unidades no la ven.
 /// </summary>
 public class ServicioAccesoFicha(AppDbContext db, IUsuarioActual usuarioActual)
 {
-    /// <summary>Cargo que ve todo el grupo (el nombre se compara sin mayúsculas).</summary>
-    public const string ResponsableDeGrupo = "responsable de grupo";
-
     public async Task<AccesoFicha> NivelAsync(ClaimsPrincipal usuario, long beneficiarioId, long unidadId, CancellationToken ct)
     {
         if (usuario.IsInRole(Roles.Administrador)) return AccesoFicha.Edicion;
@@ -27,7 +25,7 @@ public class ServicioAccesoFicha(AppDbContext db, IUsuarioActual usuarioActual)
         var tieneCargo = await db.CargosVoluntario.AnyAsync(c =>
             c.Voluntario.UsuarioId == id
             && c.FechaInicio <= hoy && (c.FechaTermino == null || c.FechaTermino >= hoy)
-            && (c.UnidadId == unidadId || c.Cargo.ToLower() == ResponsableDeGrupo), ct);
+            && (c.TipoCargoId == TiposCargo.ResponsableGrupo || (c.TipoCargo.EsDirigente && c.UnidadId == unidadId)), ct);
         if (tieneCargo) return AccesoFicha.Edicion;
 
         var esSuApoderado = await db.BeneficiarioApoderado.AnyAsync(v =>

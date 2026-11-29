@@ -3,6 +3,7 @@ using EcosistemaScout.Api.Modulos.Base;
 using EcosistemaScout.Api.Modulos.Miembros;
 using EcosistemaScout.Api.Modulos.Miembros.Beneficiarios;
 using EcosistemaScout.Api.Modulos.Miembros.FichasMedicas;
+using EcosistemaScout.Api.Modulos.Miembros.Voluntarios;
 using Microsoft.EntityFrameworkCore;
 
 namespace EcosistemaScout.Api.Datos;
@@ -229,7 +230,8 @@ public class DatosDemoMiembros(AppDbContext db, CifradoFichaMedica cifrado, ILog
                 UsuarioId = usuariosDemo.GetValueOrDefault(email) is var id and > 0 ? id : null,
                 Cargos = cargos.Select(c => new CargoVoluntario
                 {
-                    Cargo = c.Cargo,
+                    TipoCargoId = TiposCargo.IdPorNombre(c.Cargo),
+                    Detalle = TiposCargo.IdPorNombre(c.Cargo) == TiposCargo.Colaborador ? c.Cargo : null,
                     UnidadId = c.Unidad >= 0 ? unidades[c.Unidad].Id : null,
                     FechaInicio = hoy.AddYears(-c.Desde),
                     FechaTermino = c.Duracion >= 0 ? hoy.AddYears(-c.Desde + c.Duracion) : null,

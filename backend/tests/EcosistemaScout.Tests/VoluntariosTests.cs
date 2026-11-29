@@ -30,7 +30,7 @@ public class VoluntariosTests(FabricaApiPruebas fabrica) : IClassFixture<Fabrica
         var voluntario = await CrearAsync(dirigente);
         var ruta = $"/api/miembros/voluntarios/{voluntario.Id}/cargos";
 
-        var conCargo = (await (await dirigente.PostAsJsonAsync(ruta, new SolicitudCargo("Jefa de grupo", null, Inicio, null)))
+        var conCargo = (await (await dirigente.PostAsJsonAsync(ruta, new SolicitudCargo(TiposCargo.ResponsableGrupo, null, Inicio, null)))
             .LeerAsync<VoluntarioDetalle>()).Datos!;
         var cargo = Assert.Single(conCargo.Cargos);
         Assert.True(cargo.Vigente);
@@ -49,8 +49,8 @@ public class VoluntariosTests(FabricaApiPruebas fabrica) : IClassFixture<Fabrica
         var voluntario = await CrearAsync(admin);
         var ruta = $"/api/miembros/voluntarios/{voluntario.Id}/cargos";
 
-        var termino = await admin.PostAsJsonAsync(ruta, new SolicitudCargo("Asistente", null, Inicio, Inicio.AddDays(-1)));
-        var futuro = await admin.PostAsJsonAsync(ruta, new SolicitudCargo("Asistente", null, DateOnly.FromDateTime(DateTime.Today).AddDays(5), null));
+        var termino = await admin.PostAsJsonAsync(ruta, new SolicitudCargo(TiposCargo.AsistenteGrupo, null, Inicio, Inicio.AddDays(-1)));
+        var futuro = await admin.PostAsJsonAsync(ruta, new SolicitudCargo(TiposCargo.AsistenteGrupo, null, DateOnly.FromDateTime(DateTime.Today).AddDays(5), null));
 
         Assert.Equal(HttpStatusCode.BadRequest, termino.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, futuro.StatusCode);
@@ -64,15 +64,15 @@ public class VoluntariosTests(FabricaApiPruebas fabrica) : IClassFixture<Fabrica
             new SolicitudUnidad($"Unidad {Guid.NewGuid():N}"[..20], "caminantes"))).LeerAsync<UnidadDto>()).Datos!;
         var voluntario = await CrearAsync(admin);
         var ruta = $"/api/miembros/voluntarios/{voluntario.Id}/cargos";
-        await admin.PostAsJsonAsync(ruta, new SolicitudCargo("Jefe de unidad", unidad.Id, Inicio, null));
-        await admin.PostAsJsonAsync(ruta, new SolicitudCargo("Tesorero", null, new DateOnly(2020, 1, 1), new DateOnly(2021, 1, 1)));
+        await admin.PostAsJsonAsync(ruta, new SolicitudCargo(4, unidad.Id, Inicio, null));
+        await admin.PostAsJsonAsync(ruta, new SolicitudCargo(7, null, new DateOnly(2020, 1, 1), new DateOnly(2021, 1, 1)));
 
         var pagina = (await (await admin.GetAsync($"/api/miembros/voluntarios?unidadId={unidad.Id}"))
             .LeerAsync<Pagina<VoluntarioResumen>>()).Datos!;
 
         var encontrado = Assert.Single(pagina.Elementos);
         var vigente = Assert.Single(encontrado.CargosVigentes);
-        Assert.Equal("Jefe de unidad", vigente.Cargo);
+        Assert.Equal("Responsable de Unidad", vigente.Cargo);
         Assert.Equal(unidad.Nombre, vigente.Unidad);
     }
 
@@ -82,7 +82,7 @@ public class VoluntariosTests(FabricaApiPruebas fabrica) : IClassFixture<Fabrica
         var admin = await fabrica.ClienteComoAsync("admin@demo.cl");
         var sinCargos = await CrearAsync(admin);
         var conCargos = await CrearAsync(admin);
-        await admin.PostAsJsonAsync($"/api/miembros/voluntarios/{conCargos.Id}/cargos", new SolicitudCargo("Apoyo", null, Inicio, null));
+        await admin.PostAsJsonAsync($"/api/miembros/voluntarios/{conCargos.Id}/cargos", new SolicitudCargo(TiposCargo.Colaborador, null, Inicio, null));
 
         Assert.Equal(HttpStatusCode.OK, (await admin.DeleteAsync($"/api/miembros/voluntarios/{sinCargos.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await admin.DeleteAsync($"/api/miembros/voluntarios/{conCargos.Id}")).StatusCode);

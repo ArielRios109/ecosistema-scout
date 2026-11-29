@@ -208,12 +208,32 @@ export const PREVISIONES = ['Fonasa', 'Isapre', 'Capredena', 'Dipreca', 'Particu
 
 export interface Cargo {
   id: number;
+  tipoCargoId: number;
+  /** Nombre del cargo en el catálogo de la AGSCH. */
   cargo: string;
+  alcance: AlcanceCargo;
+  detalle: string | null;
   unidadId: number | null;
   unidad: string | null;
   fechaInicio: string;
   fechaTermino: string | null;
   vigente: boolean;
+  designadoPor: string | null;
+  actaReferencia: string | null;
+}
+
+/** "unidad" exige unidad, "grupo" no lleva y en "libre" es opcional. */
+export type AlcanceCargo = 'grupo' | 'unidad' | 'libre';
+
+/** Cargo del catálogo de la AGSCH (PGS). */
+export interface TipoCargo {
+  id: number;
+  codigo: string;
+  nombre: string;
+  alcance: AlcanceCargo;
+  esDirigente: boolean;
+  esComite: boolean;
+  veTodoElGrupo: boolean;
 }
 
 export interface VoluntarioResumen {
@@ -240,24 +260,13 @@ export interface SolicitudVoluntario {
 }
 
 export interface SolicitudCargo {
-  cargo: string;
+  tipoCargoId: number;
   unidadId: number | null;
   fechaInicio: string;
   fechaTermino: string | null;
+  designadoPor: string | null;
+  actaReferencia: string | null;
 }
-
-/** Sugerencias de cargos (se puede escribir otro). */
-export const CARGOS_SUGERIDOS = [
-  'Responsable de grupo',
-  'Asistente de grupo',
-  'Responsable de unidad',
-  'Asistente de unidad',
-  'Dirigente de unidad',
-  'Tesorería',
-  'Secretaría',
-  'Comité de padres',
-  'Apoyo',
-];
 
 /** Apoderado de la inscripción: uno ya registrado (apoderadoId) o uno nuevo (nuevo). */
 export interface ApoderadoInscripcion {

@@ -23,6 +23,7 @@ import {
   SolicitudFichaMedica,
   SolicitudInscripcion,
   SolicitudCargo,
+  TipoCargo,
   SolicitudMovimiento,
   SolicitudVoluntario,
   Unidad,
@@ -299,6 +300,11 @@ export class VoluntariosService {
 
   eliminar(id: number): Observable<unknown> {
     return this.http.delete(`${this.base}/${id}`, conMensaje());
+  }
+
+  /** Catálogo de cargos de la AGSCH. */
+  tiposCargo(): Observable<TipoCargo[]> {
+    return this.http.get<TipoCargo[]>(`${BASE}/tipos-cargo`);
   }
 
   agregarCargo(id: number, datos: SolicitudCargo): Observable<VoluntarioDetalle> {

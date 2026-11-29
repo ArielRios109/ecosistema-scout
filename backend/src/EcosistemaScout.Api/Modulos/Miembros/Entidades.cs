@@ -1,4 +1,5 @@
 using EcosistemaScout.Api.Datos;
+using EcosistemaScout.Api.Modulos.Miembros.Voluntarios;
 
 namespace EcosistemaScout.Api.Modulos.Miembros;
 
@@ -128,17 +129,22 @@ public class Voluntario : IConFechas
     public ICollection<CargoVoluntario> Cargos { get; set; } = new List<CargoVoluntario>();
 }
 
-/// <summary>Cargos que ocupa un voluntario, con período.</summary>
+/// <summary>Cargos que ocupa un voluntario (del catálogo de la AGSCH), con período, quién lo designó y el acta.</summary>
 public class CargoVoluntario
 {
     public long Id { get; set; }
     public long VoluntarioId { get; set; }
+    public long TipoCargoId { get; set; }
     public long? UnidadId { get; set; }
-    public string Cargo { get; set; } = null!;
+    /// <summary>Precisión opcional (por ejemplo, el nombre que tenía el cargo antes del catálogo).</summary>
+    public string? Detalle { get; set; }
+    public string? DesignadoPor { get; set; }
+    public string? ActaReferencia { get; set; }
     public DateOnly FechaInicio { get; set; }
     public DateOnly? FechaTermino { get; set; }
 
     public Voluntario Voluntario { get; set; } = null!;
+    public TipoCargo TipoCargo { get; set; } = null!;
     public Unidad? Unidad { get; set; }
 }
 

@@ -8,7 +8,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EcosistemaScout.Api.Modulos.Miembros.Voluntarios;
 
-public record CargoDto(long Id, string Cargo, long? UnidadId, string? Unidad, DateOnly FechaInicio, DateOnly? FechaTermino, bool Vigente);
+public record CargoDto(
+    long Id, long TipoCargoId, string Cargo, string Alcance, string? Detalle, long? UnidadId, string? Unidad,
+    DateOnly FechaInicio, DateOnly? FechaTermino, bool Vigente, string? DesignadoPor, string? ActaReferencia);
+
+public record TipoCargoDto(long Id, string Codigo, string Nombre, string Alcance, bool EsDirigente, bool EsComite, bool VeTodoElGrupo);
 
 public record VoluntarioResumen(
     long Id, string Rut, string Nombres, string Apellidos, string? Email, string? Telefono, bool TieneCuenta,
@@ -34,16 +38,19 @@ public record SolicitudVoluntario(
     [MaxLength(20, ErrorMessage = "El teléfono admite hasta 20 caracteres.")] string? Telefono);
 
 public record SolicitudCargo(
-    [Required(ErrorMessage = "Indica el cargo.")][MaxLength(60, ErrorMessage = "El cargo admite hasta 60 caracteres.")] string Cargo,
+    long TipoCargoId,
     long? UnidadId,
     DateOnly FechaInicio,
-    DateOnly? FechaTermino);
+    DateOnly? FechaTermino,
+    [MaxLength(120, ErrorMessage = "Quién lo designó admite hasta 120 caracteres.")] string? DesignadoPor = null,
+    [MaxLength(60, ErrorMessage = "La referencia al acta admite hasta 60 caracteres.")] string? ActaReferencia = null,
+    [MaxLength(60, ErrorMessage = "El detalle admite hasta 60 caracteres.")] string? Detalle = null);
 
 public record SolicitudTerminarCargo(DateOnly? FechaTermino);
 
 /// <summary>
-/// Voluntarios adultos del grupo (dirigentes, guiadoras, apoyo) y sus cargos con fechas de inicio y término.
-/// Un cargo sin fecha de término, o con término futuro, está vigente. Los cargos terminados se conservan como historial.
+/// Voluntarios adultos del grupo (dirigentes, guiadoras, apoyo) y sus cargos del catálogo de la AGSCH, con fechas de
+/// inicio y término. Un cargo sin término, o con término futuro, está vigente; los terminados quedan como historial.
 /// </summary>
 [ApiController]
 [Route("api/miembros/voluntarios")]
@@ -62,7 +69,7 @@ public class VoluntariosController(AppDbContext db) : ControllerBase
                 (v.Nombres + " " + v.Apellidos).ToLower().Contains(texto)
                 || (v.Email != null && v.Email.ToLower().Contains(texto))
                 || v.Rut.ToLower().Contains(rut)
-                || v.Cargos.Any(c => c.Cargo.ToLower().Contains(texto)));
+                || v.Cargos.Any(c => c.TipoCargo.Nombre.ToLower().Contains(texto)));
         }
         if (filtro.UnidadId is { } unidadId)
         {
@@ -156,20 +163,24 @@ public class VoluntariosController(AppDbContext db) : ControllerBase
 
     // ----- Cargos -----
 
+    /// <summary>Catálogo de cargos para elegir al asignar uno.</summary>
+    [HttpGet("~/api/miembros/tipos-cargo")]
+    public async Task<ResponseData<IReadOnlyList<TipoCargoDto>>> TiposCargo(CancellationToken ct) =>
+        ResponseData.Ok<IReadOnlyList<TipoCargoDto>>(await db.TiposCargo.AsNoTracking().OrderBy(t => t.Orden)
+            .Select(t => new TipoCargoDto(t.Id, t.Codigo, t.Nombre, t.Alcance, t.EsDirigente, t.EsComite, t.VeTodoElGrupo))
+            .ToListAsync(ct));
+
     [HttpPost("{id:long}/cargos")]
     public async Task<IActionResult> AgregarCargo(long id, SolicitudCargo solicitud, CancellationToken ct)
     {
         if (!await db.Voluntarios.AnyAsync(v => v.Id == id, ct)) return NoEncontrado();
-        if (await ValidarCargoAsync(solicitud, ct) is { } error) return error;
+        var (error, tipo) = await ValidarCargoAsync(solicitud, ct);
+        if (error is not null) return error;
+        if (PedirConfirmacion(await AvisosIncompatibilidadAsync(id, tipo!, solicitud, null, ct)) is { } confirmar) return confirmar;
 
-        db.CargosVoluntario.Add(new CargoVoluntario
-        {
-            VoluntarioId = id,
-            Cargo = solicitud.Cargo.Trim(),
-            UnidadId = solicitud.UnidadId,
-            FechaInicio = solicitud.FechaInicio,
-            FechaTermino = solicitud.FechaTermino,
-        });
+        var cargo = new CargoVoluntario { VoluntarioId = id };
+        Copiar(solicitud, tipo!, cargo);
+        db.CargosVoluntario.Add(cargo);
         await db.SaveChangesAsync(ct);
         return Ok(ResponseData.Ok(await DetalleAsync(id, ct), "Cargo asignado."));
     }
@@ -179,12 +190,11 @@ public class VoluntariosController(AppDbContext db) : ControllerBase
     {
         var cargo = await db.CargosVoluntario.FirstOrDefaultAsync(c => c.Id == cargoId && c.VoluntarioId == id, ct);
         if (cargo is null) return CargoNoEncontrado();
-        if (await ValidarCargoAsync(solicitud, ct, cargo.UnidadId) is { } error) return error;
+        var (error, tipo) = await ValidarCargoAsync(solicitud, ct, cargo.UnidadId);
+        if (error is not null) return error;
+        if (PedirConfirmacion(await AvisosIncompatibilidadAsync(id, tipo!, solicitud, cargoId, ct)) is { } confirmar) return confirmar;
 
-        cargo.Cargo = solicitud.Cargo.Trim();
-        cargo.UnidadId = solicitud.UnidadId;
-        cargo.FechaInicio = solicitud.FechaInicio;
-        cargo.FechaTermino = solicitud.FechaTermino;
+        Copiar(solicitud, tipo!, cargo);
         await db.SaveChangesAsync(ct);
         return Ok(ResponseData.Ok(await DetalleAsync(id, ct), "Cargo actualizado."));
     }
@@ -222,25 +232,83 @@ public class VoluntariosController(AppDbContext db) : ControllerBase
         return Ok(ResponseData.Ok(await DetalleAsync(id, ct), "Cargo eliminado."));
     }
 
-    /// <summary>Fechas coherentes; la unidad (opcional, para cargos de unidad) debe existir y, si cambia, estar activa.</summary>
-    private async Task<IActionResult?> ValidarCargoAsync(SolicitudCargo solicitud, CancellationToken ct, long? unidadActual = null)
+    /// <summary>
+    /// El cargo debe existir en el catálogo y las fechas ser coherentes. Los cargos de unidad exigen una unidad existente
+    /// (y activa, si cambia); los de grupo no llevan unidad.
+    /// </summary>
+    private async Task<(IActionResult? Error, TipoCargo? Tipo)> ValidarCargoAsync(
+        SolicitudCargo solicitud, CancellationToken ct, long? unidadActual = null)
     {
+        var tipo = await db.TiposCargo.AsNoTracking().FirstOrDefaultAsync(t => t.Id == solicitud.TipoCargoId, ct);
+        if (tipo is null) return (BadRequest(ResponseData.Error("Selecciona un cargo del catálogo.")), null);
         if (solicitud.FechaInicio == default || solicitud.FechaInicio > Hoy())
         {
-            return BadRequest(ResponseData.Error("La fecha de inicio no puede quedar vacía ni ser futura."));
+            return (BadRequest(ResponseData.Error("La fecha de inicio no puede quedar vacía ni ser futura.")), null);
         }
         if (solicitud.FechaTermino is { } termino && termino < solicitud.FechaInicio)
         {
-            return BadRequest(ResponseData.Error("La fecha de término no puede ser anterior al inicio."));
+            return (BadRequest(ResponseData.Error("La fecha de término no puede ser anterior al inicio.")), null);
         }
-        if (solicitud.UnidadId is { } unidadId)
+        if (tipo.Alcance == Voluntarios.TiposCargo.AlcanceUnidad && solicitud.UnidadId is null)
+        {
+            return (BadRequest(ResponseData.Error($"El cargo {tipo.Nombre} es de una unidad: selecciónala.")), null);
+        }
+        if (tipo.Alcance != Voluntarios.TiposCargo.AlcanceGrupo && solicitud.UnidadId is { } unidadId)
         {
             var unidad = await db.Unidades.AsNoTracking().FirstOrDefaultAsync(u => u.Id == unidadId, ct);
-            if (unidad is null) return BadRequest(ResponseData.Error("Selecciona una unidad válida."));
-            if (!unidad.Activa && unidadId != unidadActual) return Conflict(ResponseData.Error("La unidad seleccionada está desactivada."));
+            if (unidad is null) return (BadRequest(ResponseData.Error("Selecciona una unidad válida.")), null);
+            if (!unidad.Activa && unidadId != unidadActual) return (Conflict(ResponseData.Error("La unidad seleccionada está desactivada.")), null);
         }
-        return null;
+        return (null, tipo);
     }
+
+    private static void Copiar(SolicitudCargo solicitud, TipoCargo tipo, CargoVoluntario cargo)
+    {
+        cargo.TipoCargoId = tipo.Id;
+        cargo.UnidadId = tipo.Alcance == Voluntarios.TiposCargo.AlcanceGrupo ? null : solicitud.UnidadId;
+        cargo.FechaInicio = solicitud.FechaInicio;
+        cargo.FechaTermino = solicitud.FechaTermino;
+        cargo.DesignadoPor = Limpio(solicitud.DesignadoPor);
+        cargo.ActaReferencia = Limpio(solicitud.ActaReferencia);
+        cargo.Detalle = Limpio(solicitud.Detalle);
+    }
+
+    /// <summary>
+    /// Art. 87 del Reglamento: una dirigente o un dirigente que también es apoderado no puede tener cargo en el Comité,
+    /// salvo que sea Responsable o Asistente de Grupo. No bloquea: se avisa para que la persona confirme.
+    /// </summary>
+    private async Task<List<string>> AvisosIncompatibilidadAsync(
+        long voluntarioId, TipoCargo nuevo, SolicitudCargo solicitud, long? cargoEditado, CancellationToken ct)
+    {
+        var avisos = new List<string>();
+        var terminado = solicitud.FechaTermino is { } t && t < Hoy();
+        if (terminado || !(nuevo.EsDirigente || nuevo.EsComite)) return avisos;
+
+        var voluntario = await db.Voluntarios.AsNoTracking().FirstAsync(v => v.Id == voluntarioId, ct);
+        var esApoderado = await db.Apoderados.AnyAsync(a =>
+            a.Rut == voluntario.Rut || (voluntario.UsuarioId != null && a.UsuarioId == voluntario.UsuarioId), ct);
+        if (!esApoderado) return avisos;
+
+        var hoy = Hoy();
+        var vigentes = await db.CargosVoluntario.AsNoTracking()
+            .Where(c => c.VoluntarioId == voluntarioId && c.Id != cargoEditado && (c.FechaTermino == null || c.FechaTermino >= hoy))
+            .Select(c => new { c.TipoCargo.Id, c.TipoCargo.EsDirigente, c.TipoCargo.EsComite })
+            .ToListAsync(ct);
+        var tiposVigentes = vigentes.Select(c => (c.Id, c.EsDirigente, c.EsComite)).Append((nuevo.Id, nuevo.EsDirigente, nuevo.EsComite)).ToList();
+
+        var esRgOAg = tiposVigentes.Any(c => c.Id is Voluntarios.TiposCargo.ResponsableGrupo or Voluntarios.TiposCargo.AsistenteGrupo);
+        if (tiposVigentes.Any(c => c.EsDirigente) && tiposVigentes.Any(c => c.EsComite) && !esRgOAg)
+        {
+            avisos.Add("Esta persona es apoderada y quedaría con un cargo de dirigente y otro en el Comité: el Art. 87 del Reglamento lo impide, salvo que sea Responsable o Asistente de Grupo.");
+        }
+        return avisos;
+    }
+
+    /// <summary>Si hay avisos y la persona aún no los confirmó, responde 409 con ellos y no guarda.</summary>
+    private ConflictObjectResult? PedirConfirmacion(IReadOnlyList<string> avisos) =>
+        avisos.Count == 0 || ConfirmacionAvisos.Confirmado(Request)
+            ? null
+            : Conflict(ResponseData.ErrorConDatos("Revisa los avisos antes de guardar.", new AvisosPorConfirmar(true, avisos)));
 
     private async Task<List<(long VoluntarioId, CargoDto Dto)>> CargosAsync(
         System.Linq.Expressions.Expression<Func<CargoVoluntario, bool>> condicion, CancellationToken ct)
@@ -249,10 +317,14 @@ public class VoluntariosController(AppDbContext db) : ControllerBase
         var cargos = await db.CargosVoluntario.AsNoTracking()
             .Where(condicion)
             .OrderBy(c => c.FechaTermino != null).ThenByDescending(c => c.FechaInicio)
-            .Select(c => new { c.VoluntarioId, c.Id, c.Cargo, c.UnidadId, Unidad = c.Unidad != null ? c.Unidad.Nombre : null, c.FechaInicio, c.FechaTermino })
+            .Select(c => new
+            {
+                c.VoluntarioId, c.Id, c.TipoCargoId, Cargo = c.TipoCargo.Nombre, c.TipoCargo.Alcance, c.Detalle, c.UnidadId,
+                Unidad = c.Unidad != null ? c.Unidad.Nombre : null, c.FechaInicio, c.FechaTermino, c.DesignadoPor, c.ActaReferencia,
+            })
             .ToListAsync(ct);
-        return cargos.Select(c => (c.VoluntarioId, new CargoDto(c.Id, c.Cargo, c.UnidadId, c.Unidad, c.FechaInicio, c.FechaTermino,
-            c.FechaTermino is null || c.FechaTermino >= hoy))).ToList();
+        return cargos.Select(c => (c.VoluntarioId, new CargoDto(c.Id, c.TipoCargoId, c.Cargo, c.Alcance, c.Detalle, c.UnidadId, c.Unidad,
+            c.FechaInicio, c.FechaTermino, c.FechaTermino is null || c.FechaTermino >= hoy, c.DesignadoPor, c.ActaReferencia))).ToList();
     }
 
     private async Task<VoluntarioDetalle?> DetalleAsync(long id, CancellationToken ct)
@@ -274,6 +346,8 @@ public class VoluntariosController(AppDbContext db) : ControllerBase
     }
 
     private static DateOnly Hoy() => DateOnly.FromDateTime(DateTime.Now);
+
+    private static string? Limpio(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
 
     private NotFoundObjectResult NoEncontrado() => NotFound(ResponseData.Error("No se encontró el voluntario."));
     private NotFoundObjectResult CargoNoEncontrado() => NotFound(ResponseData.Error("No se encontró el cargo."));
