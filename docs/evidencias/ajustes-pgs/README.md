@@ -12,3 +12,5 @@ Capturas tomadas el 29-11-2026 con el sistema corriendo en Docker, sobre una bas
 | `06-catalogo-de-cargos.png` | Asignación de cargos desde el catálogo de la AGSCH |
 | `07-inicio-alertas-imagen-y-certificados.png` | Alertas del inicio por autorizaciones de imagen y certificados pendientes |
 | `08-autorizacion-de-imagen.png` | Autorización de imagen y voz vencida en la ficha del beneficiario |
+| `09-inventario-tipos-y-alertas.png` | Inventario con filtro por tipo, avisos de stock bajo y botón de corte anual |
+| `10-reservas-de-material.png` | Reservas activas, que se pueden convertir en préstamo o cancelar |

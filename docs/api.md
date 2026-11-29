@@ -268,6 +268,13 @@ Lo ven administración, tesorería, dirigentes y la comisión revisora (`Inventa
 
 Las fotos se guardan fuera de la base de datos, en la carpeta `Archivos:Ruta` (en Docker, el volumen `archivos`), detrás de la interfaz `IAlmacenArchivos`. Así se puede pasar a un almacenamiento en la nube sin tocar los controladores.
 
+### Inventario v2 (PGS)
+
+- **Tipo de recurso** (`tipoRecurso`): `equipo`, `util`, `consumible`, `contenedor` o `perecible`. Los perecibles exigen `fechaVencimiento` y se marcan `porVencer` desde 7 días antes; los consumibles pueden tener `stockMinimo` y se marcan `stockBajo`. El listado acepta `tipoRecurso` y `alerta=vencimiento|stock`.
+- **Origen:** se agrega `institucion` (bienes de la Institución Patrocinante, Art. 100).
+- **Reservas:** `GET /api/inventario/reservas` (activas), `POST /api/inventario/bienes/{id}/reservas` (cantidad, actividad, desde, hasta) y `POST /api/inventario/reservas/{id}/cancelar`. Una reserva activa descuenta lo disponible para préstamos y reservas que se crucen con sus fechas; reservar más de lo libre responde 409. Un préstamo con `reservaId` usa esa reserva (no se cuenta dos veces y queda como usada).
+- **Corte anual:** `GET /api/inventario/bienes/corte-anual?anio=2026` (administración y tesorería) entrega el Excel del inventario al 31 de marzo con las columnas del DAF-FOR-04 y un resumen: lo que había al corte anterior, las altas y las bajas del período y el total. No incluye consumibles ni perecibles.
+
 ### Módulos en construcción
 
 `GET /api/finanzas` y `/api/portal` solo informan que el módulo está en construcción, pero ya están protegidos por su política.
