@@ -34,7 +34,7 @@ async function menuPara(roles: string[]): Promise<string[]> {
 }
 
 describe('Shell: menú según el rol', () => {
-  it('el administrador ve todos los módulos y Usuarios', async () => {
+  it('el administrador ve todos los módulos, Usuarios y Configuración', async () => {
     expect(await menuPara(['administrador'])).toEqual([
       'Inicio',
       'Miembros',
@@ -42,6 +42,7 @@ describe('Shell: menú según el rol', () => {
       'Finanzas',
       'Portal de pagos',
       'Usuarios',
+      'Configuración',
     ]);
   });
 

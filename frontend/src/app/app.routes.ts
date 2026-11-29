@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, cambioPasswordGuard, invitadoGuard, rolGuard } from './core/auth/auth-guard';
+import { cambiosSinGuardarGuard } from './shared/confirmacion/cambios-sin-guardar.guard';
 
 export const routes: Routes = [
   {
@@ -57,6 +58,15 @@ export const routes: Routes = [
         data: { modulo: 'administracion' },
         loadComponent: () => import('./features/usuarios/usuarios').then((m) => m.Usuarios),
         title: 'Usuarios · Talí',
+      },
+      {
+        path: 'configuracion',
+        canActivate: [rolGuard],
+        canDeactivate: [cambiosSinGuardarGuard],
+        data: { modulo: 'administracion' },
+        loadComponent: () =>
+          import('./features/configuracion/configuracion').then((m) => m.Configuracion),
+        title: 'Configuración del grupo · Talí',
       },
       {
         path: 'cambiar-password',

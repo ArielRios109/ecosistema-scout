@@ -19,6 +19,16 @@ public class ConfiguracionGrupo : IConFechas
     public string? RutTitular { get; set; }
     public string? EmailTesoreria { get; set; }
     public string? LogoPath { get; set; }
+
+    // Reglas del PGS que el grupo puede ajustar (ver ParametrosGrupo para los valores por defecto).
+    public int MaximoPorUnidad { get; set; } = 32;
+    public int MaximoSeisena { get; set; } = 6;
+    public int MaximoPatrulla { get; set; } = 8;
+    public int MesesVigenciaFicha { get; set; } = 3;
+    public int EdadEgreso { get; set; } = 18;
+    public int EdadMaxima { get; set; } = 21;
+    public int MesesVigenciaImagen { get; set; } = 12;
+    public int SemanasInscripcionImpaga { get; set; } = 2;
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }

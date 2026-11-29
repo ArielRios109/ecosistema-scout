@@ -2,21 +2,12 @@ using System.ComponentModel.DataAnnotations;
 using EcosistemaScout.Api.Comun;
 using EcosistemaScout.Api.Datos;
 using EcosistemaScout.Api.Modulos.Base.Autorizacion;
+using EcosistemaScout.Api.Modulos.Base.Configuracion;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace EcosistemaScout.Api.Modulos.Miembros.FichasMedicas;
-
-/// <summary>Una ficha se considera desactualizada si pasaron más de 3 meses desde su último cambio (PGS).</summary>
-public static class VigenciaFicha
-{
-    public const int Meses = 3;
-
-    /// <summary>"sin-ficha", "desactualizada" o "al-dia".</summary>
-    public static string Estado(DateTime? actualizada) =>
-        actualizada is null ? "sin-ficha" : actualizada < DateTime.UtcNow.AddMonths(-Meses) ? "desactualizada" : "al-dia";
-}
 
 /// <summary>Ficha médica descifrada. Si el beneficiario aún no tiene ficha, Existe es false y los campos vienen vacíos.</summary>
 public record FichaMedicaDto(
@@ -31,7 +22,8 @@ public record FichaMedicaDto(
     DateTime? ActualizadaEl,
     string? ActualizadaPor)
 {
-    public bool Desactualizada => VigenciaFicha.Estado(ActualizadaEl) == "desactualizada";
+    /// <summary>Pasó la vigencia configurada desde el último cambio (3 meses por defecto).</summary>
+    public bool Desactualizada { get; init; }
 }
 
 public record SolicitudFichaMedica(
@@ -50,7 +42,8 @@ public record SolicitudFichaMedica(
 [ApiController]
 [Route("api/miembros/beneficiarios/{beneficiarioId:long}/ficha-medica")]
 [Authorize(Policy = Politicas.Miembros)]
-public class FichaMedicaController(AppDbContext db, CifradoFichaMedica cifrado, IUsuarioActual usuarioActual) : ControllerBase
+public class FichaMedicaController(
+    AppDbContext db, CifradoFichaMedica cifrado, IUsuarioActual usuarioActual, ServicioParametros parametros) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> Obtener(long beneficiarioId, CancellationToken ct)
@@ -108,7 +101,10 @@ public class FichaMedicaController(AppDbContext db, CifradoFichaMedica cifrado, 
             cifrado.Descifrar(ficha.RestriccionesAlimentarias),
             cifrado.Descifrar(ficha.NecesidadesEmocionales),
             ficha.UpdatedAt,
-            autor);
+            autor)
+        {
+            Desactualizada = (await parametros.ObtenerAsync(ct)).EstadoFicha(ficha.UpdatedAt) == "desactualizada",
+        };
     }
 
     private NotFoundObjectResult BeneficiarioNoEncontrado() => NotFound(ResponseData.Error("No se encontró el beneficiario."));

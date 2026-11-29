@@ -107,6 +107,18 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasColumnType("character varying(80)")
                         .HasColumnName("distrito");
 
+                    b.Property<int>("EdadEgreso")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(18)
+                        .HasColumnName("edad_egreso");
+
+                    b.Property<int>("EdadMaxima")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(21)
+                        .HasColumnName("edad_maxima");
+
                     b.Property<string>("EmailTesoreria")
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
@@ -116,6 +128,36 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("logo_path");
+
+                    b.Property<int>("MaximoPatrulla")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(8)
+                        .HasColumnName("maximo_patrulla");
+
+                    b.Property<int>("MaximoPorUnidad")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(32)
+                        .HasColumnName("maximo_por_unidad");
+
+                    b.Property<int>("MaximoSeisena")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(6)
+                        .HasColumnName("maximo_seisena");
+
+                    b.Property<int>("MesesVigenciaFicha")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(3)
+                        .HasColumnName("meses_vigencia_ficha");
+
+                    b.Property<int>("MesesVigenciaImagen")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(12)
+                        .HasColumnName("meses_vigencia_imagen");
 
                     b.Property<string>("NombreGrupo")
                         .IsRequired()
@@ -137,6 +179,12 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasMaxLength(12)
                         .HasColumnType("character varying(12)")
                         .HasColumnName("rut_titular");
+
+                    b.Property<int>("SemanasInscripcionImpaga")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(2)
+                        .HasColumnName("semanas_inscripcion_impaga");
 
                     b.Property<string>("TipoCuenta")
                         .HasMaxLength(30)

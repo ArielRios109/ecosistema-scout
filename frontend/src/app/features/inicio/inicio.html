@@ -70,21 +70,21 @@
         <mat-card-header>
           <img matCardAvatar class="ficha" src="iconos/ficha/unidades.svg" alt="" />
           <mat-card-title>Cupos por unidad</mat-card-title>
-          <mat-card-subtitle>Máximo 32 beneficiarios activos por unidad</mat-card-subtitle>
+          <mat-card-subtitle>Beneficiarios activos y cupo máximo de cada unidad</mat-card-subtitle>
         </mat-card-header>
         <mat-card-content>
           <ul class="lista-simple mt-2">
             @for (u of m.unidades; track u.id) {
               <li>
                 <div class="flex justify-between">
-                  <span>{{ u.nombre }}</span><span [class.cerca]="u.activos >= umbralCupo"
+                  <span>{{ u.nombre }}</span><span [class.cerca]="cercaDelCupo(u)"
                     >{{ u.activos }}/{{ u.maximo }}</span
                   >
                 </div>
                 <mat-progress-bar
                   mode="determinate"
                   [value]="porcentaje(u.activos, u.maximo)"
-                  [class.cerca]="u.activos >= umbralCupo"
+                  [class.cerca]="cercaDelCupo(u)"
                 />
               </li>
             } @empty {

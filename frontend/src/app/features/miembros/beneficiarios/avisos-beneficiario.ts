@@ -10,7 +10,7 @@ interface Aviso {
 }
 
 /**
- * Avisos del PGS sobre un beneficiario: edad de egreso (18), edad máxima (21) y ficha médica pendiente.
+ * Avisos del PGS sobre un beneficiario: edad de egreso, edad máxima y ficha médica pendiente (según la configuración del grupo).
  * En el listado se ven como íconos con tooltip; en la ficha, como una franja con el texto completo
  * ("sin ficha médica" solo se muestra en la ficha, para no llenar el listado de íconos).
  */
@@ -76,13 +76,13 @@ export class AvisosBeneficiario {
     if (b.avisoEdad === 'edad-maxima') {
       avisos.push({
         icono: 'block',
-        texto: 'Tiene 21 años o más: ya superó la edad para participar.',
+        texto: 'Superó la edad máxima para participar.',
         grave: true,
       });
     } else if (b.avisoEdad === 'egreso') {
       avisos.push({
         icono: 'school',
-        texto: 'Cumplió 18 años: corresponde preparar su egreso.',
+        texto: 'Llegó a la edad de egreso: corresponde prepararlo.',
         grave: false,
       });
     }

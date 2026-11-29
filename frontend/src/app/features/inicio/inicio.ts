@@ -37,8 +37,10 @@ export class Inicio implements OnInit {
   protected readonly resumen = signal<ResumenInicio | null>(null);
   protected readonly etiquetaRama = etiquetaRama;
   protected readonly fecha = formatearFecha;
-  /** Cupo ocupado desde el cual una unidad se marca como "cerca del máximo" (igual que la API). */
-  protected readonly umbralCupo = 28;
+  /** Una unidad se marca "cerca del cupo" cuando le quedan 4 lugares o menos (28 de 32 con la regla por defecto). */
+  protected cercaDelCupo(u: { activos: number; maximo: number }): boolean {
+    return u.activos >= u.maximo - 4;
+  }
 
   protected readonly alertas = computed<Alerta[]>(() => {
     const r = this.resumen();
@@ -49,12 +51,11 @@ export class Inicio implements OnInit {
     const alertas: Alerta[] = [];
     const m = r.miembros;
     if (m) {
-      const cercaDelCupo = m.unidades.filter((u) => u.activos >= this.umbralCupo).length;
+      const cercaDelCupo = m.unidades.filter((u) => this.cercaDelCupo(u)).length;
       alertas.push(
         {
           cantidad: m.sobreEdadMaxima,
-          texto:
-            m.sobreEdadMaxima === 1 ? 'supera la edad máxima (21)' : 'superan la edad máxima (21)',
+          texto: m.sobreEdadMaxima === 1 ? 'supera la edad máxima' : 'superan la edad máxima',
           icono: 'block',
           grave: true,
           enlace: '/miembros/beneficiarios',
@@ -63,7 +64,7 @@ export class Inicio implements OnInit {
         },
         {
           cantidad: m.egresos,
-          texto: 'en edad de egreso (18 a 20 años)',
+          texto: 'en edad de egreso',
           icono: 'school',
           grave: false,
           enlace: '/miembros/beneficiarios',
@@ -84,7 +85,7 @@ export class Inicio implements OnInit {
         },
         {
           cantidad: cercaDelCupo,
-          texto: `${cercaDelCupo === 1 ? 'unidad cerca' : 'unidades cerca'} del cupo (${this.umbralCupo} o más de 32)`,
+          texto: `${cercaDelCupo === 1 ? 'unidad cerca' : 'unidades cerca'} del cupo máximo`,
           icono: 'tali:unidades',
           grave: false,
           enlace: '/miembros/unidades',

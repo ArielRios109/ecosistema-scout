@@ -24,6 +24,14 @@ internal static class ModeloBase
             e.Property(x => x.RutTitular).HasMaxLength(12);
             e.Property(x => x.EmailTesoreria).HasMaxLength(120);
             e.Property(x => x.LogoPath).HasMaxLength(255);
+            e.Property(x => x.MaximoPorUnidad).HasDefaultValue(32);
+            e.Property(x => x.MaximoSeisena).HasDefaultValue(6);
+            e.Property(x => x.MaximoPatrulla).HasDefaultValue(8);
+            e.Property(x => x.MesesVigenciaFicha).HasDefaultValue(3);
+            e.Property(x => x.EdadEgreso).HasDefaultValue(18);
+            e.Property(x => x.EdadMaxima).HasDefaultValue(21);
+            e.Property(x => x.MesesVigenciaImagen).HasDefaultValue(12);
+            e.Property(x => x.SemanasInscripcionImpaga).HasDefaultValue(2);
             e.ConFechas();
         });
 

@@ -1,9 +1,9 @@
 using EcosistemaScout.Api.Comun;
 using EcosistemaScout.Api.Datos;
 using EcosistemaScout.Api.Modulos.Base.Autorizacion;
+using EcosistemaScout.Api.Modulos.Base.Configuracion;
 using EcosistemaScout.Api.Modulos.Miembros;
 using EcosistemaScout.Api.Modulos.Miembros.Beneficiarios;
-using EcosistemaScout.Api.Modulos.Miembros.FichasMedicas;
 using EcosistemaScout.Api.Modulos.Miembros.Unidades;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -37,7 +37,8 @@ public record ResumenInicio(
 [ApiController]
 [Route("api/base/inicio")]
 [Authorize]
-public class InicioController(AppDbContext db, IAuthorizationService autorizacion, IUsuarioActual usuarioActual) : ControllerBase
+public class InicioController(
+    AppDbContext db, IAuthorizationService autorizacion, IUsuarioActual usuarioActual, ServicioParametros parametros) : ControllerBase
 {
     /// <summary>Unidades con este cupo ocupado o más se marcan como "cerca del máximo".</summary>
     public const int UmbralCupo = 28;
@@ -62,6 +63,7 @@ public class InicioController(AppDbContext db, IAuthorizationService autorizacio
         // Un dirigente (que no sea administrador) con un cargo vigente en una unidad ve solo esa unidad.
         var unidad = !User.IsInRole(Roles.Administrador) && User.IsInRole(Roles.Dirigente) ? await UnidadDelDirigenteAsync(ct) : null;
         var unidadId = unidad?.Id;
+        var p = await parametros.ObtenerAsync(ct);
 
         var unidades = db.Unidades.AsNoTracking().Where(u => u.Activa && (unidadId == null || u.Id == unidadId));
         var activos = db.Beneficiarios.AsNoTracking()
@@ -69,7 +71,7 @@ public class InicioController(AppDbContext db, IAuthorizationService autorizacio
 
         var cupos = await unidades
             .OrderBy(u => u.Nombre)
-            .Select(u => new CupoUnidad(u.Id, u.Nombre, u.Rama, u.Beneficiarios.Count(b => b.Estado == EstadosBeneficiario.Activo), Ramas.MaximoPorUnidad))
+            .Select(u => new CupoUnidad(u.Id, u.Nombre, u.Rama, u.Beneficiarios.Count(b => b.Estado == EstadosBeneficiario.Activo), p.MaximoPorUnidad))
             .ToListAsync(ct);
         var porRama = await activos
             .GroupBy(b => b.Unidad.Rama)
@@ -87,10 +89,10 @@ public class InicioController(AppDbContext db, IAuthorizationService autorizacio
             voluntarios,
             [.. porRama.OrderBy(r => Ramas.Todas.ToList().IndexOf(r.Rama))],
             cupos,
-            await AvisosBeneficiario.Filtrar(activos, AvisosBeneficiario.FichaDesactualizada).CountAsync(ct),
-            await AvisosBeneficiario.Filtrar(activos, AvisosBeneficiario.SinFicha).CountAsync(ct),
-            await AvisosBeneficiario.Filtrar(activos, AvisosBeneficiario.Egreso).CountAsync(ct),
-            await AvisosBeneficiario.Filtrar(activos, AvisosBeneficiario.EdadMaxima).CountAsync(ct));
+            await AvisosBeneficiario.Filtrar(activos, AvisosBeneficiario.FichaDesactualizada, p).CountAsync(ct),
+            await AvisosBeneficiario.Filtrar(activos, AvisosBeneficiario.SinFicha, p).CountAsync(ct),
+            await AvisosBeneficiario.Filtrar(activos, AvisosBeneficiario.Egreso, p).CountAsync(ct),
+            await AvisosBeneficiario.Filtrar(activos, AvisosBeneficiario.EdadMaxima, p).CountAsync(ct));
     }
 
     private async Task<(long Id, string Nombre)?> UnidadDelDirigenteAsync(CancellationToken ct)
@@ -126,6 +128,7 @@ public class InicioController(AppDbContext db, IAuthorizationService autorizacio
 
     private async Task<IReadOnlyList<BeneficiarioDeApoderado>> MisBeneficiariosAsync(CancellationToken ct)
     {
+        var p = await parametros.ObtenerAsync(ct);
         var hoy = DateOnly.FromDateTime(DateTime.Today);
         var vinculos = await db.BeneficiarioApoderado.AsNoTracking()
             .Where(v => v.Apoderado.UsuarioId == usuarioActual.Id && v.Beneficiario.Estado == EstadosBeneficiario.Activo)
@@ -142,7 +145,7 @@ public class InicioController(AppDbContext db, IAuthorizationService autorizacio
             .ToListAsync(ct);
 
         return [.. vinculos.Select(v => new BeneficiarioDeApoderado(v.BeneficiarioId, v.Nombre, v.Unidad, v.Parentesco,
-            Edades.Aviso(BeneficiariosController.Edad(v.FechaNacimiento, hoy)), VigenciaFicha.Estado(v.FichaActualizada)))];
+            p.AvisoEdad(BeneficiariosController.Edad(v.FechaNacimiento, hoy)), p.EstadoFicha(v.FichaActualizada)))];
     }
 
     private async Task<bool> PuedeAsync(string politica) => (await autorizacion.AuthorizeAsync(User, politica)).Succeeded;

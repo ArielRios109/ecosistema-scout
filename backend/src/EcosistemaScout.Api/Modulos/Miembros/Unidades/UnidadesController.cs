@@ -2,43 +2,45 @@ using System.ComponentModel.DataAnnotations;
 using EcosistemaScout.Api.Comun;
 using EcosistemaScout.Api.Datos;
 using EcosistemaScout.Api.Modulos.Base.Autorizacion;
+using EcosistemaScout.Api.Modulos.Base.Configuracion;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace EcosistemaScout.Api.Modulos.Miembros.Unidades;
 
-/// <summary>Cómo se llaman los subgrupos de una rama y cuántos integrantes admite cada uno (null = sin límite).</summary>
-public record TipoSubgrupo(string Nombre, string Plural, int? Maximo);
+/// <summary>Cómo se llaman los subgrupos de una rama y cuántos integrantes admite cada uno (configurable).</summary>
+public record TipoSubgrupo(string Nombre, string Plural, int Maximo);
 
-/// <summary>Ramas válidas (igual que la restricción CHECK de la tabla unidades) y sus reglas según el PGS.</summary>
+/// <summary>Ramas válidas (igual que la restricción CHECK de la tabla unidades) y el nombre de sus subgrupos según el PGS.</summary>
 public static class Ramas
 {
-    /// <summary>Máximo de beneficiarios activos por unidad.</summary>
-    public const int MaximoPorUnidad = 32;
-
-    private static readonly Dictionary<string, TipoSubgrupo> Subgrupos = new()
+    private static readonly Dictionary<string, (string Nombre, string Plural)> Subgrupos = new()
     {
-        ["golondrinas"] = new("seisena", "seisenas", 6),
-        ["lobatos"] = new("seisena", "seisenas", 6),
-        ["guias"] = new("patrulla", "patrullas", 8),
-        ["scouts"] = new("patrulla", "patrullas", 8),
-        ["pioneros"] = new("comunidad", "comunidades", null),
-        ["caminantes"] = new("equipo", "equipos", null),
+        ["golondrinas"] = ("seisena", "seisenas"),
+        ["lobatos"] = ("seisena", "seisenas"),
+        ["guias"] = ("patrulla", "patrullas"),
+        ["scouts"] = ("patrulla", "patrullas"),
+        ["pioneros"] = ("comunidad", "comunidades"),
+        ["caminantes"] = ("equipo", "equipos"),
     };
 
     public static IReadOnlyList<string> Todas { get; } = [.. Subgrupos.Keys];
 
-    public static TipoSubgrupo Subgrupo(string rama) => Subgrupos.GetValueOrDefault(rama) ?? new("patrulla", "patrullas", null);
+    public static TipoSubgrupo Subgrupo(string rama, ParametrosGrupo parametros)
+    {
+        var (nombre, plural) = Subgrupos.GetValueOrDefault(rama, ("patrulla", "patrullas"));
+        return new(nombre, plural, parametros.MaximoSubgrupo(rama));
+    }
 }
 
 public record PatrullaDto(long Id, long UnidadId, string Nombre, bool Activa, int Beneficiarios);
 
 public record UnidadDto(long Id, string Nombre, string Rama, bool Activa, int Beneficiarios, IReadOnlyList<PatrullaDto> Patrullas)
 {
-    // Reglas de la rama, para que el frontend muestre los cupos sin repetirlas.
-    public int Maximo => Ramas.MaximoPorUnidad;
-    public TipoSubgrupo Subgrupo => Ramas.Subgrupo(Rama);
+    // Reglas de la rama según la configuración del grupo, para que el frontend muestre los cupos sin repetirlas.
+    public int Maximo { get; init; }
+    public TipoSubgrupo? Subgrupo { get; init; }
 }
 
 public record SolicitudUnidad(
@@ -55,7 +57,7 @@ public record SolicitudPatrulla(
 [ApiController]
 [Route("api/miembros")]
 [Authorize(Policy = Politicas.Miembros)]
-public class UnidadesController(AppDbContext db) : ControllerBase
+public class UnidadesController(AppDbContext db, ServicioParametros parametros) : ControllerBase
 {
     /// <summary>Unidades con sus patrullas y la cantidad de beneficiarios activos.</summary>
     [HttpGet("unidades")]
@@ -65,14 +67,15 @@ public class UnidadesController(AppDbContext db) : ControllerBase
         if (!incluirInactivas) consulta = consulta.Where(u => u.Activa);
 
         var unidades = await consulta.OrderBy(u => u.Nombre).Select(Proyeccion).ToListAsync(ct);
-        return ResponseData.Ok<IReadOnlyList<UnidadDto>>(unidades);
+        var p = await parametros.ObtenerAsync(ct);
+        return ResponseData.Ok<IReadOnlyList<UnidadDto>>([.. unidades.Select(u => ConReglas(u, p))]);
     }
 
     [HttpGet("unidades/{id:long}")]
     public async Task<IActionResult> Obtener(long id, CancellationToken ct)
     {
         var unidad = await db.Unidades.AsNoTracking().Where(u => u.Id == id).Select(Proyeccion).FirstOrDefaultAsync(ct);
-        return unidad is null ? UnidadNoEncontrada() : Ok(ResponseData.Ok(unidad));
+        return unidad is null ? UnidadNoEncontrada() : Ok(ResponseData.Ok(ConReglas(unidad, await parametros.ObtenerAsync(ct))));
     }
 
     [HttpPost("unidades")]
@@ -165,7 +168,7 @@ public class UnidadesController(AppDbContext db) : ControllerBase
     {
         var rama = await db.Unidades.Where(u => u.Id == unidadId).Select(u => u.Rama).FirstOrDefaultAsync(ct);
         if (rama is null) return UnidadNoEncontrada();
-        var subgrupo = Ramas.Subgrupo(rama);
+        var subgrupo = Ramas.Subgrupo(rama, await parametros.ObtenerAsync(ct));
         if (await NombrePatrullaUsadoAsync(unidadId, solicitud.Nombre, null, ct))
         {
             return Conflict(ResponseData.Error($"Ya existe una {subgrupo.Nombre} con ese nombre en la unidad."));
@@ -243,7 +246,10 @@ public class UnidadesController(AppDbContext db) : ControllerBase
             u.Beneficiarios.Count(b => b.PatrullaId == p.Id && b.Estado == "activo"))).ToList());
 
     private async Task<UnidadDto> DtoAsync(long id, CancellationToken ct) =>
-        await db.Unidades.AsNoTracking().Where(u => u.Id == id).Select(Proyeccion).FirstAsync(ct);
+        ConReglas(await db.Unidades.AsNoTracking().Where(u => u.Id == id).Select(Proyeccion).FirstAsync(ct), await parametros.ObtenerAsync(ct));
+
+    private static UnidadDto ConReglas(UnidadDto unidad, ParametrosGrupo p) =>
+        unidad with { Maximo = p.MaximoPorUnidad, Subgrupo = Ramas.Subgrupo(unidad.Rama, p) };
 
     private async Task<PatrullaDto> PatrullaDtoAsync(long id, CancellationToken ct) =>
         await db.Patrullas.AsNoTracking().Where(p => p.Id == id)

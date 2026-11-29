@@ -31,6 +31,12 @@ const ENLACES: EnlaceMenu[] = [
   { ruta: '/finanzas', etiqueta: 'Finanzas', icono: 'tali:finanzas', modulo: 'finanzas' },
   { ruta: '/portal', etiqueta: 'Portal de pagos', icono: 'payments', modulo: 'portal' },
   { ruta: '/usuarios', etiqueta: 'Usuarios', icono: 'tali:usuarios', modulo: 'administracion' },
+  {
+    ruta: '/configuracion',
+    etiqueta: 'Configuración',
+    icono: 'settings',
+    modulo: 'administracion',
+  },
 ];
 
 /** Estructura común de la aplicación: barra superior, menú lateral con los módulos y área de contenido. */
