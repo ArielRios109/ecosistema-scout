@@ -218,6 +218,8 @@ Un registro fuera del alcance responde **404**, como si no existiera, y registra
 
 **Mínimo acceso a la ficha médica:** la ven y editan administración, el Responsable de Grupo y los voluntarios con un cargo vigente en la unidad del beneficiario; el apoderado la ve (sin editarla) si es de su hijo o hija. Tesorería, la comisión revisora y los dirigentes de otras unidades reciben 403. `BeneficiarioDetalle.puedeVerFicha` indica si quien consulta puede verla.
 
+**Autorización de uso de imagen y voz:** `POST /api/miembros/beneficiarios/{id}/autorizacion-imagen` (fecha opcional, por defecto hoy) y `POST .../autorizacion-imagen/revocar`. `estadoImagen` vale `vigente`, `vencida` (pasaron los meses configurados, 12 por defecto), `revocada` o `sin-autorizacion`, y el listado acepta `aviso=imagen-pendiente`.
+
 ### Miembros: apoderados
 
 | Método | Ruta | Roles | Descripción |
@@ -230,6 +232,9 @@ Un registro fuera del alcance responde **404**, como si no existiera, y registra
 | POST | `/api/miembros/apoderados/{id}/cuenta` | administrador | Crea su cuenta del Portal con contraseña temporal, o vincula la existente |
 
 ### Miembros: voluntarios y cargos
+
+Cada voluntario tiene su **categoría de miembro** AGSCH (`activo`, `colaborador`, `cooperador` u `honorario`) y las fechas de sus **certificados de inhabilidades y antecedentes**, que se piden cada semestre (Art. 71). `estadoCertificados` vale `al-dia`, `por-vencer` (30 días o menos), `vencido` o `sin-registrar`; el listado acepta `certificadosPendientes=true` (dirigentes con cargo vigente y certificados faltantes o vencidos) y el inicio los cuenta.
+
 
 | Método | Ruta | Roles | Descripción |
 |---|---|---|---|

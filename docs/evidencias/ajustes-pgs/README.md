@@ -10,3 +10,5 @@ Capturas tomadas el 29-11-2026 con el sistema corriendo en Docker, sobre una bas
 | `04-apoderado-ficha-en-lectura.png` | El apoderado ve la ficha médica de su hijo en solo lectura |
 | `05-dirigente-solo-su-unidad.png` | El Responsable de Unidad solo ve los beneficiarios de su unidad |
 | `06-catalogo-de-cargos.png` | Asignación de cargos desde el catálogo de la AGSCH |
+| `07-inicio-alertas-imagen-y-certificados.png` | Alertas del inicio por autorizaciones de imagen y certificados pendientes |
+| `08-autorizacion-de-imagen.png` | Autorización de imagen y voz vencida en la ficha del beneficiario |
