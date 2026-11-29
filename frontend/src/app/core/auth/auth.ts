@@ -63,7 +63,7 @@ export class Auth {
   logout(): void {
     localStorage.removeItem(CLAVE_SESION);
     this.sesion.set(null);
-    this.router.navigate(['/login']);
+    this.router.navigate(['/ingresar']);
   }
 
   tieneRol(rol: string): boolean {

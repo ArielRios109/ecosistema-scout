@@ -3,19 +3,27 @@ import { authGuard, cambioPasswordGuard, invitadoGuard, rolGuard } from './core/
 import { cambiosSinGuardarGuard } from './shared/confirmacion/cambios-sin-guardar.guard';
 
 export const routes: Routes = [
+  // Página pública de presentación.
   {
-    path: 'login',
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () => import('./features/landing/landing').then((m) => m.Landing),
+    title: 'Talí · Gestión para grupos scout',
+  },
+  {
+    path: 'ingresar',
     loadComponent: () => import('./features/login/login').then((m) => m.Login),
     canActivate: [invitadoGuard],
     title: 'Ingresar · Talí',
   },
+  // La ruta antigua del login sigue funcionando.
+  { path: 'login', redirectTo: 'ingresar' },
   {
     path: '',
     loadComponent: () => import('./layout/shell/shell').then((m) => m.Shell),
     canActivate: [authGuard],
     canActivateChild: [cambioPasswordGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'inicio' },
       {
         path: 'inicio',
         loadComponent: () => import('./features/inicio/inicio').then((m) => m.Inicio),

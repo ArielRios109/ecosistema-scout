@@ -1,0 +1,143 @@
+<header class="barra">
+  <a class="marca" routerLink="/" aria-label="Talí, inicio">
+    <img src="img/tali-icono.svg" alt="" width="36" height="36" />
+    <span class="fuente-marca texto-primario">Talí</span>
+  </a>
+  <a mat-flat-button [routerLink]="destinoIngresar()">Ingresar</a>
+</header>
+
+<main>
+  <section class="portada seccion" aria-labelledby="titulo-portada">
+    <img
+      class="logo"
+      src="img/tali-logo.svg"
+      alt="Logo de Talí: un libro abierto con el pañolín scout y montañas"
+      width="222"
+      height="192"
+    />
+    <h1 id="titulo-portada" class="fuente-marca m-0">
+      La gestión de tu grupo scout, en un solo lugar
+    </h1>
+    <p class="lema">
+      Talí ordena a los miembros, la ficha médica y el material del grupo, con las reglas de la
+      AGSCH y los datos de los menores protegidos.
+    </p>
+    <div class="acciones">
+      <a mat-flat-button [routerLink]="destinoIngresar()">Ingresar</a>
+      <a mat-stroked-button [href]="correoDemo">Solicitar demo</a>
+    </div>
+  </section>
+
+  <section class="seccion" aria-labelledby="titulo-problema">
+    <h2 id="titulo-problema" class="fuente-marca">El problema</h2>
+    <p class="introduccion">
+      La gestión de un grupo la hacen voluntarios con poco tiempo, y hoy vive repartida en
+      herramientas que no se pensaron para eso.
+    </p>
+    <div class="grilla">
+      @for (p of problemas; track p.titulo) {
+        <mat-card appearance="outlined">
+          <mat-card-content>
+            <mat-icon class="icono" aria-hidden="true">{{ p.icono }}</mat-icon>
+            <h3>{{ p.titulo }}</h3>
+            <p class="texto-secundario m-0">{{ p.texto }}</p>
+          </mat-card-content>
+        </mat-card>
+      }
+    </div>
+  </section>
+
+  <section class="seccion" aria-labelledby="titulo-modulos">
+    <h2 id="titulo-modulos" class="fuente-marca">Qué hace Talí</h2>
+    <div class="grilla">
+      @for (m of modulos; track m.titulo) {
+        <mat-card appearance="outlined" [class.proximamente]="m.proximamente">
+          <mat-card-content>
+            @if (m.ilustracion) {
+              <img
+                class="ilustracion"
+                [src]="'iconos/linea/' + m.ilustracion + '.svg'"
+                alt=""
+                width="48"
+                height="48"
+              />
+            } @else {
+              <mat-icon class="icono" aria-hidden="true">{{ m.icono }}</mat-icon>
+            }
+            <h3>
+              {{ m.titulo }}
+              @if (m.proximamente) {
+                <span class="etiqueta">Próximamente</span>
+              }
+            </h3>
+            <p class="texto-secundario m-0">{{ m.texto }}</p>
+          </mat-card-content>
+        </mat-card>
+      }
+    </div>
+  </section>
+
+  <div class="banda">
+    <section class="seccion" aria-labelledby="titulo-agsch">
+      <h2 id="titulo-agsch" class="fuente-marca">Hecho para la AGSCH</h2>
+      <p class="introduccion">
+        Talí sigue la estructura, los cargos y los plazos del Estatuto y el Reglamento de la
+        Asociación de Guías y Scouts de Chile, para que cualquier grupo lo reconozca como propio.
+      </p>
+      <ul class="lista">
+        @for (a of agsch; track a.titulo) {
+          <li>
+            <mat-icon class="icono" aria-hidden="true">{{ a.icono }}</mat-icon>
+            <div>
+              <h3 class="m-0">{{ a.titulo }}</h3>
+              <p class="texto-secundario m-0">{{ a.texto }}</p>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
+
+  <section class="seccion" aria-labelledby="titulo-datos">
+    <h2 id="titulo-datos" class="fuente-marca">Los datos de los menores, protegidos</h2>
+    <div class="grilla">
+      @for (d of proteccion; track d.titulo) {
+        <mat-card appearance="outlined">
+          <mat-card-content>
+            <mat-icon class="icono" aria-hidden="true">{{ d.icono }}</mat-icon>
+            <h3>{{ d.titulo }}</h3>
+            <p class="texto-secundario m-0">{{ d.texto }}</p>
+          </mat-card-content>
+        </mat-card>
+      }
+    </div>
+  </section>
+
+  <section class="seccion" aria-labelledby="titulo-como">
+    <h2 id="titulo-como" class="fuente-marca">Cómo funciona</h2>
+    <ol class="pasos">
+      @for (p of pasos; track p.titulo; let i = $index) {
+        <li>
+          <span class="numero" aria-hidden="true">{{ i + 1 }}</span>
+          <div>
+            <h3 class="m-0">{{ p.titulo }}</h3>
+            <p class="texto-secundario m-0">{{ p.texto }}</p>
+          </div>
+        </li>
+      }
+    </ol>
+  </section>
+
+  <section class="seccion contacto" aria-labelledby="titulo-contacto">
+    <img src="iconos/estados-vacios/lista-vacia.svg" alt="" width="180" height="120" />
+    <h2 id="titulo-contacto" class="fuente-marca m-0">¿Quieres verlo funcionando?</h2>
+    <p class="texto-secundario m-0">
+      Escríbenos y te mostramos Talí con los datos de demostración.
+    </p>
+    <a mat-flat-button [href]="correoDemo">Solicitar demo</a>
+  </section>
+</main>
+
+<footer class="pie">
+  <p class="m-0">© {{ anio }} Talí · Ecosistema Digital Scout</p>
+</footer>
