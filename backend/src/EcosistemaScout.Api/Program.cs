@@ -138,7 +138,9 @@ using (var scope = app.Services.CreateScope())
     {
         // Datos ficticios de Miembros e Inventario para probar la aplicación (solo junto con los usuarios demo).
         await scope.ServiceProvider.GetRequiredService<DatosDemoMiembros>().CargarAsync();
-        await scope.ServiceProvider.GetRequiredService<DatosDemoInventario>().CargarAsync();
+        var inventarioDemo = scope.ServiceProvider.GetRequiredService<DatosDemoInventario>();
+        await inventarioDemo.CargarAsync();
+        await inventarioDemo.AsignarFotosAsync();
     }
 }
 

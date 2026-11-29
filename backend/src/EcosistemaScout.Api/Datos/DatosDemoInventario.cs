@@ -1,3 +1,4 @@
+using EcosistemaScout.Api.Comun;
 using EcosistemaScout.Api.Modulos.Inventario;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,7 +8,7 @@ namespace EcosistemaScout.Api.Datos;
 /// Inventario ficticio para desarrollo: equipamiento típico de un grupo scout, algunos préstamos (uno vencido)
 /// y una baja. Se carga junto con los usuarios demo, después de Miembros, y una sola vez.
 /// </summary>
-public class DatosDemoInventario(AppDbContext db, ILogger<DatosDemoInventario> log)
+public class DatosDemoInventario(AppDbContext db, IAlmacenArchivos archivos, ILogger<DatosDemoInventario> log)
 {
     /// <summary>Si existe esta categoría, el inventario demo ya se cargó.</summary>
     public const string CategoriaMarcador = "Campamento";
@@ -105,5 +106,46 @@ public class DatosDemoInventario(AppDbContext db, ILogger<DatosDemoInventario> l
 
         await db.SaveChangesAsync();
         log.LogInformation("Datos demo de Inventario cargados: {Bienes} bienes.", bienes.Count);
+    }
+
+    /// <summary>Foto de cada bien demo (archivos en Datos/FotosDemo, de Pexels con licencia libre).</summary>
+    private static readonly Dictionary<string, string> Fotos = new()
+    {
+        ["Carpa iglú 4 personas"] = "carpa",
+        ["Carpa comedor 3x3 m"] = "carpa-comedor",
+        ["Olla de aluminio 20 L"] = "olla",
+        ["Cocinilla a gas 2 platos"] = "cocinilla",
+        ["Cuerda de escalada 30 m"] = "cuerda",
+        ["Rollizo de pino 2,5 m"] = "rollizo",
+        ["Hacha de mano"] = "hacha",
+        ["Pala plegable"] = "pala",
+        ["Botiquín de campamento"] = "botiquin",
+        ["Banderín de la Tropa"] = "banderin",
+        ["Cartucho de gas 227 g"] = "gas",
+        ["Harina 1 kg"] = "harina",
+    };
+
+    /// <summary>
+    /// Pone la foto a los bienes demo que aún no tienen una, con el mismo almacenamiento de las fotos subidas.
+    /// Solo toca bienes con el código y el nombre del inventario demo, así que no cambia los que creó el grupo.
+    /// </summary>
+    public async Task AsignarFotosAsync()
+    {
+        var codigos = Enumerable.Range(1, Bienes.Length).Select(i => $"INV-{i:D5}").ToList();
+        var nombres = Fotos.Keys.ToList();
+        var sinFoto = await db.Bienes
+            .Where(b => b.FotoPath == null && codigos.Contains(b.Codigo) && nombres.Contains(b.Nombre))
+            .ToListAsync();
+        var carpeta = Path.Combine(AppContext.BaseDirectory, "Datos", "FotosDemo");
+        foreach (var bien in sinFoto)
+        {
+            var archivo = Path.Combine(carpeta, $"{Fotos[bien.Nombre]}.jpg");
+            if (!File.Exists(archivo)) continue;
+            await using var contenido = File.OpenRead(archivo);
+            bien.FotoPath = await archivos.GuardarAsync(contenido, "bienes", ".jpg", CancellationToken.None);
+        }
+        if (sinFoto.Count == 0) return;
+        await db.SaveChangesAsync();
+        log.LogInformation("Fotos asignadas a {Bienes} bienes demo.", sinFoto.Count);
     }
 }

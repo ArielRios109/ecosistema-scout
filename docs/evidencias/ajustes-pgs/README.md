@@ -14,3 +14,4 @@ Capturas tomadas el 29-11-2026 con el sistema corriendo en Docker, sobre una bas
 | `08-autorizacion-de-imagen.png` | Autorización de imagen y voz vencida en la ficha del beneficiario |
 | `09-inventario-tipos-y-alertas.png` | Inventario con filtro por tipo, avisos de stock bajo y botón de corte anual |
 | `10-reservas-de-material.png` | Reservas activas, que se pueden convertir en préstamo o cancelar |
+| `11-bien-con-foto.png` | Ficha de un bien demo con su foto de Pexels |
