@@ -30,6 +30,9 @@ export interface ResumenInventario {
   bienes: number;
   prestamosActivos: number;
   prestamosVencidos: number;
+  pereciblesPorVencer: number;
+  stockBajo: number;
+  reservasProximas: number;
   vencidos: {
     bienId: number;
     bien: string;

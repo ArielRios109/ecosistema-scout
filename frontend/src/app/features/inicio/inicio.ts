@@ -139,6 +139,44 @@ export class Inicio implements OnInit {
         parametros: { estado: 'vencidos' },
         modulo: 'inventario',
       });
+      const inv = r.inventario;
+      alertas.push(
+        {
+          cantidad: inv.pereciblesPorVencer,
+          texto:
+            inv.pereciblesPorVencer === 1
+              ? 'perecible vencido o por vencer'
+              : 'perecibles vencidos o por vencer',
+          icono: 'event_busy',
+          grave: true,
+          enlace: '/inventario/bienes',
+          parametros: { alerta: 'vencimiento' },
+          modulo: 'inventario',
+        },
+        {
+          cantidad: inv.stockBajo,
+          texto:
+            inv.stockBajo === 1
+              ? 'consumible bajo el stock mínimo'
+              : 'consumibles bajo el stock mínimo',
+          icono: 'production_quantity_limits',
+          grave: false,
+          enlace: '/inventario/bienes',
+          parametros: { alerta: 'stock' },
+          modulo: 'inventario',
+        },
+        {
+          cantidad: inv.reservasProximas,
+          texto:
+            inv.reservasProximas === 1
+              ? 'reserva de material esta semana'
+              : 'reservas de material esta semana',
+          icono: 'event_available',
+          grave: false,
+          enlace: '/inventario/reservas',
+          modulo: 'inventario',
+        },
+      );
     }
     return alertas.filter((a) => a.cantidad > 0);
   });

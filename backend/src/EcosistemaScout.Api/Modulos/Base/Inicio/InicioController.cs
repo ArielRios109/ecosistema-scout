@@ -2,6 +2,7 @@ using EcosistemaScout.Api.Comun;
 using EcosistemaScout.Api.Datos;
 using EcosistemaScout.Api.Modulos.Base.Autorizacion;
 using EcosistemaScout.Api.Modulos.Base.Configuracion;
+using EcosistemaScout.Api.Modulos.Inventario;
 using EcosistemaScout.Api.Modulos.Miembros;
 using EcosistemaScout.Api.Modulos.Miembros.Beneficiarios;
 using EcosistemaScout.Api.Modulos.Miembros.Unidades;
@@ -24,7 +25,9 @@ public record ResumenMiembros(
 
 public record PrestamoVencidoBreve(long BienId, string Bien, string Destinatario, DateOnly FechaDevolucionEsperada);
 
-public record ResumenInventario(int Bienes, int PrestamosActivos, int PrestamosVencidos, IReadOnlyList<PrestamoVencidoBreve> Vencidos);
+public record ResumenInventario(
+    int Bienes, int PrestamosActivos, int PrestamosVencidos, IReadOnlyList<PrestamoVencidoBreve> Vencidos,
+    int PereciblesPorVencer, int StockBajo, int ReservasProximas);
 
 public record ResumenUsuarios(int Activos, int ConPasswordTemporal);
 
@@ -119,7 +122,10 @@ public class InicioController(
                 .OrderBy(p => p.FechaDevolucionEsperada)
                 .Take(5)
                 .Select(p => new PrestamoVencidoBreve(p.BienId, p.Bien.Nombre, p.Destinatario, p.FechaDevolucionEsperada))
-                .ToListAsync(ct));
+                .ToListAsync(ct),
+            await BienesController.FiltrarAlerta(db.Bienes.Where(b => !b.DadoDeBaja), "vencimiento").CountAsync(ct),
+            await BienesController.FiltrarAlerta(db.Bienes.Where(b => !b.DadoDeBaja), "stock").CountAsync(ct),
+            await db.ReservasBien.CountAsync(r => r.Estado == EstadosReserva.Activa && r.FechaDesde >= hoy && r.FechaDesde <= hoy.AddDays(7), ct));
     }
 
     private async Task<ResumenUsuarios> UsuariosAsync(CancellationToken ct) =>
