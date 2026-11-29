@@ -146,14 +146,26 @@ Cada sección del resumen viene solo si el rol puede verla (si no, llega en `nul
 | `misBeneficiarios` | apoderado | Sus beneficiarios activos con unidad, parentesco y avisos |
 | `finanzasProximamente` | admin, tesorería, revisor | Indica que se muestre la tarjeta de Finanzas mientras el módulo no esté listo |
 
-### Reglas del PGS que valida la API
+### Configuración del grupo
 
-| Regla | Respuesta |
+| Método | Ruta | Roles | Descripción |
+|---|---|---|---|
+| GET / PUT | `/api/base/configuracion` | administrador | Datos del grupo y reglas del PGS que cada grupo ajusta |
+
+Valores por defecto (PGS): 32 beneficiarios por unidad, 6 por seisena, 8 por patrulla, comunidad o equipo, ficha médica vigente por 3 meses, egreso a los 18, edad máxima de 21, autorización de imagen y voz por 12 meses y aviso de inscripción impaga a las 2 semanas (este último lo usará Finanzas). La edad máxima debe ser mayor que la de egreso.
+
+### Reglas del PGS: avisan, no bloquean
+
+El PGS dice que el sistema nunca impide registrar: cuando una regla no se cumple, avisa. Por eso, al inscribir, editar (cambio de unidad, patrulla o fecha de nacimiento) o reingresar un beneficiario:
+
+| Regla (configurable) | Respuesta |
 |---|---|
-| Máximo 32 beneficiarios activos por unidad | 409 al inscribir, cambiar de unidad o reingresar si la unidad está completa |
-| Subgrupo según la rama: seisena (máx. 6) en golondrinas y lobatos, patrulla (máx. 8) en guías y scouts, comunidad en pioneros y equipo en caminantes (sin máximo) | 409 si el subgrupo está completo; `UnidadDto.subgrupo` informa nombre y máximo |
-| Desde los 21 años no se puede participar | 400 al inscribir, editar (si está activo) o reingresar |
-| Aviso de egreso desde los 18 y ficha médica con más de 3 meses sin cambios | Campos `avisoEdad` y `estadoFicha` en beneficiarios, y `desactualizada` en la ficha |
+| Cupo de la unidad (32) | Aviso por confirmar |
+| Cupo del subgrupo: seisena (6) en golondrinas y lobatos; patrulla, comunidad o equipo (8) en las demás ramas | Aviso por confirmar; `UnidadDto.subgrupo` informa nombre y máximo |
+| Edad máxima (21) | Aviso por confirmar |
+| Egreso desde los 18 y ficha médica con más de 3 meses sin cambios | Campos `avisoEdad` y `estadoFicha` en beneficiarios, y `desactualizada` en la ficha |
+
+Un aviso por confirmar responde **409** con `datos: { requiereConfirmacion: true, avisos: [...] }` y no guarda. Si la persona confirma, el frontend repite la petición con el encabezado `X-Confirmar-Avisos: true` y se guarda. Las validaciones de datos (RUT, fechas, unidad desactivada) siguen siendo errores, y prestar más bienes de los disponibles sigue bloqueado.
 
 ### Miembros: unidades y patrullas
 
@@ -184,9 +196,11 @@ Cada sección del resumen viene solo si el rol puede verla (si no, llega en `nul
 | GET | `/api/miembros/beneficiarios/{id}/historial` | admin, dirigente | Movimientos, del más reciente al más antiguo, con quién los registró |
 | GET / POST | `/api/miembros/beneficiarios/{id}/contactos` | admin, dirigente | Contactos de emergencia (máximo 5) |
 | PUT / DELETE | `/api/miembros/beneficiarios/{id}/contactos/{contactoId}` | admin, dirigente | Edita o elimina un contacto |
-| GET / PUT | `/api/miembros/beneficiarios/{id}/ficha-medica` | admin, dirigente | Ficha médica (se guarda **cifrada**; registra quién la modificó) |
+| GET / PUT | `/api/miembros/beneficiarios/{id}/ficha-medica` | ver abajo | Ficha médica (se guarda **cifrada**; registra quién la modificó y cada lectura queda en la bitácora) |
 | GET / POST | `/api/miembros/beneficiarios/{id}/apoderados` | admin, dirigente | Vínculos con apoderados; el primero queda como principal |
 | PUT / DELETE | `/api/miembros/beneficiarios/{id}/apoderados/{apoderadoId}` | admin, dirigente | Cambia parentesco o principal, o desvincula |
+
+**Mínimo acceso a la ficha médica:** la ven y editan administración, el Responsable de Grupo y los voluntarios con un cargo vigente en la unidad del beneficiario; el apoderado la ve (sin editarla) si es de su hijo o hija. Tesorería, la comisión revisora y los dirigentes de otras unidades reciben 403. `BeneficiarioDetalle.puedeVerFicha` indica si quien consulta puede verla.
 
 ### Miembros: apoderados
 
