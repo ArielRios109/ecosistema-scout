@@ -158,5 +158,11 @@
   .barra-calendario {
     flex-direction: column;
     align-items: stretch;
+    > div {
+      flex-wrap: wrap;
+    }
+    mat-button-toggle-group {
+      align-self: flex-start;
+    }
   }
 }
