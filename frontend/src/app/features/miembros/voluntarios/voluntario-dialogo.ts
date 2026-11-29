@@ -23,6 +23,7 @@ import { protegerDialogo } from '../../../shared/confirmacion/confirmacion';
 import { MatSelectModule } from '@angular/material/select';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { aFechaIso, desdeFechaIso, proveerFechas } from '../../../core/i18n/fechas';
+import { Avatar } from '../../../shared/avatar/avatar';
 
 /** Fecha ISO a Date para el selector de fecha (null si no hay). */
 const fechaODesconocida = (iso: string | null | undefined): Date | null =>
@@ -32,6 +33,7 @@ const fechaODesconocida = (iso: string | null | undefined): Date | null =>
 @Component({
   selector: 'app-voluntario-dialogo',
   imports: [
+    Avatar,
     ReactiveFormsModule,
     MatDialogModule,
     MatButtonModule,
@@ -44,7 +46,16 @@ const fechaODesconocida = (iso: string | null | undefined): Date | null =>
   ],
   providers: [proveerFechas()],
   template: `
-    <h2 mat-dialog-title>{{ voluntario ? 'Editar voluntario' : 'Nuevo voluntario' }}</h2>
+    <h2 mat-dialog-title class="titulo-con-avatar">
+      @if (voluntario) {
+        <app-avatar
+          [nombre]="voluntario.nombres + ' ' + voluntario.apellidos"
+          [tamano]="36"
+          decorativo
+        />
+      }
+      {{ voluntario ? 'Editar voluntario' : 'Nuevo voluntario' }}
+    </h2>
     <mat-dialog-content>
       <form
         [formGroup]="formulario"

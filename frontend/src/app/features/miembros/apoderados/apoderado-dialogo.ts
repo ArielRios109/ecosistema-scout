@@ -16,6 +16,7 @@ import {
 import { RutInput } from '../../../shared/rut/rut-input';
 import { ApoderadoResumen, SolicitudApoderado } from '../miembros.models';
 import { ApoderadosService } from '../miembros.service';
+import { Avatar } from '../../../shared/avatar/avatar';
 
 export interface DatosApoderadoDialogo {
   apoderado?: ApoderadoResumen;
@@ -31,6 +32,7 @@ export type ResultadoApoderadoDialogo =
 @Component({
   selector: 'app-apoderado-dialogo',
   imports: [
+    Avatar,
     ReactiveFormsModule,
     MatDialogModule,
     MatButtonModule,
@@ -41,7 +43,16 @@ export type ResultadoApoderadoDialogo =
     RutInput,
   ],
   template: `
-    <h2 mat-dialog-title>{{ apoderado ? 'Editar apoderado' : 'Nuevo apoderado' }}</h2>
+    <h2 mat-dialog-title class="titulo-con-avatar">
+      @if (apoderado) {
+        <app-avatar
+          [nombre]="apoderado.nombres + ' ' + apoderado.apellidos"
+          [tamano]="36"
+          decorativo
+        />
+      }
+      {{ apoderado ? 'Editar apoderado' : 'Nuevo apoderado' }}
+    </h2>
     <mat-dialog-content>
       <form
         [formGroup]="formulario"

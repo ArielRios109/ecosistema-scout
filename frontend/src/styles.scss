@@ -112,3 +112,10 @@ app-root {
   align-items: center;
   gap: 12px;
 }
+
+// Título de diálogo con el avatar de la persona que se edita.
+.titulo-con-avatar {
+  display: flex !important;
+  align-items: center;
+  gap: 12px;
+}
