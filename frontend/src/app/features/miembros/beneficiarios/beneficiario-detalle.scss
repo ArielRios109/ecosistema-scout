@@ -73,3 +73,17 @@
     align-items: flex-start;
   }
 }
+
+.imagen {
+  padding: 16px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+
+  h3 {
+    font: var(--mat-sys-title-small);
+  }
+}
+
+.pendiente {
+  color: var(--mat-sys-error);
+}

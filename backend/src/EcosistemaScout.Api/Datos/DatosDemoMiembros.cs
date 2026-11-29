@@ -123,6 +123,8 @@ public class DatosDemoMiembros(AppDbContext db, CifradoFichaMedica cifrado, ILog
                 FechaIngreso = ingreso,
                 RegistroInstitucionalAnio = (short)hoy.Year,
                 Estado = EstadosBeneficiario.Activo,
+                // Casi todos con la autorización de imagen al día; dos sin ella y una vencida, para que se vea el aviso.
+                AutorizacionImagenFecha = i is 3 or 8 ? null : i == 12 ? hoy.AddMonths(-13) : hoy.AddMonths(-(i % 6) - 1),
             };
             beneficiarios.Add(beneficiario);
             db.HistorialBeneficiario.Add(new HistorialBeneficiario
@@ -228,6 +230,9 @@ public class DatosDemoMiembros(AppDbContext db, CifradoFichaMedica cifrado, ILog
                 Email = email,
                 Telefono = $"+56 9 7{numero:00}4 55{numero:00}",
                 UsuarioId = usuariosDemo.GetValueOrDefault(email) is var id and > 0 ? id : null,
+                // Certificados del semestre al día, salvo el tercer voluntario, que los tiene vencidos.
+                CertificadoInhabilidadesFecha = numero == 3 ? hoy.AddMonths(-8) : hoy.AddMonths(-2),
+                CertificadoAntecedentesFecha = numero == 3 ? hoy.AddMonths(-8) : hoy.AddMonths(-2),
                 Cargos = cargos.Select(c => new CargoVoluntario
                 {
                     TipoCargoId = TiposCargo.IdPorNombre(c.Cargo),

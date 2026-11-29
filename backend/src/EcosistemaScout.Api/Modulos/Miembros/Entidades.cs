@@ -44,6 +44,10 @@ public class Beneficiario : IConFechas
     /// <summary>activo o retirado.</summary>
     public string Estado { get; set; } = "activo";
     public short? RegistroInstitucionalAnio { get; set; }
+    /// <summary>Fecha de la Autorización de Uso de Imagen y Voz firmada por el apoderado (rige 12 meses por defecto).</summary>
+    public DateOnly? AutorizacionImagenFecha { get; set; }
+    /// <summary>Si el apoderado la retiró, desde cuándo (Kit Digital AGSCH).</summary>
+    public DateOnly? AutorizacionImagenRevocadaEl { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 
@@ -123,6 +127,11 @@ public class Voluntario : IConFechas
     public string Apellidos { get; set; } = null!;
     public string? Email { get; set; }
     public string? Telefono { get; set; }
+    /// <summary>Categoría de miembro adulto de la AGSCH: activo, colaborador, cooperador u honorario.</summary>
+    public string Categoria { get; set; } = "activo";
+    /// <summary>Certificados que el Consejo pide cada semestre a los dirigentes (Art. 71).</summary>
+    public DateOnly? CertificadoInhabilidadesFecha { get; set; }
+    public DateOnly? CertificadoAntecedentesFecha { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 

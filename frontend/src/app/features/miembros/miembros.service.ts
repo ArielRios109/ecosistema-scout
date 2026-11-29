@@ -138,6 +138,23 @@ export class BeneficiariosService {
     );
   }
 
+  /** Registra la Autorización de Uso de Imagen y Voz firmada hoy. */
+  registrarAutorizacionImagen(id: number): Observable<BeneficiarioDetalle> {
+    return this.http.post<BeneficiarioDetalle>(
+      `${this.base}/${id}/autorizacion-imagen`,
+      {},
+      conMensaje(),
+    );
+  }
+
+  revocarAutorizacionImagen(id: number): Observable<BeneficiarioDetalle> {
+    return this.http.post<BeneficiarioDetalle>(
+      `${this.base}/${id}/autorizacion-imagen/revocar`,
+      {},
+      conMensaje(),
+    );
+  }
+
   historial(id: number): Observable<MovimientoHistorial[]> {
     return this.http.get<MovimientoHistorial[]>(`${this.base}/${id}/historial`);
   }
@@ -272,6 +289,8 @@ export class FichaMedicaService {
 export interface FiltroVoluntarios extends ConsultaPaginada {
   unidadId?: number | null;
   conCargo?: boolean | null;
+  /** Solo dirigentes con certificados faltantes o vencidos. */
+  certificadosPendientes?: boolean | null;
 }
 
 /** Voluntarios adultos y sus cargos. */

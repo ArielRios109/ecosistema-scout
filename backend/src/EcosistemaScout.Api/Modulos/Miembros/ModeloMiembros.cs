@@ -102,7 +102,8 @@ internal static class ModeloMiembros
 
         builder.Entity<Voluntario>(e =>
         {
-            e.ToTable("voluntarios");
+            e.ToTable("voluntarios", t => t.HasCheckConstraint("ck_voluntarios_categoria",
+                EnLista("categoria", "activo", "colaborador", "cooperador", "honorario")));
             e.Property(x => x.Rut).HasMaxLength(12);
             e.HasIndex(x => x.Rut).IsUnique();
             e.HasIndex(x => x.UsuarioId).IsUnique();
@@ -112,6 +113,7 @@ internal static class ModeloMiembros
             e.Property(x => x.Telefono).HasMaxLength(20);
             e.HasOne<Usuario>().WithMany().HasForeignKey(x => x.UsuarioId);
             e.ConFechas();
+            e.Property(x => x.Categoria).HasMaxLength(15).HasDefaultValue("activo");
         });
 
         builder.Entity<TipoCargo>(e =>

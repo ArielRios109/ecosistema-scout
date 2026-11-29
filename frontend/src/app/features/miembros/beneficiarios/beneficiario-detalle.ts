@@ -17,6 +17,7 @@ import {
 import { BeneficiariosService } from '../miembros.service';
 import { AccionesBeneficiario } from './acciones-beneficiario';
 import { AvisosBeneficiario } from './avisos-beneficiario';
+import { ConfirmacionService } from '../../../shared/confirmacion/confirmacion';
 
 /** Ficha del beneficiario: datos, apoderados, contactos, ficha médica e historial de movimientos. */
 @Component({
@@ -43,6 +44,7 @@ export class BeneficiarioDetalle {
   private readonly servicio = inject(BeneficiariosService);
   private readonly acciones = inject(AccionesBeneficiario);
   private readonly router = inject(Router);
+  private readonly confirmacion = inject(ConfirmacionService);
 
   protected readonly beneficiario = signal<Detalle | null>(null);
   protected readonly historial = signal<MovimientoHistorial[]>([]);
@@ -62,6 +64,39 @@ export class BeneficiarioDetalle {
   protected cambiarEstado(): void {
     const actual = this.beneficiario();
     if (actual) this.acciones.cambiarEstado(actual).subscribe(() => this.cargar(actual.id));
+  }
+
+  /** El apoderado entregó la autorización firmada (rige 12 meses por defecto). */
+  protected registrarImagen(): void {
+    const actual = this.beneficiario();
+    if (!actual) return;
+    this.confirmacion
+      .ejecutar(
+        {
+          titulo: 'Registrar autorización',
+          mensaje: `Se registrará la Autorización de Uso de Imagen y Voz de ${actual.nombres}, firmada hoy por su apoderado.`,
+          confirmar: 'Registrar',
+        },
+        () => this.servicio.registrarAutorizacionImagen(actual.id),
+      )
+      .subscribe((b) => this.beneficiario.set(b));
+  }
+
+  protected revocarImagen(): void {
+    const actual = this.beneficiario();
+    if (!actual) return;
+    this.confirmacion
+      .ejecutar(
+        {
+          titulo: 'Revocar autorización',
+          mensaje:
+            'Desde hoy no se podrán usar imágenes ni la voz del beneficiario. Queda registrado en la bitácora.',
+          confirmar: 'Revocar',
+          peligroso: true,
+        },
+        () => this.servicio.revocarAutorizacionImagen(actual.id),
+      )
+      .subscribe((b) => this.beneficiario.set(b));
   }
 
   private cargar(id: number): void {

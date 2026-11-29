@@ -39,8 +39,10 @@ public static class AvisosBeneficiario
     public const string EdadMaxima = "edad-maxima";
     public const string FichaDesactualizada = "ficha-desactualizada";
     public const string SinFicha = "sin-ficha";
+    /// <summary>Sin Autorización de Uso de Imagen y Voz vigente (falta, venció o se revocó).</summary>
+    public const string ImagenPendiente = "imagen-pendiente";
 
-    public static readonly IReadOnlyList<string> Todos = [Egreso, EdadMaxima, FichaDesactualizada, SinFicha];
+    public static readonly IReadOnlyList<string> Todos = [Egreso, EdadMaxima, FichaDesactualizada, SinFicha, ImagenPendiente];
 
     public static IQueryable<Beneficiario> Filtrar(IQueryable<Beneficiario> consulta, string aviso, ParametrosGrupo parametros)
     {
@@ -48,12 +50,15 @@ public static class AvisosBeneficiario
         var cumplioEgreso = hoy.AddYears(-parametros.EdadEgreso);
         var cumplioMaxima = hoy.AddYears(-parametros.EdadMaxima);
         var limiteFicha = parametros.LimiteFicha;
+        var limiteImagen = hoy.AddMonths(-parametros.MesesVigenciaImagen);
         return aviso switch
         {
             Egreso => consulta.Where(b => b.FechaNacimiento <= cumplioEgreso && b.FechaNacimiento > cumplioMaxima),
             EdadMaxima => consulta.Where(b => b.FechaNacimiento <= cumplioMaxima),
             FichaDesactualizada => consulta.Where(b => b.FichaMedica != null && b.FichaMedica.UpdatedAt < limiteFicha),
             SinFicha => consulta.Where(b => b.FichaMedica == null),
+            ImagenPendiente => consulta.Where(b => b.AutorizacionImagenRevocadaEl != null
+                || b.AutorizacionImagenFecha == null || b.AutorizacionImagenFecha < limiteImagen),
             _ => consulta,
         };
     }
@@ -72,16 +77,19 @@ public class FiltroBeneficiarios : ConsultaPaginada
 public record BeneficiarioResumen(
     long Id, string Rut, string Nombres, string Apellidos, DateOnly FechaNacimiento, int Edad,
     long UnidadId, string Unidad, long? PatrullaId, string? Patrulla, string Estado, DateOnly FechaIngreso,
-    string? AvisoEdad, string EstadoFicha);
+    string? AvisoEdad, string EstadoFicha, string EstadoImagen);
 
 public record BeneficiarioDetalle(
     long Id, string Rut, string Nombres, string Apellidos, DateOnly FechaNacimiento, int Edad, string? Direccion,
     long UnidadId, string Unidad, string Rama, long? PatrullaId, string? Patrulla, string Estado, DateOnly FechaIngreso,
-    short? RegistroInstitucionalAnio, string? AvisoEdad, string EstadoFicha)
+    short? RegistroInstitucionalAnio, string? AvisoEdad, string EstadoFicha, string EstadoImagen,
+    DateOnly? AutorizacionImagenFecha, DateOnly? AutorizacionImagenRevocadaEl)
 {
     /// <summary>Quien consulta puede ver la ficha médica (mínimo acceso).</summary>
     public bool PuedeVerFicha { get; init; }
 }
+
+public record SolicitudAutorizacionImagen(DateOnly? Fecha);
 
 public record MovimientoHistorial(
     long Id, string Tipo, DateOnly Fecha, string? UnidadOrigen, string? UnidadDestino, string? Detalle, string? Usuario);
@@ -161,6 +169,7 @@ public class BeneficiariosController(
                 b.Id, b.Rut, b.Nombres, b.Apellidos, b.FechaNacimiento, b.UnidadId, Unidad = b.Unidad.Nombre,
                 b.PatrullaId, Patrulla = b.Patrulla != null ? b.Patrulla.Nombre : null, b.Estado, b.FechaIngreso,
                 FichaActualizada = b.FichaMedica != null ? (DateTime?)b.FichaMedica.UpdatedAt : null,
+                b.AutorizacionImagenFecha, b.AutorizacionImagenRevocadaEl,
             })
             .PaginarAsync(filtro, ct);
 
@@ -168,7 +177,8 @@ public class BeneficiariosController(
         var elementos = pagina.Elementos.Select(b => new BeneficiarioResumen(
             b.Id, Rut.Formatear(b.Rut), b.Nombres, b.Apellidos, b.FechaNacimiento, Edad(b.FechaNacimiento, hoy),
             b.UnidadId, b.Unidad, b.PatrullaId, b.Patrulla, b.Estado, b.FechaIngreso,
-            p.AvisoEdad(Edad(b.FechaNacimiento, hoy)), p.EstadoFicha(b.FichaActualizada))).ToList();
+            p.AvisoEdad(Edad(b.FechaNacimiento, hoy)), p.EstadoFicha(b.FichaActualizada),
+            p.EstadoImagen(b.AutorizacionImagenFecha, b.AutorizacionImagenRevocadaEl, hoy))).ToList();
 
         return Ok(ResponseData.Ok(new Pagina<BeneficiarioResumen>(elementos, pagina.Total, pagina.PaginaActual, pagina.Tamano)));
     }
@@ -460,6 +470,37 @@ public class BeneficiariosController(
         return Ok(ResponseData.Ok(await DetalleAsync(id, ct), "Beneficiario reingresado."));
     }
 
+    /// <summary>Registra la Autorización de Uso de Imagen y Voz firmada (por defecto, hoy). Rige 12 meses por defecto.</summary>
+    [HttpPost("{id:long}/autorizacion-imagen")]
+    public async Task<IActionResult> RegistrarAutorizacionImagen(long id, SolicitudAutorizacionImagen solicitud, CancellationToken ct)
+    {
+        var beneficiario = await db.Beneficiarios.FindAsync([id], ct);
+        if (beneficiario is null) return NoEncontrado();
+        var fecha = solicitud.Fecha ?? Hoy();
+        if (fecha > Hoy()) return BadRequest(ResponseData.Error("La fecha de la autorización no puede ser futura."));
+
+        beneficiario.AutorizacionImagenFecha = fecha;
+        beneficiario.AutorizacionImagenRevocadaEl = null;
+        await db.SaveChangesAsync(ct);
+        return Ok(ResponseData.Ok(await DetalleAsync(id, ct), "Autorización de imagen y voz registrada."));
+    }
+
+    /// <summary>El apoderado retira la autorización: desde hoy no se pueden usar imágenes del beneficiario.</summary>
+    [HttpPost("{id:long}/autorizacion-imagen/revocar")]
+    public async Task<IActionResult> RevocarAutorizacionImagen(long id, CancellationToken ct)
+    {
+        var beneficiario = await db.Beneficiarios.FindAsync([id], ct);
+        if (beneficiario is null) return NoEncontrado();
+        if (beneficiario.AutorizacionImagenFecha is null || beneficiario.AutorizacionImagenRevocadaEl is not null)
+        {
+            return Conflict(ResponseData.Error("No hay una autorización vigente que revocar."));
+        }
+
+        beneficiario.AutorizacionImagenRevocadaEl = Hoy();
+        await db.SaveChangesAsync(ct);
+        return Ok(ResponseData.Ok(await DetalleAsync(id, ct), "Autorización de imagen y voz revocada."));
+    }
+
     /// <summary>Movimientos del beneficiario, del más reciente al más antiguo.</summary>
     [HttpGet("{id:long}/historial")]
     public async Task<IActionResult> Historial(long id, CancellationToken ct)
@@ -509,7 +550,9 @@ public class BeneficiariosController(
         var p = await parametros.ObtenerAsync(ct);
         return new BeneficiarioDetalle(b.Id, Rut.Formatear(b.Rut), b.Nombres, b.Apellidos, b.FechaNacimiento,
             edad, b.Direccion, b.UnidadId, b.Unidad.Nombre, b.Unidad.Rama, b.PatrullaId, b.Patrulla?.Nombre, b.Estado,
-            b.FechaIngreso, b.RegistroInstitucionalAnio, p.AvisoEdad(edad), p.EstadoFicha(b.FichaMedica?.UpdatedAt))
+            b.FechaIngreso, b.RegistroInstitucionalAnio, p.AvisoEdad(edad), p.EstadoFicha(b.FichaMedica?.UpdatedAt),
+            p.EstadoImagen(b.AutorizacionImagenFecha, b.AutorizacionImagenRevocadaEl, Hoy()),
+            b.AutorizacionImagenFecha, b.AutorizacionImagenRevocadaEl)
         {
             PuedeVerFicha = await accesoFicha.NivelAsync(User, b.Id, b.UnidadId, ct) != AccesoFicha.Ninguno,
         };

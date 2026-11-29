@@ -13,8 +13,20 @@ import {
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { VoluntariosService } from '../miembros.service';
 import { RutInput } from '../../../shared/rut/rut-input';
-import { SolicitudVoluntario, VoluntarioResumen } from '../miembros.models';
+import {
+  CATEGORIAS_MIEMBRO,
+  CategoriaMiembro,
+  SolicitudVoluntario,
+  VoluntarioResumen,
+} from '../miembros.models';
 import { protegerDialogo } from '../../../shared/confirmacion/confirmacion';
+import { MatSelectModule } from '@angular/material/select';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { aFechaIso, desdeFechaIso, proveerFechas } from '../../../core/i18n/fechas';
+
+/** Fecha ISO a Date para el selector de fecha (null si no hay). */
+const fechaODesconocida = (iso: string | null | undefined): Date | null =>
+  iso ? desdeFechaIso(iso) : null;
 
 /** Formulario para registrar o editar los datos de un voluntario adulto. */
 @Component({
@@ -26,8 +38,11 @@ import { protegerDialogo } from '../../../shared/confirmacion/confirmacion';
     MatFormFieldModule,
     MatInputModule,
     MatProgressSpinnerModule,
+    MatSelectModule,
+    MatDatepickerModule,
     RutInput,
   ],
+  providers: [proveerFechas()],
   template: `
     <h2 mat-dialog-title>{{ voluntario ? 'Editar voluntario' : 'Nuevo voluntario' }}</h2>
     <mat-dialog-content>
@@ -93,6 +108,44 @@ import { protegerDialogo } from '../../../shared/confirmacion/confirmacion';
           />
           <mat-hint align="end">{{ formulario.controls.telefono.value.length }}/20</mat-hint>
         </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Categoría de miembro</mat-label>
+          <mat-select formControlName="categoria">
+            @for (c of categorias; track c[0]) {
+              <mat-option [value]="c[0]">{{ c[1] }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <p class="texto-secundario m-0 mb-2">
+          Certificados que el Consejo pide cada semestre a los dirigentes (inhabilidades y
+          antecedentes).
+        </p>
+        <div class="flex gap-3 fila-campos">
+          <mat-form-field appearance="outline" class="flex-1">
+            <mat-label>Certificado de inhabilidades</mat-label>
+            <input
+              matInput
+              formControlName="certificadoInhabilidadesFecha"
+              [matDatepicker]="pickerInhab"
+              [max]="hoy"
+              placeholder="dd-mm-aaaa"
+            />
+            <mat-datepicker-toggle matIconSuffix [for]="pickerInhab" />
+            <mat-datepicker #pickerInhab />
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="flex-1">
+            <mat-label>Certificado de antecedentes</mat-label>
+            <input
+              matInput
+              formControlName="certificadoAntecedentesFecha"
+              [matDatepicker]="pickerAnt"
+              [max]="hoy"
+              placeholder="dd-mm-aaaa"
+            />
+            <mat-datepicker-toggle matIconSuffix [for]="pickerAnt" />
+            <mat-datepicker #pickerAnt />
+          </mat-form-field>
+        </div>
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -129,7 +182,16 @@ export class VoluntarioDialogo {
     apellidos: [this.voluntario?.apellidos ?? '', [Validators.required, Validators.maxLength(80)]],
     email: [this.voluntario?.email ?? '', [Validators.email, Validators.maxLength(120)]],
     telefono: [this.voluntario?.telefono ?? '', Validators.maxLength(20)],
+    categoria: [(this.voluntario?.categoria ?? 'activo') as CategoriaMiembro],
+    certificadoInhabilidadesFecha: [
+      fechaODesconocida(this.voluntario?.certificadoInhabilidadesFecha),
+    ],
+    certificadoAntecedentesFecha: [
+      fechaODesconocida(this.voluntario?.certificadoAntecedentesFecha),
+    ],
   });
+  protected readonly categorias = Object.entries(CATEGORIAS_MIEMBRO);
+  protected readonly hoy = new Date();
   protected readonly cancelar = protegerDialogo(this.ref, this.formulario);
   protected readonly errorRut = errorRutAlEscribir;
 
@@ -149,6 +211,13 @@ export class VoluntarioDialogo {
       apellidos: valor.apellidos.trim(),
       email: valor.email.trim() || null,
       telefono: valor.telefono.trim() || null,
+      categoria: valor.categoria,
+      certificadoInhabilidadesFecha: valor.certificadoInhabilidadesFecha
+        ? aFechaIso(valor.certificadoInhabilidadesFecha)
+        : null,
+      certificadoAntecedentesFecha: valor.certificadoAntecedentesFecha
+        ? aFechaIso(valor.certificadoAntecedentesFecha)
+        : null,
     });
   }
 }

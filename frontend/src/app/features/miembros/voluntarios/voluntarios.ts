@@ -21,6 +21,7 @@ import { UnidadesService, VoluntariosService } from '../miembros.service';
 import { CargosDialogo } from './cargos-dialogo';
 import { VoluntarioDialogo } from './voluntario-dialogo';
 import { EstadoVacio } from '../../../shared/estado-vacio/estado-vacio';
+import { ActivatedRoute, Router } from '@angular/router';
 
 /** Voluntarios adultos del grupo con sus cargos vigentes; filtros por unidad y por si tienen cargo. */
 @Component({
@@ -41,13 +42,21 @@ import { EstadoVacio } from '../../../shared/estado-vacio/estado-vacio';
     MatSelectModule,
   ],
   templateUrl: './voluntarios.html',
-  styleUrl: '../../../shared/estilos/listado.scss',
+  styleUrls: ['../../../shared/estilos/listado.scss'],
+  styles: `
+    .certificados {
+      color: var(--mat-sys-error);
+      font: var(--mat-sys-label-medium);
+    }
+  `,
 })
 export class Voluntarios implements OnInit {
   private readonly servicio = inject(VoluntariosService);
   private readonly unidadesServicio = inject(UnidadesService);
   private readonly dialogo = inject(MatDialog);
   private readonly confirmacion = inject(ConfirmacionService);
+  private readonly ruta = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   protected readonly voluntarios = signal<VoluntarioResumen[]>([]);
   protected readonly total = signal(0);
@@ -57,6 +66,13 @@ export class Voluntarios implements OnInit {
   protected buscar = '';
   protected unidadId: number | null = null;
   protected conCargo: boolean | null = null;
+  /** Filtro que llega desde el inicio (?certificados=pendientes). */
+  protected certificadosPendientes = false;
+  protected readonly estadosCertificados: Record<string, string> = {
+    vencido: 'Certificados vencidos',
+    'por-vencer': 'Certificados por vencer',
+    'sin-registrar': 'Faltan certificados',
+  };
   private readonly busqueda$ = new Subject<string>();
 
   protected readonly esMovil = toSignal(
@@ -68,12 +84,24 @@ export class Voluntarios implements OnInit {
   protected readonly columnas = ['nombre', 'rut', 'contacto', 'cargos', 'acciones'];
 
   ngOnInit(): void {
+    this.certificadosPendientes =
+      this.ruta.snapshot.queryParamMap.get('certificados') === 'pendientes';
     this.unidadesServicio.listar().subscribe((u) => this.unidades.set(u));
     this.busqueda$.pipe(debounceTime(350)).subscribe(() => {
       this.pagina = 1;
       this.cargar();
     });
     this.cargar();
+  }
+
+  protected quitarFiltroCertificados(): void {
+    this.certificadosPendientes = false;
+    this.router.navigate([], {
+      queryParams: { certificados: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+    this.alFiltrar();
   }
 
   protected alBuscar(texto: string): void {
@@ -154,6 +182,7 @@ export class Voluntarios implements OnInit {
         buscar: this.buscar,
         unidadId: this.unidadId,
         conCargo: this.conCargo,
+        certificadosPendientes: this.certificadosPendientes || null,
       })
       .subscribe((pagina) => {
         this.voluntarios.set(pagina.elementos);

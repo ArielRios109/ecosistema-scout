@@ -68,12 +68,18 @@ export interface BeneficiarioResumen {
   /** "egreso" desde los 18 años y "edad-maxima" desde los 21 (PGS). */
   avisoEdad: 'egreso' | 'edad-maxima' | null;
   estadoFicha: 'al-dia' | 'desactualizada' | 'sin-ficha';
+  /** Autorización de Uso de Imagen y Voz (rige 12 meses por defecto y se puede revocar). */
+  estadoImagen: EstadoImagen;
 }
+
+export type EstadoImagen = 'vigente' | 'vencida' | 'revocada' | 'sin-autorizacion';
 
 export interface BeneficiarioDetalle extends BeneficiarioResumen {
   direccion: string | null;
   rama: string;
   registroInstitucionalAnio: number | null;
+  autorizacionImagenFecha: string | null;
+  autorizacionImagenRevocadaEl: string | null;
   /** Quien consulta puede ver la ficha médica (mínimo acceso). */
   puedeVerFicha: boolean;
 }
@@ -245,9 +251,29 @@ export interface VoluntarioResumen {
   telefono: string | null;
   tieneCuenta: boolean;
   cargosVigentes: Cargo[];
+  categoria: CategoriaMiembro;
+  certificadoInhabilidadesFecha: string | null;
+  certificadoAntecedentesFecha: string | null;
+  /** Certificados de inhabilidades y antecedentes, que se piden cada semestre. */
+  estadoCertificados: 'al-dia' | 'por-vencer' | 'vencido' | 'sin-registrar';
+  /** Tiene un cargo vigente de dirigente, así que debe tener los certificados al día. */
+  requiereCertificados: boolean;
 }
 
-export interface VoluntarioDetalle extends Omit<VoluntarioResumen, 'cargosVigentes'> {
+/** Categoría de miembro adulto de la AGSCH. */
+export type CategoriaMiembro = 'activo' | 'colaborador' | 'cooperador' | 'honorario';
+
+export const CATEGORIAS_MIEMBRO: Record<CategoriaMiembro, string> = {
+  activo: 'Miembro activo',
+  colaborador: 'Colaborador',
+  cooperador: 'Cooperador',
+  honorario: 'Honorario',
+};
+
+export interface VoluntarioDetalle extends Omit<
+  VoluntarioResumen,
+  'cargosVigentes' | 'requiereCertificados'
+> {
   cargos: Cargo[];
 }
 
@@ -257,6 +283,9 @@ export interface SolicitudVoluntario {
   apellidos: string;
   email: string | null;
   telefono: string | null;
+  categoria: CategoriaMiembro;
+  certificadoInhabilidadesFecha: string | null;
+  certificadoAntecedentesFecha: string | null;
 }
 
 export interface SolicitudCargo {

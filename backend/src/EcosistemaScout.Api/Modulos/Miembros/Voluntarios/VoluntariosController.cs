@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using EcosistemaScout.Api.Comun;
 using EcosistemaScout.Api.Datos;
 using EcosistemaScout.Api.Modulos.Base.Autorizacion;
+using EcosistemaScout.Api.Modulos.Base.Configuracion;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -16,11 +17,19 @@ public record TipoCargoDto(long Id, string Codigo, string Nombre, string Alcance
 
 public record VoluntarioResumen(
     long Id, string Rut, string Nombres, string Apellidos, string? Email, string? Telefono, bool TieneCuenta,
-    IReadOnlyList<CargoDto> CargosVigentes);
+    IReadOnlyList<CargoDto> CargosVigentes, string Categoria, DateOnly? CertificadoInhabilidadesFecha,
+    DateOnly? CertificadoAntecedentesFecha, string EstadoCertificados, bool RequiereCertificados);
 
 public record VoluntarioDetalle(
     long Id, string Rut, string Nombres, string Apellidos, string? Email, string? Telefono, bool TieneCuenta,
-    IReadOnlyList<CargoDto> Cargos);
+    IReadOnlyList<CargoDto> Cargos, string Categoria, DateOnly? CertificadoInhabilidadesFecha,
+    DateOnly? CertificadoAntecedentesFecha, string EstadoCertificados);
+
+/// <summary>Categorías de miembro adulto de la AGSCH (igual que la restricción CHECK).</summary>
+public static class CategoriasMiembro
+{
+    public static readonly IReadOnlyList<string> Todas = ["activo", "colaborador", "cooperador", "honorario"];
+}
 
 public class FiltroVoluntarios : ConsultaPaginada
 {
@@ -28,6 +37,8 @@ public class FiltroVoluntarios : ConsultaPaginada
     public long? UnidadId { get; set; }
     /// <summary>true = solo con cargo vigente; false = solo sin cargo vigente; vacío = todos.</summary>
     public bool? ConCargo { get; set; }
+    /// <summary>true = solo dirigentes con cargo vigente y certificados faltantes o vencidos.</summary>
+    public bool? CertificadosPendientes { get; set; }
 }
 
 public record SolicitudVoluntario(
@@ -35,7 +46,10 @@ public record SolicitudVoluntario(
     [Required(ErrorMessage = "Ingresa los nombres.")][MaxLength(80, ErrorMessage = "Los nombres admiten hasta 80 caracteres.")] string Nombres,
     [Required(ErrorMessage = "Ingresa los apellidos.")][MaxLength(80, ErrorMessage = "Los apellidos admiten hasta 80 caracteres.")] string Apellidos,
     [EmailAddress(ErrorMessage = "El correo no es válido.")][MaxLength(120, ErrorMessage = "El correo admite hasta 120 caracteres.")] string? Email,
-    [MaxLength(20, ErrorMessage = "El teléfono admite hasta 20 caracteres.")] string? Telefono);
+    [MaxLength(20, ErrorMessage = "El teléfono admite hasta 20 caracteres.")] string? Telefono,
+    string? Categoria = null,
+    DateOnly? CertificadoInhabilidadesFecha = null,
+    DateOnly? CertificadoAntecedentesFecha = null);
 
 public record SolicitudCargo(
     long TipoCargoId,
@@ -75,6 +89,11 @@ public class VoluntariosController(AppDbContext db) : ControllerBase
         {
             consulta = consulta.Where(v => v.Cargos.Any(c => c.UnidadId == unidadId && (c.FechaTermino == null || c.FechaTermino >= hoy)));
         }
+        if (filtro.CertificadosPendientes == true)
+        {
+            var limite = hoy.AddMonths(-ParametrosGrupo.MesesVigenciaCertificados);
+            consulta = FiltrarCertificadosPendientes(consulta, hoy, limite);
+        }
         if (filtro.ConCargo is { } conCargo)
         {
             consulta = consulta.Where(v => v.Cargos.Any(c => c.FechaTermino == null || c.FechaTermino >= hoy) == conCargo);
@@ -84,10 +103,17 @@ public class VoluntariosController(AppDbContext db) : ControllerBase
         var ids = pagina.Elementos.Select(v => v.Id).ToList();
         var cargos = (await CargosAsync(c => ids.Contains(c.VoluntarioId) && (c.FechaTermino == null || c.FechaTermino >= hoy), ct))
             .ToLookup(c => c.VoluntarioId, c => c.Dto);
+        // Los certificados semestrales se piden a quienes tienen un cargo vigente de dirigente.
+        var dirigentes = (await db.CargosVoluntario.AsNoTracking()
+            .Where(c => ids.Contains(c.VoluntarioId) && c.TipoCargo.EsDirigente && (c.FechaTermino == null || c.FechaTermino >= hoy))
+            .Select(c => c.VoluntarioId).Distinct().ToListAsync(ct)).ToHashSet();
 
         return ResponseData.Ok(new Pagina<VoluntarioResumen>(
             pagina.Elementos.Select(v => new VoluntarioResumen(v.Id, Rut.Formatear(v.Rut), v.Nombres, v.Apellidos, v.Email,
-                v.Telefono, v.UsuarioId != null, cargos[v.Id].ToList())).ToList(),
+                v.Telefono, v.UsuarioId != null, cargos[v.Id].ToList(), v.Categoria, v.CertificadoInhabilidadesFecha,
+                v.CertificadoAntecedentesFecha,
+                ParametrosGrupo.EstadoCertificados(v.CertificadoInhabilidadesFecha, v.CertificadoAntecedentesFecha, hoy),
+                dirigentes.Contains(v.Id))).ToList(),
             pagina.Total, pagina.PaginaActual, pagina.Tamano));
     }
 
@@ -114,6 +140,7 @@ public class VoluntariosController(AppDbContext db) : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Crear(SolicitudVoluntario solicitud, CancellationToken ct)
     {
+        if (ValidarDatos(solicitud) is { } errorDatos) return errorDatos;
         var rut = Rut.Normalizar(solicitud.Rut);
         if (await db.Voluntarios.AnyAsync(v => v.Rut == rut, ct))
         {
@@ -134,6 +161,7 @@ public class VoluntariosController(AppDbContext db) : ControllerBase
         var voluntario = await db.Voluntarios.FindAsync([id], ct);
         if (voluntario is null) return NoEncontrado();
 
+        if (ValidarDatos(solicitud) is { } errorDatos) return errorDatos;
         var rut = Rut.Normalizar(solicitud.Rut);
         if (await db.Voluntarios.AnyAsync(v => v.Id != id && v.Rut == rut, ct))
         {
@@ -333,7 +361,31 @@ public class VoluntariosController(AppDbContext db) : ControllerBase
         if (v is null) return null;
 
         var cargos = (await CargosAsync(c => c.VoluntarioId == id, ct)).Select(c => c.Dto).ToList();
-        return new VoluntarioDetalle(v.Id, Rut.Formatear(v.Rut), v.Nombres, v.Apellidos, v.Email, v.Telefono, v.UsuarioId != null, cargos);
+        return new VoluntarioDetalle(v.Id, Rut.Formatear(v.Rut), v.Nombres, v.Apellidos, v.Email, v.Telefono, v.UsuarioId != null, cargos,
+            v.Categoria, v.CertificadoInhabilidadesFecha, v.CertificadoAntecedentesFecha,
+            ParametrosGrupo.EstadoCertificados(v.CertificadoInhabilidadesFecha, v.CertificadoAntecedentesFecha, Hoy()));
+    }
+
+    /// <summary>
+    /// Dirigentes (cargo vigente de dirigente) con algún certificado sin registrar o con más de un semestre.
+    /// También lo usa el resumen de inicio para contarlos.
+    /// </summary>
+    public static IQueryable<Voluntario> FiltrarCertificadosPendientes(IQueryable<Voluntario> consulta, DateOnly hoy, DateOnly limite) =>
+        consulta.Where(v => v.Cargos.Any(c => c.TipoCargo.EsDirigente && (c.FechaTermino == null || c.FechaTermino >= hoy))
+            && (v.CertificadoInhabilidadesFecha == null || v.CertificadoAntecedentesFecha == null
+                || v.CertificadoInhabilidadesFecha < limite || v.CertificadoAntecedentesFecha < limite));
+
+    private BadRequestObjectResult? ValidarDatos(SolicitudVoluntario solicitud)
+    {
+        if (solicitud.Categoria is { } categoria && !CategoriasMiembro.Todas.Contains(categoria))
+        {
+            return BadRequest(ResponseData.Error("La categoría de miembro no es válida."));
+        }
+        if (solicitud.CertificadoInhabilidadesFecha > Hoy() || solicitud.CertificadoAntecedentesFecha > Hoy())
+        {
+            return BadRequest(ResponseData.Error("La fecha de un certificado no puede ser futura."));
+        }
+        return null;
     }
 
     private static void Copiar(SolicitudVoluntario solicitud, Voluntario voluntario, string rut)
@@ -343,6 +395,9 @@ public class VoluntariosController(AppDbContext db) : ControllerBase
         voluntario.Apellidos = solicitud.Apellidos.Trim();
         voluntario.Email = string.IsNullOrWhiteSpace(solicitud.Email) ? null : solicitud.Email.Trim().ToLowerInvariant();
         voluntario.Telefono = string.IsNullOrWhiteSpace(solicitud.Telefono) ? null : solicitud.Telefono.Trim();
+        voluntario.Categoria = solicitud.Categoria ?? voluntario.Categoria;
+        voluntario.CertificadoInhabilidadesFecha = solicitud.CertificadoInhabilidadesFecha;
+        voluntario.CertificadoAntecedentesFecha = solicitud.CertificadoAntecedentesFecha;
     }
 
     private static DateOnly Hoy() => DateOnly.FromDateTime(DateTime.Now);

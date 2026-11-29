@@ -1207,6 +1207,14 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasColumnType("character varying(80)")
                         .HasColumnName("apellidos");
 
+                    b.Property<DateOnly?>("AutorizacionImagenFecha")
+                        .HasColumnType("date")
+                        .HasColumnName("autorizacion_imagen_fecha");
+
+                    b.Property<DateOnly?>("AutorizacionImagenRevocadaEl")
+                        .HasColumnType("date")
+                        .HasColumnName("autorizacion_imagen_revocada_el");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -1640,6 +1648,22 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasColumnType("character varying(80)")
                         .HasColumnName("apellidos");
 
+                    b.Property<string>("Categoria")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasDefaultValue("activo")
+                        .HasColumnName("categoria");
+
+                    b.Property<DateOnly?>("CertificadoAntecedentesFecha")
+                        .HasColumnType("date")
+                        .HasColumnName("certificado_antecedentes_fecha");
+
+                    b.Property<DateOnly?>("CertificadoInhabilidadesFecha")
+                        .HasColumnType("date")
+                        .HasColumnName("certificado_inhabilidades_fecha");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -1689,7 +1713,10 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .IsUnique()
                         .HasDatabaseName("ix_voluntarios_usuario_id");
 
-                    b.ToTable("voluntarios", (string)null);
+                    b.ToTable("voluntarios", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_voluntarios_categoria", "categoria IN ('activo', 'colaborador', 'cooperador', 'honorario')");
+                        });
                 });
 
             modelBuilder.Entity("EcosistemaScout.Api.Modulos.Miembros.Voluntarios.TipoCargo", b =>

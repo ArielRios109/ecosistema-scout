@@ -67,6 +67,7 @@ export class Beneficiarios implements OnInit {
     'edad-maxima': 'Superan la edad máxima (21+)',
     'ficha-desactualizada': 'Ficha médica con más de 3 meses',
     'sin-ficha': 'Sin ficha médica',
+    'imagen-pendiente': 'Sin autorización de imagen vigente',
   };
   private readonly busqueda$ = new Subject<string>();
 

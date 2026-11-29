@@ -26,6 +26,16 @@
     Nuevo voluntario
   </button>
 </div>
+@if (certificadosPendientes) {
+  <mat-chip-set class="mb-2" aria-label="Filtro por certificados">
+    <mat-chip (removed)="quitarFiltroCertificados()">
+      Certificados faltantes o vencidos
+      <button matChipRemove aria-label="Quitar filtro de certificados">
+        <mat-icon>cancel</mat-icon>
+      </button>
+    </mat-chip>
+  </mat-chip-set>
+}
 
 <ng-template #menuAcciones let-v>
   <button mat-icon-button [matMenuTriggerFor]="menu" aria-label="Acciones">
@@ -50,6 +60,12 @@
 </ng-template>
 
 <ng-template #listaCargos let-v>
+  @if (v.requiereCertificados && v.estadoCertificados !== 'al-dia') {
+    <span class="certificados flex items-center gap-1 mb-1">
+      <mat-icon>assignment_late</mat-icon>
+      {{ estadosCertificados[v.estadoCertificados] }}
+    </span>
+  }
   @if (v.cargosVigentes.length === 0) {
     <span class="texto-secundario">Sin cargo vigente</span>
   } @else {
