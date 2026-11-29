@@ -45,7 +45,7 @@ import { EstadoVacio } from '../../../shared/estado-vacio/estado-vacio';
                 mat-icon-button
                 (click)="eliminar(c)"
                 [disabled]="c.bienes > 0"
-                [matTooltip]="c.bienes > 0 ? 'Tiene bienes: no se puede eliminar' : 'Eliminar'"
+                [matTooltip]="c.bienes > 0 ? 'Tiene ítems: no se puede eliminar' : 'Eliminar'"
                 aria-label="Eliminar categoría"
               >
                 <mat-icon>delete</mat-icon>
@@ -56,7 +56,7 @@ import { EstadoVacio } from '../../../shared/estado-vacio/estado-vacio';
       } @empty {
         <app-estado-vacio
           titulo="Aún no hay categorías."
-          texto="Crea la primera para ordenar los bienes del inventario."
+          texto="Crea la primera para ordenar los ítems del inventario."
         />
       }
     </mat-list>

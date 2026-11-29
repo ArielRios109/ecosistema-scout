@@ -39,7 +39,7 @@ public record BienDetalle(
     string TipoRecurso, DateOnly? FechaVencimiento, int? StockMinimo, bool PorVencer, bool StockBajo);
 
 public record SolicitudBien(
-    [Required(ErrorMessage = "Ingresa el nombre del bien.")][MaxLength(120, ErrorMessage = "El nombre admite hasta 120 caracteres.")] string Nombre,
+    [Required(ErrorMessage = "Ingresa el nombre del ítem.")][MaxLength(120, ErrorMessage = "El nombre admite hasta 120 caracteres.")] string Nombre,
     long CategoriaId,
     [Range(1, 100_000, ErrorMessage = "La cantidad debe ser al menos 1.")] int Cantidad,
     [MaxLength(60, ErrorMessage = "La marca admite hasta 60 caracteres.")] string? Marca,
@@ -48,8 +48,8 @@ public record SolicitudBien(
     DateOnly? FechaAdquisicion,
     [Range(0, int.MaxValue, ErrorMessage = "El precio de compra no puede ser negativo.")] int? PrecioCompra,
     [Range(0, int.MaxValue, ErrorMessage = "El valor estimado no puede ser negativo.")] int? ValorEstimado,
-    [Required(ErrorMessage = "Indica el origen del bien.")] string Origen,
-    [Required(ErrorMessage = "Indica el estado del bien.")] string Estado,
+    [Required(ErrorMessage = "Indica el origen del ítem.")] string Origen,
+    [Required(ErrorMessage = "Indica el estado del ítem.")] string Estado,
     [MaxLength(120, ErrorMessage = "La ubicación admite hasta 120 caracteres.")] string? Ubicacion,
     long? ResponsableId,
     long? UnidadId = null,
@@ -120,7 +120,7 @@ public class BienesController(
         db.Bienes.Add(bien);
         await db.SaveChangesAsync(ct);
         return CreatedAtAction(nameof(Obtener), new { id = bien.Id },
-            ResponseData.Ok(await DetalleAsync(bien.Id, ct), $"Bien {bien.Codigo} registrado."));
+            ResponseData.Ok(await DetalleAsync(bien.Id, ct), $"Ítem {bien.Codigo} registrado."));
     }
 
     [HttpPut("{id:long}")]
@@ -129,7 +129,7 @@ public class BienesController(
     {
         var bien = await db.Bienes.FindAsync([id], ct);
         if (bien is null) return NoEncontrado();
-        if (bien.DadoDeBaja) return Conflict(ResponseData.Error("El bien está dado de baja y ya no se puede modificar."));
+        if (bien.DadoDeBaja) return Conflict(ResponseData.Error("El ítem está dado de baja y ya no se puede modificar."));
         if (await ValidarAsync(solicitud, ct) is { } error) return error;
 
         var prestada = await CantidadPrestadaAsync(id, ct);
@@ -140,7 +140,7 @@ public class BienesController(
 
         Copiar(solicitud, bien);
         await db.SaveChangesAsync(ct);
-        return Ok(ResponseData.Ok(await DetalleAsync(id, ct), "Bien actualizado."));
+        return Ok(ResponseData.Ok(await DetalleAsync(id, ct), "Ítem actualizado."));
     }
 
     /// <summary>Da de baja el bien (venta, robo, deterioro...). Se conserva con su historial; no puede tener préstamos activos.</summary>
@@ -150,14 +150,14 @@ public class BienesController(
     {
         var bien = await db.Bienes.FindAsync([id], ct);
         if (bien is null) return NoEncontrado();
-        if (bien.DadoDeBaja) return Conflict(ResponseData.Error("El bien ya está dado de baja."));
+        if (bien.DadoDeBaja) return Conflict(ResponseData.Error("El ítem ya está dado de baja."));
         if (!ValoresInventario.MotivosBaja.Contains(solicitud.Motivo))
         {
             return BadRequest(ResponseData.Error("El motivo de baja no es válido."));
         }
         if (await CantidadPrestadaAsync(id, ct) > 0)
         {
-            return Conflict(ResponseData.Error("El bien tiene préstamos sin devolver. Registra la devolución antes de darlo de baja."));
+            return Conflict(ResponseData.Error("El ítem tiene préstamos sin devolver. Registra la devolución antes de darlo de baja."));
         }
 
         var fecha = solicitud.Fecha ?? Hoy();
@@ -173,7 +173,7 @@ public class BienesController(
             RegistradoPor = usuarioActual.Id!.Value,
         });
         await db.SaveChangesAsync(ct);
-        return Ok(ResponseData.Ok(await DetalleAsync(id, ct), "Bien dado de baja."));
+        return Ok(ResponseData.Ok(await DetalleAsync(id, ct), "Ítem dado de baja."));
     }
 
     /// <summary>
@@ -218,7 +218,7 @@ public class BienesController(
     {
         var ruta = await db.Bienes.Where(b => b.Id == id).Select(b => b.FotoPath).FirstOrDefaultAsync(ct);
         var contenido = ruta is null ? null : archivos.Abrir(ruta);
-        if (contenido is null) return NotFound(ResponseData.Error("El bien no tiene foto."));
+        if (contenido is null) return NotFound(ResponseData.Error("El ítem no tiene foto."));
 
         var tipo = ValoresInventario.TiposFoto.First(t => ruta!.EndsWith(t.Value)).Key;
         return File(contenido, tipo);
@@ -473,7 +473,7 @@ public class BienesController(
         }
         if (solicitud.UnidadId is { } unidad && !await db.Unidades.AnyAsync(u => u.Id == unidad, ct))
         {
-            return BadRequest(ResponseData.Error("Selecciona una unidad válida o deja el bien como del grupo."));
+            return BadRequest(ResponseData.Error("Selecciona una unidad válida o deja el ítem como del grupo."));
         }
         if (solicitud.ResponsableId is { } responsable && !await db.Voluntarios.AnyAsync(v => v.Id == responsable, ct))
         {
@@ -526,5 +526,5 @@ public class BienesController(
 
     private static string? Limpio(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
     private static DateOnly Hoy() => DateOnly.FromDateTime(DateTime.Now);
-    private NotFoundObjectResult NoEncontrado() => NotFound(ResponseData.Error("No se encontró el bien."));
+    private NotFoundObjectResult NoEncontrado() => NotFound(ResponseData.Error("No se encontró el ítem."));
 }

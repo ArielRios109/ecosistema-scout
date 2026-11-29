@@ -73,7 +73,7 @@
     @if (permisos.gestionar) {
       <button mat-flat-button (click)="nuevo()">
         <mat-icon>add</mat-icon>
-        Nuevo bien
+        Nuevo ítem
       </button>
     }
   </div>
@@ -160,7 +160,7 @@
     } @empty {
       <app-estado-vacio
         ilustracion="sin-resultados"
-        titulo="No hay bienes que coincidan."
+        titulo="No hay ítems que coincidan."
         texto="Prueba con otra búsqueda o cambia los filtros."
       />
     }
@@ -214,7 +214,7 @@
         <td class="mat-cell" [attr.colspan]="columnas.length">
           <app-estado-vacio
             ilustracion="sin-resultados"
-            titulo="No hay bienes que coincidan."
+            titulo="No hay ítems que coincidan."
             texto="Prueba con otra búsqueda o cambia los filtros."
           />
         </td>
@@ -229,5 +229,5 @@
   [pageSize]="filtro.tamano"
   [pageSizeOptions]="[10, 25, 50]"
   (page)="alPaginar($event)"
-  aria-label="Páginas de bienes"
+  aria-label="Páginas de ítems"
 />

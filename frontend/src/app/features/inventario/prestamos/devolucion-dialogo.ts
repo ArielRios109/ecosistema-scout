@@ -62,7 +62,7 @@ export interface ResultadoDevolucion {
             }
           </mat-select>
           @if (formulario.controls.estado.value === 'perdido') {
-            <mat-hint>Se descontará {{ prestamo.cantidad }} de la cantidad del bien.</mat-hint>
+            <mat-hint>Se descontará {{ prestamo.cantidad }} de la cantidad del ítem.</mat-hint>
           }
         </mat-form-field>
       </form>

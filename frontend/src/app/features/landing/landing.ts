@@ -75,7 +75,7 @@ export class Landing {
       ilustracion: 'inventario',
       titulo: 'Inventario',
       texto:
-        'Bienes del grupo y de cada unidad, préstamos con devolución y exportación del formulario oficial.',
+        'Ítems del grupo y de cada unidad, préstamos con devolución y exportación del formulario oficial.',
     },
     {
       ilustracion: 'finanzas',

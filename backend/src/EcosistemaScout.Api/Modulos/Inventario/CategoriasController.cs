@@ -64,7 +64,7 @@ public class CategoriasController(AppDbContext db) : ControllerBase
         if (categoria is null) return NoEncontrada();
         if (await db.Bienes.AnyAsync(b => b.CategoriaId == id, ct))
         {
-            return Conflict(ResponseData.Error("La categoría tiene bienes. Muévelos a otra categoría antes de eliminarla."));
+            return Conflict(ResponseData.Error("La categoría tiene ítems. Muévelos a otra categoría antes de eliminarla."));
         }
 
         db.CategoriasBien.Remove(categoria);

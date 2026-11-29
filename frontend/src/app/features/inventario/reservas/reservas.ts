@@ -42,7 +42,7 @@ import { PermisosInventario } from '../permisos-inventario';
     } @else {
       <app-estado-vacio
         titulo="No hay reservas activas."
-        texto="Reserva material desde la ficha de un bien para apartarlo para una salida o evento."
+        texto="Reserva material desde la ficha de un ítem para apartarlo para una salida o evento."
       />
     }
   `,

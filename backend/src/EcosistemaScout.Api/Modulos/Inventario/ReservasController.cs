@@ -45,8 +45,8 @@ public class ReservasController(AppDbContext db, IUsuarioActual usuarioActual, S
     public async Task<IActionResult> Reservar(long bienId, SolicitudReserva solicitud, CancellationToken ct)
     {
         var bien = await db.Bienes.AsNoTracking().FirstOrDefaultAsync(b => b.Id == bienId, ct);
-        if (bien is null) return NotFound(ResponseData.Error("No se encontró el bien."));
-        if (bien.DadoDeBaja) return Conflict(ResponseData.Error("El bien está dado de baja."));
+        if (bien is null) return NotFound(ResponseData.Error("No se encontró el ítem."));
+        if (bien.DadoDeBaja) return Conflict(ResponseData.Error("El ítem está dado de baja."));
         if (solicitud.FechaDesde < Hoy()) return BadRequest(ResponseData.Error("La reserva no puede empezar en el pasado."));
         if (solicitud.FechaHasta < solicitud.FechaDesde)
         {

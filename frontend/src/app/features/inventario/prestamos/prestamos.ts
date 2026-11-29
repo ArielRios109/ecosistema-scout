@@ -38,7 +38,7 @@ import { EstadoVacio } from '../../../shared/estado-vacio/estado-vacio';
   template: `
     <div class="filtros flex items-center gap-2 mb-2">
       <mat-form-field appearance="outline" class="flex-1 buscador" subscriptSizing="dynamic">
-        <mat-label>Buscar por bien, destinatario o actividad</mat-label>
+        <mat-label>Buscar por ítem, destinatario o actividad</mat-label>
         <mat-icon matPrefix>search</mat-icon>
         <input matInput [(ngModel)]="filtro.buscar" (ngModelChange)="escritura$.next()" />
       </mat-form-field>
@@ -83,7 +83,7 @@ import { EstadoVacio } from '../../../shared/estado-vacio/estado-vacio';
       <div class="tabla-contenedor">
         <table mat-table [dataSource]="prestamos()" class="ancho-completo">
           <ng-container matColumnDef="bien">
-            <th mat-header-cell *matHeaderCellDef>Bien</th>
+            <th mat-header-cell *matHeaderCellDef>Ítem</th>
             <td mat-cell *matCellDef="let p">
               <a [routerLink]="['/inventario/bienes', p.bienId]">{{ p.bien }}</a>
               <small class="texto-secundario bloque">{{ p.codigoBien }}</small>

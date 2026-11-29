@@ -9,7 +9,7 @@ import { Icono } from '../../shared/icono/icono';
   imports: [RouterOutlet, RouterLink, RouterLinkActive, MatTabsModule, Icono],
   template: `
     <h1 class="titulo-grande m-0">Inventario</h1>
-    <p class="texto-secundario m-0 mt-1">Bienes del grupo, préstamos para actividades y bajas.</p>
+    <p class="texto-secundario m-0 mt-1">Ítems del grupo, préstamos para actividades y bajas.</p>
 
     <nav mat-tab-nav-bar [tabPanel]="panel" class="mt-2 mb-3" aria-label="Secciones de Inventario">
       @for (pestana of pestanas; track pestana.ruta) {
@@ -32,7 +32,7 @@ import { Icono } from '../../shared/icono/icono';
 })
 export class InventarioLayout {
   protected readonly pestanas = [
-    { ruta: 'bienes', etiqueta: 'Bienes', icono: 'tali:inventario' },
+    { ruta: 'bienes', etiqueta: 'Ítems', icono: 'tali:inventario' },
     { ruta: 'prestamos', etiqueta: 'Préstamos', icono: 'tali:prestamos' },
     { ruta: 'reservas', etiqueta: 'Reservas', icono: 'event_available' },
     { ruta: 'categorias', etiqueta: 'Categorías', icono: 'category' },

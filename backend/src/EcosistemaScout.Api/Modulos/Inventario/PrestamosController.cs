@@ -88,8 +88,8 @@ public class PrestamosController(AppDbContext db, IUsuarioActual usuarioActual, 
         }
 
         var bien = await db.Bienes.AsNoTracking().FirstOrDefaultAsync(b => b.Id == bienId, ct);
-        if (bien is null) return NotFound(ResponseData.Error("No se encontró el bien."));
-        if (bien.DadoDeBaja) return Conflict(ResponseData.Error("El bien está dado de baja."));
+        if (bien is null) return NotFound(ResponseData.Error("No se encontró el ítem."));
+        if (bien.DadoDeBaja) return Conflict(ResponseData.Error("El ítem está dado de baja."));
 
         var salida = solicitud.FechaSalida ?? Hoy();
         if (salida > Hoy()) return BadRequest(ResponseData.Error("La fecha de salida no puede ser futura."));
@@ -105,7 +105,7 @@ public class PrestamosController(AppDbContext db, IUsuarioActual usuarioActual, 
             reserva = await db.ReservasBien.FirstOrDefaultAsync(r => r.Id == reservaId && r.BienId == bienId, ct);
             if (reserva is null || reserva.Estado != EstadosReserva.Activa)
             {
-                return Conflict(ResponseData.Error("La reserva no está activa para este bien."));
+                return Conflict(ResponseData.Error("La reserva no está activa para este ítem."));
             }
         }
 
@@ -115,7 +115,7 @@ public class PrestamosController(AppDbContext db, IUsuarioActual usuarioActual, 
         {
             return Conflict(ResponseData.Error(disponible switch
             {
-                <= 0 => "No hay unidades disponibles de este bien: están prestadas o reservadas.",
+                <= 0 => "No hay unidades disponibles de este ítem: están prestadas o reservadas.",
                 1 => "Solo hay 1 unidad disponible para prestar.",
                 _ => $"Solo hay {disponible} unidades disponibles para prestar.",
             }));

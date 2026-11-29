@@ -33,7 +33,7 @@ export interface ResultadoBaja {
     <h2 mat-dialog-title>Dar de baja {{ nombre }}</h2>
     <mat-dialog-content>
       <p class="texto-secundario m-0 mb-3">
-        El bien no se borra: queda en el historial con el motivo de la baja.
+        El ítem no se borra: queda en el historial con el motivo de la baja.
       </p>
       <form [formGroup]="formulario" id="form-baja" class="flex-col gap-1" (ngSubmit)="guardar()">
         <mat-form-field appearance="outline">

@@ -6,7 +6,7 @@
   <mat-icon>arrow_back</mat-icon>
   {{ bien() ? 'Volver a la ficha' : 'Volver al listado' }}
 </a>
-<h2 class="titulo-grande m-0 mb-3">{{ bien() ? 'Editar ' + bien()!.codigo : 'Nuevo bien' }}</h2>
+<h2 class="titulo-grande m-0 mb-3">{{ bien() ? 'Editar ' + bien()!.codigo : 'Nuevo ítem' }}</h2>
 
 <form [formGroup]="formulario" class="flex-col gap-3 contenido" (ngSubmit)="guardar()">
   <mat-card appearance="outlined">
@@ -21,7 +21,7 @@
           placeholder="Ej.: Carpa iglú 4 personas"
         />
         <mat-hint align="end">{{ largo('nombre') }}/120</mat-hint>
-        <mat-error>Ingresa el nombre del bien.</mat-error>
+        <mat-error>Ingresa el nombre del ítem.</mat-error>
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label>Categoría</mat-label>
@@ -177,7 +177,7 @@
       Cancelar
     </button>
     <button mat-flat-button type="submit">
-      {{ bien() ? 'Guardar cambios' : 'Registrar bien' }}
+      {{ bien() ? 'Guardar cambios' : 'Registrar ítem' }}
     </button>
   </div>
 </form>
