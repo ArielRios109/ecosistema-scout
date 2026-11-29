@@ -29,7 +29,7 @@ import {
   VinculoDialogo,
 } from '../apoderados/vinculo-dialogo';
 import { ContactoDialogo } from '../contactos/contacto-dialogo';
-import { CAMPOS_FICHA } from '../ficha-medica/ficha-medica-beneficiario';
+import { CAMPOS_FICHA } from '../ficha-medica/ficha-agsch';
 import {
   ApoderadoInscripcion,
   ContactoEmergencia,

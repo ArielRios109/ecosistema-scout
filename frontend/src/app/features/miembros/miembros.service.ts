@@ -14,6 +14,7 @@ import {
   BeneficiarioResumen,
   ContactoEmergencia,
   EstadoBeneficiario,
+  FichaAgsch,
   FichaMedica,
   MovimientoHistorial,
   Patrulla,
@@ -23,6 +24,7 @@ import {
   SolicitudFichaMedica,
   SolicitudInscripcion,
   SolicitudCargo,
+  TipoCargo,
   SolicitudMovimiento,
   SolicitudVoluntario,
   Unidad,
@@ -133,6 +135,23 @@ export class BeneficiariosService {
     return this.http.post<BeneficiarioDetalle>(
       `${this.base}/${id}/reingresar`,
       datos,
+      conMensaje(),
+    );
+  }
+
+  /** Registra la Autorización de Uso de Imagen y Voz firmada hoy. */
+  registrarAutorizacionImagen(id: number): Observable<BeneficiarioDetalle> {
+    return this.http.post<BeneficiarioDetalle>(
+      `${this.base}/${id}/autorizacion-imagen`,
+      {},
+      conMensaje(),
+    );
+  }
+
+  revocarAutorizacionImagen(id: number): Observable<BeneficiarioDetalle> {
+    return this.http.post<BeneficiarioDetalle>(
+      `${this.base}/${id}/autorizacion-imagen/revocar`,
+      {},
       conMensaje(),
     );
   }
@@ -263,14 +282,30 @@ export class FichaMedicaService {
     return this.http.get<FichaMedica>(this.ruta(beneficiarioId));
   }
 
-  guardar(beneficiarioId: number, datos: SolicitudFichaMedica): Observable<FichaMedica> {
-    return this.http.put<FichaMedica>(this.ruta(beneficiarioId), datos, conMensaje());
+  /** Guarda la ficha completa. El apoderado debe enviar su consentimiento. */
+  guardar(
+    beneficiarioId: number,
+    formulario: FichaAgsch,
+    consentimiento: boolean,
+  ): Observable<FichaMedica> {
+    return this.http.put<FichaMedica>(
+      this.ruta(beneficiarioId),
+      { formulario, consentimiento },
+      conMensaje(),
+    );
+  }
+
+  /** La deja como revisada por quien consulta (RG, AG, o RU y AU de la unidad). */
+  revisar(beneficiarioId: number): Observable<FichaMedica> {
+    return this.http.post<FichaMedica>(`${this.ruta(beneficiarioId)}/revisar`, null, conMensaje());
   }
 }
 
 export interface FiltroVoluntarios extends ConsultaPaginada {
   unidadId?: number | null;
   conCargo?: boolean | null;
+  /** Solo dirigentes con certificados faltantes o vencidos. */
+  certificadosPendientes?: boolean | null;
 }
 
 /** Voluntarios adultos y sus cargos. */
@@ -299,6 +334,11 @@ export class VoluntariosService {
 
   eliminar(id: number): Observable<unknown> {
     return this.http.delete(`${this.base}/${id}`, conMensaje());
+  }
+
+  /** Catálogo de cargos de la AGSCH. */
+  tiposCargo(): Observable<TipoCargo[]> {
+    return this.http.get<TipoCargo[]>(`${BASE}/tipos-cargo`);
   }
 
   agregarCargo(id: number, datos: SolicitudCargo): Observable<VoluntarioDetalle> {

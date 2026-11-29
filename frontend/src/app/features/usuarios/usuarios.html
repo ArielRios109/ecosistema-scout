@@ -1,13 +1,9 @@
-<header class="flex items-center justify-between gap-3 mb-3">
-  <div>
-    <h1 class="titulo-grande m-0">Usuarios</h1>
-    <p class="texto-secundario m-0 mt-1">Cuentas de acceso a Talí y sus roles.</p>
-  </div>
+<app-encabezado-pagina titulo="Usuarios" descripcion="Cuentas de acceso a Talí y sus roles.">
   <button mat-flat-button (click)="nuevo()">
     <mat-icon>person_add</mat-icon>
     Nuevo usuario
   </button>
-</header>
+</app-encabezado-pagina>
 
 <div class="filtros flex gap-2 mb-2">
   <mat-form-field appearance="outline" class="flex-1" subscriptSizing="dynamic">
@@ -106,8 +102,12 @@
     <tr mat-header-row *matHeaderRowDef="columnas()"></tr>
     <tr mat-row *matRowDef="let fila; columns: columnas()"></tr>
     <tr class="mat-row" *matNoDataRow>
-      <td class="mat-cell p-3 texto-secundario" [attr.colspan]="columnas().length">
-        No hay usuarios que coincidan.
+      <td class="mat-cell" [attr.colspan]="columnas().length">
+        <app-estado-vacio
+          ilustracion="sin-resultados"
+          titulo="No hay usuarios que coincidan."
+          texto="Prueba con otra búsqueda o cambia los filtros."
+        />
       </td>
     </tr>
   </table>

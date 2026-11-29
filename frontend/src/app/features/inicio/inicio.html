@@ -22,7 +22,7 @@
             [routerLink]="a.enlace"
             [queryParams]="a.parametros"
           >
-            <mat-icon>{{ a.icono }}</mat-icon>
+            <app-icono [nombre]="a.icono" />
             <span class="flex-1"
               ><strong>{{ a.cantidad }}</strong> {{ a.texto }}</span
             >
@@ -30,7 +30,7 @@
           </a>
         } @else {
           <div class="alerta flex items-center gap-2 p-3" [class.grave]="a.grave">
-            <mat-icon>{{ a.icono }}</mat-icon>
+            <app-icono [nombre]="a.icono" />
             <span
               ><strong>{{ a.cantidad }}</strong> {{ a.texto }}</span
             >
@@ -41,6 +41,31 @@
   }
 
   <div class="grilla">
+    @if (proximasActividades().length) {
+      <mat-card appearance="outlined">
+        <mat-card-header>
+          <img matCardAvatar class="ficha" src="iconos/ficha/eventos.svg" alt="" />
+          <mat-card-title>Próximas actividades</mat-card-title>
+          <mat-card-subtitle>Los próximos 14 días</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <ul class="lista-simple mt-2">
+            @for (e of proximasActividades(); track e.id) {
+              <li class="flex items-center gap-2">
+                <span class="punto-tipo" [style.background-color]="tipoEvento(e.tipo).fondo"></span>
+                <span class="flex-1"
+                  >{{ e.titulo }}
+                  <span class="texto-secundario"
+                    >· {{ diaEvento(e) }}, {{ hora(e.inicio) }}</span
+                  ></span
+                >
+              </li>
+            }
+          </ul>
+        </mat-card-content>
+        <mat-card-actions><a mat-button routerLink="/eventos">Ver calendario</a></mat-card-actions>
+      </mat-card>
+    }
     @if (r.miembros; as m) {
       <mat-card appearance="outlined">
         <mat-card-header>
@@ -68,23 +93,23 @@
 
       <mat-card appearance="outlined">
         <mat-card-header>
-          <mat-icon matCardAvatar>diversity_3</mat-icon>
+          <img matCardAvatar class="ficha" src="iconos/ficha/unidades.svg" alt="" />
           <mat-card-title>Cupos por unidad</mat-card-title>
-          <mat-card-subtitle>Máximo 32 beneficiarios activos por unidad</mat-card-subtitle>
+          <mat-card-subtitle>Beneficiarios activos y cupo máximo de cada unidad</mat-card-subtitle>
         </mat-card-header>
         <mat-card-content>
           <ul class="lista-simple mt-2">
             @for (u of m.unidades; track u.id) {
               <li>
                 <div class="flex justify-between">
-                  <span>{{ u.nombre }}</span><span [class.cerca]="u.activos >= umbralCupo"
+                  <span>{{ u.nombre }}</span><span [class.cerca]="cercaDelCupo(u)"
                     >{{ u.activos }}/{{ u.maximo }}</span
                   >
                 </div>
                 <mat-progress-bar
                   mode="determinate"
                   [value]="porcentaje(u.activos, u.maximo)"
-                  [class.cerca]="u.activos >= umbralCupo"
+                  [class.cerca]="cercaDelCupo(u)"
                 />
               </li>
             } @empty {
@@ -98,8 +123,8 @@
     @if (r.inventario; as inv) {
       <mat-card appearance="outlined">
         <mat-card-header>
-          <mat-icon matCardAvatar>inventory_2</mat-icon>
-          <mat-card-title>{{ inv.bienes }} bienes en inventario</mat-card-title>
+          <img matCardAvatar class="ficha" src="iconos/ficha/inventario.svg" alt="" />
+          <mat-card-title>{{ inv.bienes }} ítems en inventario</mat-card-title>
           <mat-card-subtitle
             >{{ inv.prestamosActivos }} préstamos activos · {{ inv.prestamosVencidos }}
             {{ inv.prestamosVencidos === 1 ? 'vencido' : 'vencidos' }}</mat-card-subtitle
@@ -132,7 +157,7 @@
     @if (r.usuarios; as u) {
       <mat-card appearance="outlined">
         <mat-card-header>
-          <mat-icon matCardAvatar>manage_accounts</mat-icon>
+          <img matCardAvatar class="ficha" src="iconos/ficha/usuarios.svg" alt="" />
           <mat-card-title>{{ u.activos }} usuarios activos</mat-card-title>
           <mat-card-subtitle>
             {{
@@ -151,7 +176,7 @@
     @if (r.finanzasProximamente) {
       <mat-card appearance="outlined" class="proximamente">
         <mat-card-header>
-          <mat-icon matCardAvatar>account_balance_wallet</mat-icon>
+          <img matCardAvatar class="ficha" src="iconos/ficha/finanzas.svg" alt="" />
           <mat-card-title>Finanzas</mat-card-title>
           <mat-card-subtitle
             >Próximamente: cuotas, ingresos y egresos, y libro de control
@@ -171,7 +196,7 @@
         <mat-card-content class="flex-col gap-1 mt-2">
           @if (b.estadoFicha !== 'al-dia') {
             <span class="aviso flex items-center gap-1">
-              <mat-icon>medical_information</mat-icon>
+              <mat-icon svgIcon="tali:ficha-medica" />
               {{
                 b.estadoFicha === 'sin-ficha'
                   ? 'Falta completar la ficha médica.'
@@ -188,6 +213,15 @@
             <span class="texto-secundario">Todo al día.</span>
           }
         </mat-card-content>
+        <mat-card-actions>
+          <a mat-button [routerLink]="['/ficha-medica', b.id]">
+            {{
+              b.estadoFicha === 'sin-ficha'
+                ? 'Completar ficha médica'
+                : 'Ver o actualizar ficha médica'
+            }}
+          </a>
+        </mat-card-actions>
       </mat-card>
     }
   </div>

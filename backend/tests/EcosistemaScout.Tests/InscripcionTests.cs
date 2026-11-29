@@ -24,7 +24,7 @@ public class InscripcionTests(FabricaApiPruebas fabrica) : IClassFixture<Fabrica
 
     private async Task<(HttpClient Cliente, long UnidadId)> PrepararAsync()
     {
-        var cliente = await fabrica.ClienteComoAsync("dirigente@demo.cl");
+        var cliente = await fabrica.ClienteComoAsync("admin@demo.cl");
         var admin = await fabrica.ClienteComoAsync("admin@demo.cl");
         var unidad = (await (await admin.PostAsJsonAsync("/api/miembros/unidades",
             new SolicitudUnidad($"Unidad {Guid.NewGuid():N}"[..20], "scouts"))).LeerAsync<UnidadDto>()).Datos!;
@@ -59,7 +59,9 @@ public class InscripcionTests(FabricaApiPruebas fabrica) : IClassFixture<Fabrica
         var contactos = (await (await cliente.GetAsync($"/api/miembros/beneficiarios/{id}/contactos"))
             .LeerAsync<List<ContactoDto>>()).Datos!;
         Assert.Single(contactos);
-        var ficha = (await (await cliente.GetAsync($"/api/miembros/beneficiarios/{id}/ficha-medica"))
+        // La unidad de la prueba no es la del dirigente, así que la ficha la lee administración (mínimo acceso).
+        var admin = await fabrica.ClienteComoAsync("admin@demo.cl");
+        var ficha = (await (await admin.GetAsync($"/api/miembros/beneficiarios/{id}/ficha-medica"))
             .LeerAsync<FichaMedicaDto>()).Datos!;
         Assert.Equal("Penicilina", ficha.Alergias);
         var historial = (await (await cliente.GetAsync($"/api/miembros/beneficiarios/{id}/historial"))

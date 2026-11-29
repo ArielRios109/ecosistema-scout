@@ -43,16 +43,21 @@ public class UnidadesTests(FabricaApiPruebas fabrica) : IClassFixture<FabricaApi
     }
 
     [Fact]
-    public async Task Dirigente_VeUnidadesYCreaPatrullas_PeroNoCreaUnidades()
+    public async Task Dirigente_SoloVeSuUnidad_CreaPatrullasEnElla_YNoCreaUnidades()
     {
+        // En los datos demo, dirigente@demo.cl es Responsable de Unidad de la Tropa Lautaro.
         var admin = await fabrica.ClienteComoAsync("admin@demo.cl");
         var dirigente = await fabrica.ClienteComoAsync("dirigente@demo.cl");
-        var unidad = (await (await admin.PostAsJsonAsync("/api/miembros/unidades", new SolicitudUnidad("Compañía Dirigente", "guias")))
+        var otra = (await (await admin.PostAsJsonAsync("/api/miembros/unidades", new SolicitudUnidad("Compañía Dirigente", "guias")))
             .LeerAsync<UnidadDto>()).Datos!;
 
-        Assert.Equal(HttpStatusCode.OK, (await dirigente.GetAsync("/api/miembros/unidades")).StatusCode);
+        var visibles = (await (await dirigente.GetAsync("/api/miembros/unidades")).LeerAsync<List<UnidadDto>>()).Datos!;
+        var propia = Assert.Single(visibles);
+        Assert.Equal("Tropa Lautaro", propia.Nombre);
         Assert.Equal(HttpStatusCode.OK,
-            (await dirigente.PostAsJsonAsync($"/api/miembros/unidades/{unidad.Id}/patrullas", new SolicitudPatrulla("Golondrinas Azules"))).StatusCode);
+            (await dirigente.PostAsJsonAsync($"/api/miembros/unidades/{propia.Id}/patrullas", new SolicitudPatrulla($"Halcones {Guid.NewGuid():N}"[..20]))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await dirigente.PostAsJsonAsync($"/api/miembros/unidades/{otra.Id}/patrullas", new SolicitudPatrulla("Ajena"))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden,
             (await dirigente.PostAsJsonAsync("/api/miembros/unidades", new SolicitudUnidad("No permitida", "scouts"))).StatusCode);
     }

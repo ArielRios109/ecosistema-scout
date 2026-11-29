@@ -5,6 +5,9 @@ using EcosistemaScout.Api.Datos;
 using EcosistemaScout.Api.Modulos.Base;
 using EcosistemaScout.Api.Modulos.Base.Autenticacion;
 using EcosistemaScout.Api.Modulos.Base.Autorizacion;
+using EcosistemaScout.Api.Modulos.Base.Configuracion;
+using EcosistemaScout.Api.Modulos.Eventos;
+using EcosistemaScout.Api.Modulos.Miembros;
 using EcosistemaScout.Api.Modulos.Miembros.FichasMedicas;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
@@ -21,6 +24,10 @@ ValidacionProduccion.Verificar(builder.Configuration, builder.Environment);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IUsuarioActual, ServicioUsuarioActual>();
 builder.Services.AddScoped<InterceptorBitacora>();
+builder.Services.AddScoped<ServicioParametros>();
+builder.Services.AddScoped<ServicioAccesoFicha>();
+builder.Services.AddScoped<ServicioAlcance>();
+builder.Services.AddScoped<ServicioAccesoEventos>();
 
 // ----- Base de datos (PostgreSQL) -----
 builder.Services.AddDbContext<AppDbContext>((servicios, opciones) =>
@@ -91,6 +98,7 @@ builder.Services.AddScoped<ServicioTokens>();
 builder.Services.AddScoped<DatosIniciales>();
 builder.Services.AddScoped<DatosDemoMiembros>();
 builder.Services.AddScoped<DatosDemoInventario>();
+builder.Services.AddScoped<DatosDemoEventos>();
 
 // ----- CORS para el frontend Angular -----
 const string PoliticaFrontend = "frontend";
@@ -101,7 +109,11 @@ builder.Services.AddCors(o => o.AddPolicy(PoliticaFrontend, p => p
     .AllowAnyMethod()));
 
 // Filtro global: con contraseña temporal solo se puede cambiar la contraseña.
-builder.Services.AddControllers(o => o.Filters.Add<FiltroCambioPassword>());
+builder.Services.AddControllers(o =>
+{
+    o.Filters.Add<FiltroCambioPassword>();
+    o.Filters.Add<FiltroAlcance>();
+});
 builder.Services.AddOpenApi();
 builder.Services.AgregarManejoErrores();
 
@@ -123,13 +135,18 @@ using (var scope = app.Services.CreateScope())
         }
     }
 
+    await MigracionFichasAgsch.EjecutarAsync(db, scope.ServiceProvider.GetRequiredService<CifradoFichaMedica>(), app.Logger);
+
     var usuariosDemo = app.Configuration.GetValue("Seed:UsuariosDemo", false);
     await scope.ServiceProvider.GetRequiredService<DatosIniciales>().CargarAsync(usuariosDemo);
     if (usuariosDemo)
     {
         // Datos ficticios de Miembros e Inventario para probar la aplicación (solo junto con los usuarios demo).
         await scope.ServiceProvider.GetRequiredService<DatosDemoMiembros>().CargarAsync();
-        await scope.ServiceProvider.GetRequiredService<DatosDemoInventario>().CargarAsync();
+        var inventarioDemo = scope.ServiceProvider.GetRequiredService<DatosDemoInventario>();
+        await inventarioDemo.CargarAsync();
+        await inventarioDemo.AsignarFotosAsync();
+        await scope.ServiceProvider.GetRequiredService<DatosDemoEventos>().CargarAsync();
     }
 }
 

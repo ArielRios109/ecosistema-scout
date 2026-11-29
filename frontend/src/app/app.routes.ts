@@ -1,20 +1,29 @@
 import { Routes } from '@angular/router';
 import { authGuard, cambioPasswordGuard, invitadoGuard, rolGuard } from './core/auth/auth-guard';
+import { cambiosSinGuardarGuard } from './shared/confirmacion/cambios-sin-guardar.guard';
 
 export const routes: Routes = [
+  // Página pública de presentación.
   {
-    path: 'login',
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () => import('./features/landing/landing').then((m) => m.Landing),
+    title: 'Talí · Gestión para grupos scout',
+  },
+  {
+    path: 'ingresar',
     loadComponent: () => import('./features/login/login').then((m) => m.Login),
     canActivate: [invitadoGuard],
     title: 'Ingresar · Talí',
   },
+  // La ruta antigua del login sigue funcionando.
+  { path: 'login', redirectTo: 'ingresar' },
   {
     path: '',
     loadComponent: () => import('./layout/shell/shell').then((m) => m.Shell),
     canActivate: [authGuard],
     canActivateChild: [cambioPasswordGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'inicio' },
       {
         path: 'inicio',
         loadComponent: () => import('./features/inicio/inicio').then((m) => m.Inicio),
@@ -37,6 +46,13 @@ export const routes: Routes = [
         title: 'Inventario · Talí',
       },
       {
+        path: 'eventos',
+        canActivate: [rolGuard],
+        data: { modulo: 'eventos' },
+        loadComponent: () => import('./features/eventos/eventos').then((m) => m.Eventos),
+        title: 'Eventos · Talí',
+      },
+      {
         path: 'finanzas',
         canActivate: [rolGuard],
         data: { modulo: 'finanzas' },
@@ -57,6 +73,24 @@ export const routes: Routes = [
         data: { modulo: 'administracion' },
         loadComponent: () => import('./features/usuarios/usuarios').then((m) => m.Usuarios),
         title: 'Usuarios · Talí',
+      },
+      {
+        path: 'configuracion',
+        canActivate: [rolGuard],
+        canDeactivate: [cambiosSinGuardarGuard],
+        data: { modulo: 'administracion' },
+        loadComponent: () =>
+          import('./features/configuracion/configuracion').then((m) => m.Configuracion),
+        title: 'Configuración del grupo · Talí',
+      },
+      // Sin rolGuard: el apoderado llega desde su inicio; la API decide quién puede ver cada ficha.
+      {
+        path: 'ficha-medica/:id',
+        loadComponent: () =>
+          import('./features/miembros/ficha-medica/ficha-medica-pagina').then(
+            (m) => m.FichaMedicaPagina,
+          ),
+        title: 'Ficha médica · Talí',
       },
       {
         path: 'cambiar-password',

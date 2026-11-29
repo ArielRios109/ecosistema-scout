@@ -20,12 +20,19 @@ export interface ResumenMiembros {
   sinFicha: number;
   egresos: number;
   sobreEdadMaxima: number;
+  /** Beneficiarios activos sin autorización de imagen y voz vigente. */
+  imagenPendiente: number;
+  /** Dirigentes con certificados faltantes o vencidos. */
+  certificadosPendientes: number;
 }
 
 export interface ResumenInventario {
   bienes: number;
   prestamosActivos: number;
   prestamosVencidos: number;
+  pereciblesPorVencer: number;
+  stockBajo: number;
+  reservasProximas: number;
   vencidos: {
     bienId: number;
     bien: string;
@@ -44,6 +51,8 @@ export interface BeneficiarioDeApoderado {
 }
 
 export interface ResumenInicio {
+  /** Nombre del grupo, para la barra superior. */
+  grupo?: string | null;
   miembros: ResumenMiembros | null;
   inventario: ResumenInventario | null;
   usuarios: { activos: number; conPasswordTemporal: number } | null;

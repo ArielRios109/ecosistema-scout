@@ -21,11 +21,13 @@ import {
   crearFormularioBeneficiario,
   FormularioBeneficiario,
 } from './formulario-beneficiario';
+import { Avatar } from '../../../shared/avatar/avatar';
 
 /** Edición de los datos de un beneficiario. Si cambia de unidad o patrulla, se confirma porque queda en el historial. */
 @Component({
   selector: 'app-editar-beneficiario',
   imports: [
+    Avatar,
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
@@ -44,9 +46,14 @@ import {
       Volver a la ficha
     </a>
     @if (formulario(); as f) {
-      <h2 class="titulo-grande m-0 mb-3">
-        Editar a {{ beneficiario()?.nombres }} {{ beneficiario()?.apellidos }}
-      </h2>
+      <div class="flex items-center gap-3 mb-3">
+        @if (beneficiario(); as b) {
+          <app-avatar [nombre]="b.nombres + ' ' + b.apellidos" [tamano]="48" decorativo />
+        }
+        <h2 class="titulo-grande m-0">
+          Editar a {{ beneficiario()?.nombres }} {{ beneficiario()?.apellidos }}
+        </h2>
+      </div>
       <div class="flex-col gap-3 contenido">
         <mat-card appearance="outlined">
           <mat-card-header><mat-card-title>Identificación</mat-card-title></mat-card-header>

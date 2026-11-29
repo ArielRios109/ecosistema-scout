@@ -1,15 +1,3 @@
-.avatar {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background-color: var(--mat-sys-primary-container);
-  color: var(--mat-sys-on-primary-container);
-  font: var(--mat-sys-title-large);
-  flex-shrink: 0;
-}
-
 .estado {
   color: var(--mat-sys-primary);
   font-weight: 600;
@@ -72,4 +60,18 @@
     flex-direction: column;
     align-items: flex-start;
   }
+}
+
+.imagen {
+  padding: 16px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+
+  h3 {
+    font: var(--mat-sys-title-small);
+  }
+}
+
+.pendiente {
+  color: var(--mat-sys-error);
 }

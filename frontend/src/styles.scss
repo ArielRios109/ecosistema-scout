@@ -1,5 +1,6 @@
 // Tema de Angular Material 3 de Talí.
-// Las paletas se generaron desde los colores de marca (verde #2E7D32 y dorado #F2B33D) con la herramienta
+// Las paletas se generaron desde los colores de marca (verde #2E7D32, dorado del pañolín #F2B33D y neutros
+// con tinte crema #E6E2D6 como las hojas del libro del logo) con la herramienta
 // oficial `ng generate @angular/material:theme-color` (ver estilos/_tema-colores.scss).
 // Convención: en componentes y estilos NO se usan colores fijos; solo los tokens var(--mat-sys-*).
 @use '@angular/material' as mat;
@@ -92,4 +93,29 @@ app-root {
       button-color: var(--mat-sys-on-tertiary-container),
     )
   );
+}
+
+// Material Symbols Rounded: el ícono del elemento activo (menú y pestañas) se rellena, como indica Material 3.
+.mdc-list-item--activated .mat-icon,
+.mdc-tab--active .mat-icon {
+  font-variation-settings: 'FILL' 1;
+}
+
+// Ícono a la izquierda del texto en las pestañas de los módulos.
+.icono-pestana {
+  margin-right: 8px;
+}
+
+// Celda de listado con el avatar de la persona antes del nombre.
+.con-avatar {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+// Título de diálogo con el avatar de la persona que se edita.
+.titulo-con-avatar {
+  display: flex !important;
+  align-items: center;
+  gap: 12px;
 }

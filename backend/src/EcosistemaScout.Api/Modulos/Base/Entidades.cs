@@ -19,6 +19,15 @@ public class ConfiguracionGrupo : IConFechas
     public string? RutTitular { get; set; }
     public string? EmailTesoreria { get; set; }
     public string? LogoPath { get; set; }
+
+    // Reglas del PGS que el grupo puede ajustar (ver ParametrosGrupo para los valores por defecto).
+    /// <summary>Tamaño de unidad y de subgrupo por rama, en JSON (ver ParametrosGrupo.LimitesPorDefecto).</summary>
+    public string? LimitesPorRama { get; set; }
+    public int MesesVigenciaFicha { get; set; } = 3;
+    public int EdadEgreso { get; set; } = 18;
+    public int EdadMaxima { get; set; } = 21;
+    public int MesesVigenciaImagen { get; set; } = 12;
+    public int SemanasInscripcionImpaga { get; set; } = 2;
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }

@@ -1,7 +1,9 @@
 using EcosistemaScout.Api.Modulos.Base;
+using EcosistemaScout.Api.Modulos.Eventos;
 using EcosistemaScout.Api.Modulos.Finanzas;
 using EcosistemaScout.Api.Modulos.Inventario;
 using EcosistemaScout.Api.Modulos.Miembros;
+using EcosistemaScout.Api.Modulos.Miembros.Voluntarios;
 using EcosistemaScout.Api.Modulos.Portal;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
@@ -36,6 +38,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<BeneficiarioApoderado> BeneficiarioApoderado => Set<BeneficiarioApoderado>();
     public DbSet<Voluntario> Voluntarios => Set<Voluntario>();
     public DbSet<CargoVoluntario> CargosVoluntario => Set<CargoVoluntario>();
+    public DbSet<TipoCargo> TiposCargo => Set<TipoCargo>();
     public DbSet<HistorialBeneficiario> HistorialBeneficiario => Set<HistorialBeneficiario>();
 
     // Módulo Inventario
@@ -43,6 +46,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Bien> Bienes => Set<Bien>();
     public DbSet<Prestamo> Prestamos => Set<Prestamo>();
     public DbSet<BajaBien> BajasBien => Set<BajaBien>();
+    public DbSet<ReservaBien> ReservasBien => Set<ReservaBien>();
+
+    // Eventos
+    public DbSet<Evento> Eventos => Set<Evento>();
+    public DbSet<EventoUnidad> EventoUnidad => Set<EventoUnidad>();
 
     // Módulo Financiamiento
     public DbSet<ItemPresupuestario> ItemsPresupuestarios => Set<ItemPresupuestario>();
@@ -70,6 +78,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         ModeloBase.Configurar(builder);
         ModeloMiembros.Configurar(builder);
         ModeloInventario.Configurar(builder);
+        ModeloEventos.Configurar(builder);
         ModeloFinanzas.Configurar(builder);
         ModeloPortal.Configurar(builder);
 

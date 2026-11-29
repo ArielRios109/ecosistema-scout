@@ -27,7 +27,7 @@
   align-items: start;
 }
 
-[matCardAvatar] {
+mat-icon[matCardAvatar] {
   display: grid;
   place-items: center;
   background-color: var(--mat-sys-secondary-container);
@@ -87,4 +87,17 @@ mat-card-subtitle {
 
 mat-card-content {
   padding-top: 8px;
+}
+
+// Íconos de ficha propios: ya traen su fondo, solo se ajusta el tamaño.
+img.ficha {
+  border-radius: 12px;
+  object-fit: contain;
+}
+
+.punto-tipo {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
 }

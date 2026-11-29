@@ -107,15 +107,43 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasColumnType("character varying(80)")
                         .HasColumnName("distrito");
 
+                    b.Property<int>("EdadEgreso")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(18)
+                        .HasColumnName("edad_egreso");
+
+                    b.Property<int>("EdadMaxima")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(21)
+                        .HasColumnName("edad_maxima");
+
                     b.Property<string>("EmailTesoreria")
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
                         .HasColumnName("email_tesoreria");
 
+                    b.Property<string>("LimitesPorRama")
+                        .HasColumnType("text")
+                        .HasColumnName("limites_por_rama");
+
                     b.Property<string>("LogoPath")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("logo_path");
+
+                    b.Property<int>("MesesVigenciaFicha")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(3)
+                        .HasColumnName("meses_vigencia_ficha");
+
+                    b.Property<int>("MesesVigenciaImagen")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(12)
+                        .HasColumnName("meses_vigencia_imagen");
 
                     b.Property<string>("NombreGrupo")
                         .IsRequired()
@@ -137,6 +165,12 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasMaxLength(12)
                         .HasColumnType("character varying(12)")
                         .HasColumnName("rut_titular");
+
+                    b.Property<int>("SemanasInscripcionImpaga")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(2)
+                        .HasColumnName("semanas_inscripcion_impaga");
 
                     b.Property<string>("TipoCuenta")
                         .HasMaxLength(30)
@@ -347,6 +381,116 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasDatabaseName("ix_usuario_rol_unidad_id");
 
                     b.ToTable("usuario_rol", (string)null);
+                });
+
+            modelBuilder.Entity("EcosistemaScout.Api.Modulos.Eventos.Evento", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("CreadoPorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creado_por_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<bool>("DeTodoElGrupo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("de_todo_el_grupo");
+
+                    b.Property<string>("Descripcion")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("descripcion");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasColumnName("estado");
+
+                    b.Property<DateTime>("Fin")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("fin");
+
+                    b.Property<DateTime>("Inicio")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("inicio");
+
+                    b.Property<string>("Lugar")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("lugar");
+
+                    b.Property<long?>("ResponsableId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("responsable_id");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo");
+
+                    b.Property<string>("Titulo")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("titulo");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Id")
+                        .HasName("pk_eventos");
+
+                    b.HasIndex("CreadoPorId")
+                        .HasDatabaseName("ix_eventos_creado_por_id");
+
+                    b.HasIndex("ResponsableId")
+                        .HasDatabaseName("ix_eventos_responsable_id");
+
+                    b.HasIndex("Inicio", "Fin")
+                        .HasDatabaseName("ix_eventos_inicio_fin");
+
+                    b.ToTable("eventos", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_eventos_estado", "estado IN ('preparacion', 'confirmado', 'realizado', 'cancelado')");
+
+                            t.HasCheckConstraint("ck_eventos_fechas", "fin >= inicio");
+
+                            t.HasCheckConstraint("ck_eventos_tipo", "tipo IN ('dia-actividades', 'salida', 'excursion', 'campamento', 'especial')");
+                        });
+                });
+
+            modelBuilder.Entity("EcosistemaScout.Api.Modulos.Eventos.EventoUnidad", b =>
+                {
+                    b.Property<long>("EventoId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("evento_id");
+
+                    b.Property<long>("UnidadId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("unidad_id");
+
+                    b.HasKey("EventoId", "UnidadId")
+                        .HasName("pk_evento_unidad");
+
+                    b.HasIndex("UnidadId")
+                        .HasDatabaseName("ix_evento_unidad_unidad_id");
+
+                    b.ToTable("evento_unidad", (string)null);
                 });
 
             modelBuilder.Entity("EcosistemaScout.Api.Modulos.Finanzas.Abono", b =>
@@ -891,6 +1035,10 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasColumnType("date")
                         .HasColumnName("fecha_adquisicion");
 
+                    b.Property<DateOnly?>("FechaVencimiento")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha_vencimiento");
+
                     b.Property<string>("FotoPath")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
@@ -926,10 +1074,26 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasColumnType("bigint")
                         .HasColumnName("responsable_id");
 
+                    b.Property<int?>("StockMinimo")
+                        .HasColumnType("integer")
+                        .HasColumnName("stock_minimo");
+
+                    b.Property<string>("TipoRecurso")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasDefaultValue("equipo")
+                        .HasColumnName("tipo_recurso");
+
                     b.Property<string>("Ubicacion")
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
                         .HasColumnName("ubicacion");
+
+                    b.Property<long?>("UnidadId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("unidad_id");
 
                     b.Property<DateTime>("UpdatedAt")
                         .ValueGeneratedOnAdd()
@@ -954,15 +1118,22 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                     b.HasIndex("ResponsableId")
                         .HasDatabaseName("ix_bienes_responsable_id");
 
+                    b.HasIndex("UnidadId")
+                        .HasDatabaseName("ix_bienes_unidad_id");
+
                     b.ToTable("bienes", null, t =>
                         {
                             t.HasCheckConstraint("ck_bienes_cantidad", "cantidad >= 0");
 
                             t.HasCheckConstraint("ck_bienes_estado", "estado IN ('bueno', 'regular', 'malo', 'reparacion')");
 
-                            t.HasCheckConstraint("ck_bienes_origen", "origen IN ('propio', 'prestamo', 'consignacion', 'comodato', 'donacion')");
+                            t.HasCheckConstraint("ck_bienes_origen", "origen IN ('propio', 'prestamo', 'consignacion', 'comodato', 'donacion', 'institucion')");
 
                             t.HasCheckConstraint("ck_bienes_precio_compra", "precio_compra >= 0");
+
+                            t.HasCheckConstraint("ck_bienes_stock_minimo", "stock_minimo >= 0");
+
+                            t.HasCheckConstraint("ck_bienes_tipo_recurso", "tipo_recurso IN ('equipo', 'util', 'consumible', 'contenedor', 'perecible')");
 
                             t.HasCheckConstraint("ck_bienes_valor_estimado", "valor_estimado >= 0");
                         });
@@ -1069,6 +1240,68 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         });
                 });
 
+            modelBuilder.Entity("EcosistemaScout.Api.Modulos.Inventario.ReservaBien", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Actividad")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("actividad");
+
+                    b.Property<long>("BienId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("bien_id");
+
+                    b.Property<int>("Cantidad")
+                        .HasColumnType("integer")
+                        .HasColumnName("cantidad");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("estado");
+
+                    b.Property<DateOnly>("FechaDesde")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha_desde");
+
+                    b.Property<DateOnly>("FechaHasta")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha_hasta");
+
+                    b.Property<long>("ReservadoPor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("reservado_por");
+
+                    b.HasKey("Id")
+                        .HasName("pk_reservas_bien");
+
+                    b.HasIndex("ReservadoPor")
+                        .HasDatabaseName("ix_reservas_bien_reservado_por");
+
+                    b.HasIndex("BienId", "Estado")
+                        .HasDatabaseName("ix_reservas_bien_bien_id_estado");
+
+                    b.ToTable("reservas_bien", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_reservas_bien_cantidad", "cantidad > 0");
+
+                            t.HasCheckConstraint("ck_reservas_bien_estado", "estado IN ('activa', 'cancelada', 'usada')");
+                        });
+                });
+
             modelBuilder.Entity("EcosistemaScout.Api.Modulos.Miembros.Apoderado", b =>
                 {
                     b.Property<long>("Id")
@@ -1151,6 +1384,14 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)")
                         .HasColumnName("apellidos");
+
+                    b.Property<DateOnly?>("AutorizacionImagenFecha")
+                        .HasColumnType("date")
+                        .HasColumnName("autorizacion_imagen_fecha");
+
+                    b.Property<DateOnly?>("AutorizacionImagenRevocadaEl")
+                        .HasColumnType("date")
+                        .HasColumnName("autorizacion_imagen_revocada_el");
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -1264,11 +1505,20 @@ namespace EcosistemaScout.Api.Datos.Migraciones
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
-                    b.Property<string>("Cargo")
-                        .IsRequired()
+                    b.Property<string>("ActaReferencia")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
-                        .HasColumnName("cargo");
+                        .HasColumnName("acta_referencia");
+
+                    b.Property<string>("DesignadoPor")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("designado_por");
+
+                    b.Property<string>("Detalle")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("detalle");
 
                     b.Property<DateOnly>("FechaInicio")
                         .HasColumnType("date")
@@ -1277,6 +1527,10 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                     b.Property<DateOnly?>("FechaTermino")
                         .HasColumnType("date")
                         .HasColumnName("fecha_termino");
+
+                    b.Property<long>("TipoCargoId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tipo_cargo_id");
 
                     b.Property<long?>("UnidadId")
                         .HasColumnType("bigint")
@@ -1288,6 +1542,9 @@ namespace EcosistemaScout.Api.Datos.Migraciones
 
                     b.HasKey("Id")
                         .HasName("pk_cargos_voluntario");
+
+                    b.HasIndex("TipoCargoId")
+                        .HasDatabaseName("ix_cargos_voluntario_tipo_cargo_id");
 
                     b.HasIndex("UnidadId")
                         .HasDatabaseName("ix_cargos_voluntario_unidad_id");
@@ -1359,6 +1616,14 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasColumnType("bigint")
                         .HasColumnName("beneficiario_id");
 
+                    b.Property<DateTime?>("ConsentimientoEl")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consentimiento_el");
+
+                    b.Property<long?>("ConsentimientoPor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("consentimiento_por");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -1368,6 +1633,11 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                     b.Property<string>("Enfermedades")
                         .HasColumnType("text")
                         .HasColumnName("enfermedades")
+                        .HasAnnotation("Talí:Sensible", true);
+
+                    b.Property<string>("Formulario")
+                        .HasColumnType("text")
+                        .HasColumnName("formulario")
                         .HasAnnotation("Talí:Sensible", true);
 
                     b.Property<string>("GrupoSanguineo")
@@ -1395,6 +1665,14 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasColumnName("restricciones_alimentarias")
                         .HasAnnotation("Talí:Sensible", true);
 
+                    b.Property<DateTime?>("RevisadaEl")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revisada_el");
+
+                    b.Property<long?>("RevisadaPor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("revisada_por");
+
                     b.Property<DateTime>("UpdatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -1410,6 +1688,12 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                     b.HasIndex("BeneficiarioId")
                         .IsUnique()
                         .HasDatabaseName("ix_fichas_medicas_beneficiario_id");
+
+                    b.HasIndex("ConsentimientoPor")
+                        .HasDatabaseName("ix_fichas_medicas_consentimiento_por");
+
+                    b.HasIndex("RevisadaPor")
+                        .HasDatabaseName("ix_fichas_medicas_revisada_por");
 
                     b.ToTable("fichas_medicas", (string)null);
                 });
@@ -1569,6 +1853,22 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasColumnType("character varying(80)")
                         .HasColumnName("apellidos");
 
+                    b.Property<string>("Categoria")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasDefaultValue("activo")
+                        .HasColumnName("categoria");
+
+                    b.Property<DateOnly?>("CertificadoAntecedentesFecha")
+                        .HasColumnType("date")
+                        .HasColumnName("certificado_antecedentes_fecha");
+
+                    b.Property<DateOnly?>("CertificadoInhabilidadesFecha")
+                        .HasColumnType("date")
+                        .HasColumnName("certificado_inhabilidades_fecha");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -1618,7 +1918,211 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .IsUnique()
                         .HasDatabaseName("ix_voluntarios_usuario_id");
 
-                    b.ToTable("voluntarios", (string)null);
+                    b.ToTable("voluntarios", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_voluntarios_categoria", "categoria IN ('activo', 'colaborador', 'cooperador', 'honorario')");
+                        });
+                });
+
+            modelBuilder.Entity("EcosistemaScout.Api.Modulos.Miembros.Voluntarios.TipoCargo", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Alcance")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("alcance");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("codigo");
+
+                    b.Property<bool>("EsComite")
+                        .HasColumnType("boolean")
+                        .HasColumnName("es_comite");
+
+                    b.Property<bool>("EsDirigente")
+                        .HasColumnType("boolean")
+                        .HasColumnName("es_dirigente");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("nombre");
+
+                    b.Property<short>("Orden")
+                        .HasColumnType("smallint")
+                        .HasColumnName("orden");
+
+                    b.Property<bool>("VeTodoElGrupo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ve_todo_el_grupo");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tipos_cargo");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tipos_cargo_codigo");
+
+                    b.ToTable("tipos_cargo", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_tipos_cargo_alcance", "alcance IN ('grupo', 'unidad', 'libre')");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1L,
+                            Alcance = "grupo",
+                            Codigo = "responsable-grupo",
+                            EsComite = false,
+                            EsDirigente = true,
+                            Nombre = "Responsable de Grupo",
+                            Orden = (short)1,
+                            VeTodoElGrupo = true
+                        },
+                        new
+                        {
+                            Id = 2L,
+                            Alcance = "grupo",
+                            Codigo = "asistente-grupo",
+                            EsComite = false,
+                            EsDirigente = true,
+                            Nombre = "Asistente de Grupo",
+                            Orden = (short)2,
+                            VeTodoElGrupo = true
+                        },
+                        new
+                        {
+                            Id = 3L,
+                            Alcance = "grupo",
+                            Codigo = "secretaria-consejo",
+                            EsComite = false,
+                            EsDirigente = false,
+                            Nombre = "Secretaría del Consejo",
+                            Orden = (short)3,
+                            VeTodoElGrupo = true
+                        },
+                        new
+                        {
+                            Id = 4L,
+                            Alcance = "unidad",
+                            Codigo = "responsable-unidad",
+                            EsComite = false,
+                            EsDirigente = true,
+                            Nombre = "Responsable de Unidad",
+                            Orden = (short)4,
+                            VeTodoElGrupo = false
+                        },
+                        new
+                        {
+                            Id = 5L,
+                            Alcance = "unidad",
+                            Codigo = "asistente-unidad",
+                            EsComite = false,
+                            EsDirigente = true,
+                            Nombre = "Asistente de Unidad",
+                            Orden = (short)5,
+                            VeTodoElGrupo = false
+                        },
+                        new
+                        {
+                            Id = 6L,
+                            Alcance = "grupo",
+                            Codigo = "presidencia-comite",
+                            EsComite = true,
+                            EsDirigente = false,
+                            Nombre = "Presidencia del Comité",
+                            Orden = (short)6,
+                            VeTodoElGrupo = false
+                        },
+                        new
+                        {
+                            Id = 7L,
+                            Alcance = "grupo",
+                            Codigo = "tesoreria-comite",
+                            EsComite = true,
+                            EsDirigente = false,
+                            Nombre = "Tesorería del Comité",
+                            Orden = (short)7,
+                            VeTodoElGrupo = false
+                        },
+                        new
+                        {
+                            Id = 8L,
+                            Alcance = "grupo",
+                            Codigo = "secretaria-comite",
+                            EsComite = true,
+                            EsDirigente = false,
+                            Nombre = "Secretaría del Comité",
+                            Orden = (short)8,
+                            VeTodoElGrupo = false
+                        },
+                        new
+                        {
+                            Id = 9L,
+                            Alcance = "unidad",
+                            Codigo = "representante-rama",
+                            EsComite = true,
+                            EsDirigente = false,
+                            Nombre = "Representante de rama",
+                            Orden = (short)9,
+                            VeTodoElGrupo = false
+                        },
+                        new
+                        {
+                            Id = 10L,
+                            Alcance = "grupo",
+                            Codigo = "representante-patrocinante",
+                            EsComite = false,
+                            EsDirigente = false,
+                            Nombre = "Representante de la Institución Patrocinante",
+                            Orden = (short)10,
+                            VeTodoElGrupo = false
+                        },
+                        new
+                        {
+                            Id = 11L,
+                            Alcance = "grupo",
+                            Codigo = "asesor-religioso",
+                            EsComite = false,
+                            EsDirigente = false,
+                            Nombre = "Asesora o asesor religioso",
+                            Orden = (short)11,
+                            VeTodoElGrupo = false
+                        },
+                        new
+                        {
+                            Id = 12L,
+                            Alcance = "grupo",
+                            Codigo = "comision-revisora",
+                            EsComite = false,
+                            EsDirigente = false,
+                            Nombre = "Comisión Revisora de Cuentas",
+                            Orden = (short)12,
+                            VeTodoElGrupo = false
+                        },
+                        new
+                        {
+                            Id = 13L,
+                            Alcance = "libre",
+                            Codigo = "colaborador",
+                            EsComite = false,
+                            EsDirigente = false,
+                            Nombre = "Colaborador o apoyo",
+                            Orden = (short)13,
+                            VeTodoElGrupo = false
+                        });
                 });
 
             modelBuilder.Entity("EcosistemaScout.Api.Modulos.Portal.PagoInformado", b =>
@@ -1918,6 +2422,46 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                     b.Navigation("Usuario");
                 });
 
+            modelBuilder.Entity("EcosistemaScout.Api.Modulos.Eventos.Evento", b =>
+                {
+                    b.HasOne("EcosistemaScout.Api.Modulos.Base.Usuario", "CreadoPor")
+                        .WithMany()
+                        .HasForeignKey("CreadoPorId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_eventos_users_creado_por_id");
+
+                    b.HasOne("EcosistemaScout.Api.Modulos.Miembros.Voluntario", "Responsable")
+                        .WithMany()
+                        .HasForeignKey("ResponsableId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_eventos_voluntarios_responsable_id");
+
+                    b.Navigation("CreadoPor");
+
+                    b.Navigation("Responsable");
+                });
+
+            modelBuilder.Entity("EcosistemaScout.Api.Modulos.Eventos.EventoUnidad", b =>
+                {
+                    b.HasOne("EcosistemaScout.Api.Modulos.Eventos.Evento", "Evento")
+                        .WithMany("Unidades")
+                        .HasForeignKey("EventoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_evento_unidad_eventos_evento_id");
+
+                    b.HasOne("EcosistemaScout.Api.Modulos.Miembros.Unidad", "Unidad")
+                        .WithMany()
+                        .HasForeignKey("UnidadId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_evento_unidad_unidades_unidad_id");
+
+                    b.Navigation("Evento");
+
+                    b.Navigation("Unidad");
+                });
+
             modelBuilder.Entity("EcosistemaScout.Api.Modulos.Finanzas.Abono", b =>
                 {
                     b.HasOne("EcosistemaScout.Api.Modulos.Finanzas.Cargo", "Cargo")
@@ -2060,6 +2604,11 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasForeignKey("ResponsableId")
                         .HasConstraintName("fk_bienes_voluntarios_responsable_id");
 
+                    b.HasOne("EcosistemaScout.Api.Modulos.Miembros.Unidad", null)
+                        .WithMany()
+                        .HasForeignKey("UnidadId")
+                        .HasConstraintName("fk_bienes_unidades_unidad_id");
+
                     b.Navigation("Categoria");
                 });
 
@@ -2076,6 +2625,23 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasForeignKey("RegistradoPor")
                         .IsRequired()
                         .HasConstraintName("fk_prestamos_usuarios_registrado_por");
+
+                    b.Navigation("Bien");
+                });
+
+            modelBuilder.Entity("EcosistemaScout.Api.Modulos.Inventario.ReservaBien", b =>
+                {
+                    b.HasOne("EcosistemaScout.Api.Modulos.Inventario.Bien", "Bien")
+                        .WithMany()
+                        .HasForeignKey("BienId")
+                        .IsRequired()
+                        .HasConstraintName("fk_reservas_bien_bienes_bien_id");
+
+                    b.HasOne("EcosistemaScout.Api.Modulos.Base.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("ReservadoPor")
+                        .IsRequired()
+                        .HasConstraintName("fk_reservas_bien_usuarios_reservado_por");
 
                     b.Navigation("Bien");
                 });
@@ -2129,6 +2695,12 @@ namespace EcosistemaScout.Api.Datos.Migraciones
 
             modelBuilder.Entity("EcosistemaScout.Api.Modulos.Miembros.CargoVoluntario", b =>
                 {
+                    b.HasOne("EcosistemaScout.Api.Modulos.Miembros.Voluntarios.TipoCargo", "TipoCargo")
+                        .WithMany()
+                        .HasForeignKey("TipoCargoId")
+                        .IsRequired()
+                        .HasConstraintName("fk_cargos_voluntario_tipos_cargo_tipo_cargo_id");
+
                     b.HasOne("EcosistemaScout.Api.Modulos.Miembros.Unidad", "Unidad")
                         .WithMany()
                         .HasForeignKey("UnidadId")
@@ -2139,6 +2711,8 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .HasForeignKey("VoluntarioId")
                         .IsRequired()
                         .HasConstraintName("fk_cargos_voluntario_voluntarios_voluntario_id");
+
+                    b.Navigation("TipoCargo");
 
                     b.Navigation("Unidad");
 
@@ -2171,6 +2745,18 @@ namespace EcosistemaScout.Api.Datos.Migraciones
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_fichas_medicas_beneficiarios_beneficiario_id");
+
+                    b.HasOne("EcosistemaScout.Api.Modulos.Base.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("ConsentimientoPor")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_fichas_medicas_usuarios_consentimiento_por");
+
+                    b.HasOne("EcosistemaScout.Api.Modulos.Base.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("RevisadaPor")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_fichas_medicas_usuarios_revisada_por");
 
                     b.Navigation("Beneficiario");
                 });
@@ -2312,6 +2898,11 @@ namespace EcosistemaScout.Api.Datos.Migraciones
             modelBuilder.Entity("EcosistemaScout.Api.Modulos.Base.Usuario", b =>
                 {
                     b.Navigation("Roles");
+                });
+
+            modelBuilder.Entity("EcosistemaScout.Api.Modulos.Eventos.Evento", b =>
+                {
+                    b.Navigation("Unidades");
                 });
 
             modelBuilder.Entity("EcosistemaScout.Api.Modulos.Finanzas.Cargo", b =>

@@ -5,13 +5,14 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth/auth';
 import { FondoLogin } from './fondo-login/fondo-login';
 
 @Component({
   selector: 'app-login',
   imports: [
+    RouterLink,
     FondoLogin,
     ReactiveFormsModule,
     MatCardModule,
@@ -47,7 +48,7 @@ export class Login {
     // Los errores (credenciales incorrectas, cuenta bloqueada, sin conexión) los muestra
     // el interceptor con el snackbar común; aquí solo se detiene el indicador de carga.
     this.auth.login(email, password).subscribe({
-      next: () => this.router.navigate(['/']),
+      next: () => this.router.navigate(['/inicio']),
       error: () => this.cargando.set(false),
     });
   }

@@ -14,6 +14,15 @@
     </mat-select>
   </mat-form-field>
   <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Tipo</mat-label>
+    <mat-select [(ngModel)]="filtro.tipoRecurso" (selectionChange)="alFiltrar()">
+      <mat-option [value]="null">Todos</mat-option>
+      @for (t of tipos; track t.valor) {
+        <mat-option [value]="t.valor">{{ t.etiqueta }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
     <mat-label>Estado</mat-label>
     <mat-select [(ngModel)]="filtro.estado" (selectionChange)="alFiltrar()">
       <mat-option [value]="null">Todos</mat-option>
@@ -27,6 +36,20 @@
     <input matInput [(ngModel)]="filtro.ubicacion" (ngModelChange)="alEscribir()" />
   </mat-form-field>
 </div>
+@if (filtro.alerta) {
+  <mat-chip-set class="mb-2" aria-label="Filtro por alerta">
+    <mat-chip (removed)="quitarAlerta()">
+      {{
+        filtro.alerta === 'vencimiento'
+          ? 'Perecibles vencidos o por vencer'
+          : 'Consumibles bajo el stock mínimo'
+      }}
+      <button matChipRemove aria-label="Quitar filtro por alerta">
+        <mat-icon>cancel</mat-icon>
+      </button>
+    </mat-chip>
+  </mat-chip-set>
+}
 <div class="flex items-center justify-between gap-2 mb-2 barra">
   <mat-slide-toggle [(ngModel)]="filtro.incluirBajas" (change)="alFiltrar()"
     >Mostrar dados de baja</mat-slide-toggle
@@ -37,9 +60,20 @@
       Exportar a Excel
     </button>
     @if (permisos.gestionar) {
+      <button mat-stroked-button [matMenuTriggerFor]="menuCorte">
+        <mat-icon>event_note</mat-icon>
+        Corte anual
+      </button>
+      <mat-menu #menuCorte="matMenu">
+        @for (anio of aniosCorte; track anio) {
+          <button mat-menu-item (click)="corteAnual(anio)">Inventario al 31-03-{{ anio }}</button>
+        }
+      </mat-menu>
+    }
+    @if (permisos.gestionar) {
       <button mat-flat-button (click)="nuevo()">
         <mat-icon>add</mat-icon>
-        Nuevo bien
+        Nuevo ítem
       </button>
     }
   </div>
@@ -81,6 +115,14 @@
 </ng-template>
 
 <ng-template #avisos let-b>
+  @if (b.porVencer) {
+    <mat-icon class="aviso grave" matTooltip="Vencido o por vencer">event_busy</mat-icon>
+  }
+  @if (b.stockBajo) {
+    <mat-icon class="aviso" matTooltip="Stock bajo el mínimo: hay que reponer"
+      >production_quantity_limits</mat-icon
+    >
+  }
   @if (b.tienePrestamoVencido) {
     <mat-icon class="aviso grave" matTooltip="Tiene un préstamo vencido">schedule</mat-icon>
   }
@@ -116,7 +158,11 @@
         </mat-card-content>
       </mat-card>
     } @empty {
-      <p class="texto-secundario texto-centro p-4">No hay bienes que coincidan.</p>
+      <app-estado-vacio
+        ilustracion="sin-resultados"
+        titulo="No hay ítems que coincidan."
+        texto="Prueba con otra búsqueda o cambia los filtros."
+      />
     }
   </div>
 } @else {
@@ -165,8 +211,12 @@
         (click)="ver(fila)"
       ></tr>
       <tr class="mat-row" *matNoDataRow>
-        <td class="mat-cell p-3 texto-secundario" [attr.colspan]="columnas.length">
-          No hay bienes que coincidan.
+        <td class="mat-cell" [attr.colspan]="columnas.length">
+          <app-estado-vacio
+            ilustracion="sin-resultados"
+            titulo="No hay ítems que coincidan."
+            texto="Prueba con otra búsqueda o cambia los filtros."
+          />
         </td>
       </tr>
     </table>
@@ -179,5 +229,5 @@
   [pageSize]="filtro.tamano"
   [pageSizeOptions]="[10, 25, 50]"
   (page)="alPaginar($event)"
-  aria-label="Páginas de bienes"
+  aria-label="Páginas de ítems"
 />

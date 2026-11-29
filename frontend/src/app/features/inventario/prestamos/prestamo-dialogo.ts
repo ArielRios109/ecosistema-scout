@@ -58,12 +58,15 @@ function devolucionDespuesDeSalida(grupo: AbstractControl): ValidationErrors | n
             [max]="datos.disponible"
             [errorStateMatcher]="errorAlEscribir"
           />
-          <mat-hint>De {{ datos.disponible }} disponible{{ datos.disponible === 1 ? '' : 's' }}</mat-hint>
+          <mat-hint
+            >De {{ datos.disponible }} disponible{{ datos.disponible === 1 ? '' : 's' }}</mat-hint
+          >
           @if (formulario.controls.cantidad.hasError('max')) {
             <mat-error>
-              Solo hay {{ datos.disponible }} unidad{{ datos.disponible === 1 ? '' : 'es' }} disponible{{
-                datos.disponible === 1 ? '' : 's'
-              }}.
+              Solo hay {{ datos.disponible }} unidad{{
+                datos.disponible === 1 ? '' : 'es'
+              }}
+              disponible{{ datos.disponible === 1 ? '' : 's' }}.
             </mat-error>
           } @else {
             <mat-error>Ingresa una cantidad de al menos 1.</mat-error>

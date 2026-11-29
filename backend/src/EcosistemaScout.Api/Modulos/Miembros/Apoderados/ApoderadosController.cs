@@ -49,12 +49,18 @@ public record SolicitudEditarVinculo(
 [ApiController]
 [Route("api/miembros")]
 [Authorize(Policy = Politicas.Miembros)]
-public class ApoderadosController(AppDbContext db, UserManager<Usuario> usuarios) : ControllerBase
+public class ApoderadosController(AppDbContext db, UserManager<Usuario> usuarios, ServicioAlcance alcance) : ControllerBase
 {
     [HttpGet("apoderados")]
     public async Task<ResponseData<Pagina<ApoderadoResumen>>> Listar([FromQuery] ConsultaPaginada filtro, CancellationToken ct)
     {
         var consulta = db.Apoderados.AsNoTracking();
+        // Un dirigente de unidad ve los apoderados de los beneficiarios de su unidad (y los que aún no tienen vínculos).
+        var visible = await alcance.ObtenerAsync(ct);
+        if (!visible.TodoElGrupo)
+        {
+            consulta = consulta.Where(a => !a.Beneficiarios.Any() || a.Beneficiarios.Any(v => visible.Unidades.Contains(v.Beneficiario.UnidadId)));
+        }
         if (filtro.BuscarNormalizado is { } texto)
         {
             var rut = texto.Replace(".", "").Replace(" ", "");

@@ -146,14 +146,42 @@ Cada sección del resumen viene solo si el rol puede verla (si no, llega en `nul
 | `misBeneficiarios` | apoderado | Sus beneficiarios activos con unidad, parentesco y avisos |
 | `finanzasProximamente` | admin, tesorería, revisor | Indica que se muestre la tarjeta de Finanzas mientras el módulo no esté listo |
 
-### Reglas del PGS que valida la API
+### Configuración del grupo
 
-| Regla | Respuesta |
+| Método | Ruta | Roles | Descripción |
+|---|---|---|---|
+| GET / PUT | `/api/base/configuracion` | administrador | Datos del grupo y reglas del PGS que cada grupo ajusta |
+
+Valores por defecto (PGS): tamaño de unidad y subgrupo por rama en `limitesPorRama` (golondrinas, lobatos, pioneros y caminantes 24 por unidad y 6 por subgrupo; guías y scouts 32 y 8; los subgrupos de golondrinas se llaman colonias), ficha médica vigente por 3 meses, egreso a los 18, edad máxima de 21, autorización de imagen y voz por 12 meses y aviso de inscripción impaga a las 2 semanas (este último lo usará Finanzas). La edad máxima debe ser mayor que la de egreso.
+
+### Reglas del PGS: avisan, no bloquean
+
+El PGS dice que el sistema nunca impide registrar: cuando una regla no se cumple, avisa. Por eso, al inscribir, editar (cambio de unidad, patrulla o fecha de nacimiento) o reingresar un beneficiario:
+
+| Regla (configurable) | Respuesta |
 |---|---|
-| Máximo 32 beneficiarios activos por unidad | 409 al inscribir, cambiar de unidad o reingresar si la unidad está completa |
-| Subgrupo según la rama: seisena (máx. 6) en golondrinas y lobatos, patrulla (máx. 8) en guías y scouts, comunidad en pioneros y equipo en caminantes (sin máximo) | 409 si el subgrupo está completo; `UnidadDto.subgrupo` informa nombre y máximo |
-| Desde los 21 años no se puede participar | 400 al inscribir, editar (si está activo) o reingresar |
-| Aviso de egreso desde los 18 y ficha médica con más de 3 meses sin cambios | Campos `avisoEdad` y `estadoFicha` en beneficiarios, y `desactualizada` en la ficha |
+| Cupo de la unidad (32) | Aviso por confirmar |
+| Cupo del subgrupo: seisena (6) en golondrinas y lobatos; patrulla, comunidad o equipo (8) en las demás ramas | Aviso por confirmar; `UnidadDto.subgrupo` informa nombre y máximo |
+| Edad máxima (21) | Aviso por confirmar |
+| Egreso desde los 18 y ficha médica con más de 3 meses sin cambios | Campos `avisoEdad` y `estadoFicha` en beneficiarios, y `desactualizada` en la ficha |
+
+Un aviso por confirmar responde **409** con `datos: { requiereConfirmacion: true, avisos: [...] }` y no guarda. Si la persona confirma, el frontend repite la petición con el encabezado `X-Confirmar-Avisos: true` y se guarda. Las validaciones de datos (RUT, fechas, unidad desactivada) siguen siendo errores, y prestar más bienes de los disponibles sigue bloqueado.
+
+### Permisos por cargo y alcance por unidad
+
+Los cargos salen del catálogo de la AGSCH (`GET /api/miembros/tipos-cargo`): Responsable y Asistente de Grupo, Secretaría del Consejo, Responsable y Asistente de Unidad, Presidencia, Tesorería y Secretaría del Comité, Representante de rama, Representante de la Institución Patrocinante, asesor religioso, Comisión Revisora y Colaborador o apoyo. Cada cargo tiene un alcance (`grupo`, `unidad` o `libre`), período, quién lo designó y una referencia al acta.
+
+El alcance se calcula en cada petición con los cargos **vigentes** del voluntario vinculado a la cuenta, así que al terminar un cargo el acceso se pierde solo:
+
+| Quién | Ve y gestiona |
+|---|---|
+| Administración, RG, AG, Secretaría del Consejo | Todo el grupo |
+| Dirigente con cargo de unidad (RU, AU) | Solo sus unidades: beneficiarios (y su ficha, contactos, apoderados e historial), unidades y patrullas, apoderados de esos beneficiarios, y los bienes del grupo más los de su unidad |
+| Dirigente sin cargo vigente | Nada de Miembros |
+
+Un registro fuera del alcance responde **404**, como si no existiera, y registrar un beneficiario en otra unidad responde **403**. Tesorería y la comisión revisora siguen limitadas por las políticas de cada módulo.
+
+**Art. 87:** si una persona que es apoderada queda con un cargo de dirigente y otro en el Comité (salvo que sea RG o AG), la API responde con un aviso por confirmar (409 + `X-Confirmar-Avisos`), igual que las demás reglas del PGS.
 
 ### Miembros: unidades y patrullas
 
@@ -184,9 +212,16 @@ Cada sección del resumen viene solo si el rol puede verla (si no, llega en `nul
 | GET | `/api/miembros/beneficiarios/{id}/historial` | admin, dirigente | Movimientos, del más reciente al más antiguo, con quién los registró |
 | GET / POST | `/api/miembros/beneficiarios/{id}/contactos` | admin, dirigente | Contactos de emergencia (máximo 5) |
 | PUT / DELETE | `/api/miembros/beneficiarios/{id}/contactos/{contactoId}` | admin, dirigente | Edita o elimina un contacto |
-| GET / PUT | `/api/miembros/beneficiarios/{id}/ficha-medica` | admin, dirigente | Ficha médica (se guarda **cifrada**; registra quién la modificó) |
+| GET / PUT | `/api/miembros/beneficiarios/{id}/ficha-medica` | ver abajo | Ficha Médica y de Necesidades Emocionales con el **formato oficial de la AGSCH** (se guarda **cifrada**; registra quién la modificó y cada lectura queda en la bitácora) |
+| POST | `/api/miembros/beneficiarios/{id}/ficha-medica/revisar` | RG, AG, RU/AU de la unidad, admin | La deja como revisada (nombre y fecha). Si después cambia su contenido, vuelve a quedar pendiente |
 | GET / POST | `/api/miembros/beneficiarios/{id}/apoderados` | admin, dirigente | Vínculos con apoderados; el primero queda como principal |
 | PUT / DELETE | `/api/miembros/beneficiarios/{id}/apoderados/{apoderadoId}` | admin, dirigente | Cambia parentesco o principal, o desvincula |
+
+**Acceso a la ficha médica (PGS):** la ven y editan solo el apoderado del beneficiario, el Responsable y el Asistente de Grupo, el Responsable y los Asistentes de su unidad y la cuenta de administración técnica. La Secretaría del Consejo administra Talí pero **no** ve datos de salud (aunque su cuenta tenga rol admin). Tesorería, la comisión revisora y los dirigentes de otras unidades reciben 403. `BeneficiarioDetalle.puedeVerFicha` indica si quien consulta puede verla, y la ficha trae `puedeEditar`, `esApoderado` y `puedeRevisar`.
+
+**Formato AGSCH:** `formulario` trae los bloques del formato oficial (datos personales, previsión, antecedentes médicos, enfermedades crónicas, salud mental, historial clínico, condiciones recientes, infectocontagiosas y viajes, vacunas, gineco-obstétrico si aplica, dental, necesidades especiales y las 6 preguntas de regulación emocional, más la fecha de llenado). Las preguntas Sí/No admiten `si`, `no`, `s/i` (sin información) y `n/a` (no aplica); otro valor da 400. Los datos personales, de grupo, zona, distrito y contactos de emergencia no se repiten: vienen en `encabezado` desde Miembros. El PUT recibe `{ formulario, consentimiento }`; si guarda el apoderado, `consentimiento` debe ser `true` (si no, 400) y queda registrado quién y cuándo (`consentimientoPor`, `consentimientoEl`). La inscripción puede seguir enviando los campos cortos (`prevision`, `alergias`…), que se pasan al formato. Al iniciar, la API pasa al formato AGSCH las fichas guardadas antes, sin cambiar su fecha de vigencia.
+
+**Autorización de uso de imagen y voz:** `POST /api/miembros/beneficiarios/{id}/autorizacion-imagen` (fecha opcional, por defecto hoy) y `POST .../autorizacion-imagen/revocar`. `estadoImagen` vale `vigente`, `vencida` (pasaron los meses configurados, 12 por defecto), `revocada` o `sin-autorizacion`, y el listado acepta `aviso=imagen-pendiente`.
 
 ### Miembros: apoderados
 
@@ -200,6 +235,9 @@ Cada sección del resumen viene solo si el rol puede verla (si no, llega en `nul
 | POST | `/api/miembros/apoderados/{id}/cuenta` | administrador | Crea su cuenta del Portal con contraseña temporal, o vincula la existente |
 
 ### Miembros: voluntarios y cargos
+
+Cada voluntario tiene su **categoría de miembro** AGSCH (`activo`, `colaborador`, `cooperador` u `honorario`) y las fechas de sus **certificados de inhabilidades y antecedentes**, que se piden cada semestre (Art. 71). `estadoCertificados` vale `al-dia`, `por-vencer` (30 días o menos), `vencido` o `sin-registrar`; el listado acepta `certificadosPendientes=true` (dirigentes con cargo vigente y certificados faltantes o vencidos) y el inicio los cuenta.
+
 
 | Método | Ruta | Roles | Descripción |
 |---|---|---|---|
@@ -233,6 +271,28 @@ Lo ven administración, tesorería, dirigentes y la comisión revisora (`Inventa
 
 Las fotos se guardan fuera de la base de datos, en la carpeta `Archivos:Ruta` (en Docker, el volumen `archivos`), detrás de la interfaz `IAlmacenArchivos`. Así se puede pasar a un almacenamiento en la nube sin tocar los controladores.
 
+### Inventario v2 (PGS)
+
+- **Tipo de recurso** (`tipoRecurso`): `equipo`, `util`, `consumible`, `contenedor` o `perecible`. Los perecibles exigen `fechaVencimiento` y se marcan `porVencer` desde 7 días antes; los consumibles pueden tener `stockMinimo` y se marcan `stockBajo`. El listado acepta `tipoRecurso` y `alerta=vencimiento|stock`.
+- **Origen:** se agrega `institucion` (bienes de la Institución Patrocinante, Art. 100).
+- **Reservas:** `GET /api/inventario/reservas` (activas), `POST /api/inventario/bienes/{id}/reservas` (cantidad, actividad, desde, hasta) y `POST /api/inventario/reservas/{id}/cancelar`. Una reserva activa descuenta lo disponible para préstamos y reservas que se crucen con sus fechas; reservar más de lo libre responde 409. Un préstamo con `reservaId` usa esa reserva (no se cuenta dos veces y queda como usada).
+- **Corte anual:** `GET /api/inventario/bienes/corte-anual?anio=2026` (administración y tesorería) entrega el Excel del inventario al 31 de marzo con las columnas del DAF-FOR-04 y un resumen: lo que había al corte anterior, las altas y las bajas del período y el total. No incluye consumibles ni perecibles.
+
+### Eventos
+
+Actividades del grupo o de una o más unidades: `dia-actividades`, `salida`, `excursion`, `campamento` o `especial`, con estado `preparacion`, `confirmado`, `realizado` o `cancelado`. Las fechas (`inicio`, `fin`) van en hora local del grupo, sin zona horaria (`"2026-12-05T09:00:00"`).
+
+| Método | Ruta | Quién | Qué hace |
+|---|---|---|---|
+| GET | `/api/eventos?desde=aaaa-mm-dd&hasta=aaaa-mm-dd&tipo=` | todos los roles | Eventos que se cruzan con el rango (incluye los de varios días). 400 si `hasta < desde` o el rango supera 400 días |
+| GET | `/api/eventos/proximos?dias=14&maximo=5` | todos los roles | Próximos eventos no cancelados (para el inicio) |
+| GET | `/api/eventos/{id}` | todos los roles | Detalle (404 si está fuera de su alcance) |
+| POST / PUT | `/api/eventos`, `/api/eventos/{id}` | RG, AG, admin; RU y AU de la unidad | Crea o modifica (título, tipo, inicio, fin, lugar, `deTodoElGrupo` o `unidades`, `responsableId`, estado, descripción) |
+
+**Alcance:** RG, AG y administración ven y gestionan todo. RU y AU crean y editan los eventos de sus unidades (no los de grupo ni los compartidos con otra unidad: 403) y ven además los de grupo. El apoderado ve, en solo lectura, los de grupo y los de las unidades de sus hijos, salvo los que aún están en preparación. Tesorería y la comisión revisora solo consultan. Cada evento trae `puedeEditar`.
+
+**Art. 65:** una salida o excursión en preparación o confirmada que empieza en menos de 15 días trae `aviso` ("Recuerda informar la salida al distrito con 15 días de anticipación (Art. 65)."); el aviso no impide guardar.
+
 ### Módulos en construcción
 
 `GET /api/finanzas` y `/api/portal` solo informan que el módulo está en construcción, pero ya están protegidos por su política.
@@ -242,6 +302,7 @@ Las fotos se guardan fuera de la base de datos, en la carpeta `Archivos:Ruta` (e
 Con el entorno levantado (`docker compose up -d`), la API responde en `http://localhost:8081`. En desarrollo, la especificación OpenAPI está en `/openapi/v1.json`:
 
 ```bash
+# SEED_PASSWORD_DEMO: la contraseña de demostración (ver docker-compose.yml o tu .env)
 curl -s -X POST http://localhost:8081/api/auth/login -H "Content-Type: application/json" \
-  -d '{"email":"admin@demo.cl","password":"TaliDemo2026"}'
+  -d "{\"email\":\"admin@demo.cl\",\"password\":\"$SEED_PASSWORD_DEMO\"}"
 ```

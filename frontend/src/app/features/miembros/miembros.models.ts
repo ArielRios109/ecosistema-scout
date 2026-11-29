@@ -68,12 +68,20 @@ export interface BeneficiarioResumen {
   /** "egreso" desde los 18 años y "edad-maxima" desde los 21 (PGS). */
   avisoEdad: 'egreso' | 'edad-maxima' | null;
   estadoFicha: 'al-dia' | 'desactualizada' | 'sin-ficha';
+  /** Autorización de Uso de Imagen y Voz (rige 12 meses por defecto y se puede revocar). */
+  estadoImagen: EstadoImagen;
 }
+
+export type EstadoImagen = 'vigente' | 'vencida' | 'revocada' | 'sin-autorizacion';
 
 export interface BeneficiarioDetalle extends BeneficiarioResumen {
   direccion: string | null;
   rama: string;
   registroInstitucionalAnio: number | null;
+  autorizacionImagenFecha: string | null;
+  autorizacionImagenRevocadaEl: string | null;
+  /** Quien consulta puede ver la ficha médica (mínimo acceso). */
+  puedeVerFicha: boolean;
 }
 
 export interface SolicitudBeneficiario {
@@ -192,26 +200,87 @@ export interface FichaMedica {
   necesidadesEmocionales: string | null;
   actualizadaEl: string | null;
   actualizadaPor: string | null;
-  /** Más de 3 meses desde su último cambio. */
+  /** Pasó la vigencia configurada (3 meses por defecto) desde su último cambio. */
   desactualizada: boolean;
+  /** Ficha completa con el formato oficial de la AGSCH. */
+  formulario: FichaAgsch | null;
+  encabezado: EncabezadoFicha | null;
+  consentimientoEl: string | null;
+  consentimientoPor: string | null;
+  revisadaEl: string | null;
+  revisadaPor: string | null;
+  puedeEditar: boolean;
+  /** Quien consulta es su apoderado: al guardar debe dar su consentimiento. */
+  esApoderado: boolean;
+  puedeRevisar: boolean;
 }
 
-export type SolicitudFichaMedica = Omit<
+/** Resumen de la ficha que se usa en la inscripción (el formato completo se llena después). */
+export type SolicitudFichaMedica = Pick<
   FichaMedica,
-  'existe' | 'actualizadaEl' | 'actualizadaPor' | 'desactualizada'
+  | 'prevision'
+  | 'grupoSanguineo'
+  | 'alergias'
+  | 'enfermedades'
+  | 'medicamentos'
+  | 'restriccionesAlimentarias'
+  | 'necesidadesEmocionales'
 >;
+
+/** Datos personales y de grupo que la ficha toma de Miembros. */
+export interface EncabezadoFicha {
+  nombre: string;
+  rut: string;
+  fechaNacimiento: string;
+  edad: number;
+  grupo: string;
+  rama: string;
+  unidad: string;
+  zona: string | null;
+  distrito: string | null;
+  contactos: { nombre: string; parentesco: string | null; telefono: string }[];
+}
+
+/**
+ * Respuestas de la "Ficha Médica y de Necesidades Emocionales" de la AGSCH. Las preguntas Sí/No guardan
+ * 'si', 'no', 's/i' (sin información) o 'n/a' (no aplica).
+ */
+export interface FichaAgsch {
+  [clave: string]: string | string[] | null | undefined;
+  enfermedades?: string[];
+}
 
 export const GRUPOS_SANGUINEOS = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
 export const PREVISIONES = ['Fonasa', 'Isapre', 'Capredena', 'Dipreca', 'Particular', 'Otra'];
 
 export interface Cargo {
   id: number;
+  tipoCargoId: number;
+  /** Nombre del cargo en el catálogo de la AGSCH. */
   cargo: string;
+  alcance: AlcanceCargo;
+  detalle: string | null;
   unidadId: number | null;
   unidad: string | null;
   fechaInicio: string;
   fechaTermino: string | null;
   vigente: boolean;
+  designadoPor: string | null;
+  actaReferencia: string | null;
+}
+
+/** "unidad" exige unidad, "grupo" no lleva y en "libre" es opcional. */
+export type AlcanceCargo = 'grupo' | 'unidad' | 'libre';
+
+/** Cargo del catálogo de la AGSCH (PGS). */
+export interface TipoCargo {
+  id: number;
+  codigo: string;
+  nombre: string;
+  alcance: AlcanceCargo;
+  esDirigente: boolean;
+  esComite: boolean;
+  veTodoElGrupo: boolean;
 }
 
 export interface VoluntarioResumen {
@@ -223,9 +292,29 @@ export interface VoluntarioResumen {
   telefono: string | null;
   tieneCuenta: boolean;
   cargosVigentes: Cargo[];
+  categoria: CategoriaMiembro;
+  certificadoInhabilidadesFecha: string | null;
+  certificadoAntecedentesFecha: string | null;
+  /** Certificados de inhabilidades y antecedentes, que se piden cada semestre. */
+  estadoCertificados: 'al-dia' | 'por-vencer' | 'vencido' | 'sin-registrar';
+  /** Tiene un cargo vigente de dirigente, así que debe tener los certificados al día. */
+  requiereCertificados: boolean;
 }
 
-export interface VoluntarioDetalle extends Omit<VoluntarioResumen, 'cargosVigentes'> {
+/** Categoría de miembro adulto de la AGSCH. */
+export type CategoriaMiembro = 'activo' | 'colaborador' | 'cooperador' | 'honorario';
+
+export const CATEGORIAS_MIEMBRO: Record<CategoriaMiembro, string> = {
+  activo: 'Miembro activo',
+  colaborador: 'Miembro colaborador',
+  cooperador: 'Miembro cooperador',
+  honorario: 'Miembro honorario',
+};
+
+export interface VoluntarioDetalle extends Omit<
+  VoluntarioResumen,
+  'cargosVigentes' | 'requiereCertificados'
+> {
   cargos: Cargo[];
 }
 
@@ -235,27 +324,19 @@ export interface SolicitudVoluntario {
   apellidos: string;
   email: string | null;
   telefono: string | null;
+  categoria: CategoriaMiembro;
+  certificadoInhabilidadesFecha: string | null;
+  certificadoAntecedentesFecha: string | null;
 }
 
 export interface SolicitudCargo {
-  cargo: string;
+  tipoCargoId: number;
   unidadId: number | null;
   fechaInicio: string;
   fechaTermino: string | null;
+  designadoPor: string | null;
+  actaReferencia: string | null;
 }
-
-/** Sugerencias de cargos (se puede escribir otro). */
-export const CARGOS_SUGERIDOS = [
-  'Responsable de grupo',
-  'Asistente de grupo',
-  'Responsable de unidad',
-  'Asistente de unidad',
-  'Dirigente de unidad',
-  'Tesorería',
-  'Secretaría',
-  'Comité de padres',
-  'Apoyo',
-];
 
 /** Apoderado de la inscripción: uno ya registrado (apoderadoId) o uno nuevo (nuevo). */
 export interface ApoderadoInscripcion {

@@ -80,7 +80,7 @@ public class BeneficiariosTests(FabricaApiPruebas fabrica) : IClassFixture<Fabri
     [Fact]
     public async Task CambioDeUnidadYPatrulla_RetiroYReingreso_QuedanEnElHistorial()
     {
-        var (cliente, unidad) = await PrepararAsync("dirigente@demo.cl");
+        var (cliente, unidad) = await PrepararAsync();
         var (_, destino) = await PrepararAsync();
         var patrulla = (await (await cliente.PostAsJsonAsync($"/api/miembros/unidades/{destino.Id}/patrullas",
             new SolicitudPatrulla("Cóndores"))).LeerAsync<PatrullaDto>()).Datos!;
@@ -138,7 +138,7 @@ public class BeneficiariosTests(FabricaApiPruebas fabrica) : IClassFixture<Fabri
     }
 
     [Fact]
-    public async Task Seisena_NoAdmiteMasDeSeisIntegrantes()
+    public async Task Seisena_ConSeisIntegrantes_AvisaYGuardaSoloAlConfirmar()
     {
         var admin = await fabrica.ClienteComoAsync("admin@demo.cl");
         var unidad = (await (await admin.PostAsJsonAsync("/api/miembros/unidades",
@@ -150,14 +150,22 @@ public class BeneficiariosTests(FabricaApiPruebas fabrica) : IClassFixture<Fabri
             await admin.PostAsJsonAsync("/api/miembros/beneficiarios", Solicitud(unidad.Id, seisena.Id));
         }
 
-        var septimo = await admin.PostAsJsonAsync("/api/miembros/beneficiarios", Solicitud(unidad.Id, seisena.Id));
+        var septimo = Solicitud(unidad.Id, seisena.Id);
+        var sinConfirmar = await admin.PostAsJsonAsync("/api/miembros/beneficiarios", septimo);
+        var aviso = (await sinConfirmar.LeerAsync<AvisosPorConfirmar>()).Datos!;
 
-        Assert.Equal(HttpStatusCode.Conflict, septimo.StatusCode);
-        Assert.Contains("seisena", (await septimo.LeerAsync<object>()).Mensaje);
+        var confirmado = new HttpRequestMessage(HttpMethod.Post, "/api/miembros/beneficiarios") { Content = JsonContent.Create(septimo) };
+        confirmado.Headers.Add(ConfirmacionAvisos.Encabezado, "true");
+        var guardado = await admin.SendAsync(confirmado);
+
+        Assert.Equal(HttpStatusCode.Conflict, sinConfirmar.StatusCode);
+        Assert.True(aviso.RequiereConfirmacion);
+        Assert.Contains(aviso.Avisos, a => a.Contains("seisena"));
+        Assert.Equal(HttpStatusCode.Created, guardado.StatusCode);
     }
 
     [Fact]
-    public async Task Inscribir_ConVeintiunAnios_SeRechaza_YConDieciochoAvisaEgreso()
+    public async Task Inscribir_ConVeintiunAnios_PideConfirmar_YConDieciochoAvisaEgreso()
     {
         var (cliente, unidad) = await PrepararAsync();
         var hoy = DateOnly.FromDateTime(DateTime.Today);
@@ -168,7 +176,8 @@ public class BeneficiariosTests(FabricaApiPruebas fabrica) : IClassFixture<Fabri
             Solicitud(unidad.Id) with { FechaNacimiento = hoy.AddYears(-18).AddDays(-1), FechaIngreso = hoy }))
             .LeerAsync<BeneficiarioDetalle>()).Datos!;
 
-        Assert.Equal(HttpStatusCode.BadRequest, mayor.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, mayor.StatusCode);
+        Assert.Contains((await mayor.LeerAsync<AvisosPorConfirmar>()).Datos!.Avisos, a => a.Contains("edad máxima"));
         Assert.Equal("egreso", egreso.AvisoEdad);
         Assert.Equal("sin-ficha", egreso.EstadoFicha);
     }

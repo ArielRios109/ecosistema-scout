@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using EcosistemaScout.Api.Comun;
 using EcosistemaScout.Api.Datos;
 using EcosistemaScout.Api.Modulos.Base.Autorizacion;
+using EcosistemaScout.Api.Modulos.Miembros;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -24,7 +25,8 @@ public record SolicitudPrestamo(
     [Required(ErrorMessage = "Indica a quién se presta.")][MaxLength(120, ErrorMessage = "El destinatario admite hasta 120 caracteres.")] string Destinatario,
     [MaxLength(120, ErrorMessage = "La actividad admite hasta 120 caracteres.")] string? Actividad,
     DateOnly? FechaSalida,
-    DateOnly FechaDevolucionEsperada);
+    DateOnly FechaDevolucionEsperada,
+    long? ReservaId = null);
 
 public record SolicitudDevolucion(
     DateOnly? FechaDevolucion,
@@ -37,7 +39,7 @@ public record SolicitudDevolucion(
 [ApiController]
 [Route("api/inventario")]
 [Authorize(Policy = Politicas.Inventario)]
-public class PrestamosController(AppDbContext db, IUsuarioActual usuarioActual) : ControllerBase
+public class PrestamosController(AppDbContext db, IUsuarioActual usuarioActual, ServicioAlcance alcance) : ControllerBase
 {
     [HttpGet("prestamos")]
     public async Task<IActionResult> Listar([FromQuery] FiltroPrestamos filtro, CancellationToken ct)
@@ -55,6 +57,8 @@ public class PrestamosController(AppDbContext db, IUsuarioActual usuarioActual) 
             "devueltos" => db.Prestamos.Where(p => p.FechaDevolucion != null),
             _ => db.Prestamos,
         };
+        var a = await alcance.ObtenerAsync(ct);
+        if (!a.TodoElGrupo) consulta = consulta.Where(p => p.Bien.UnidadId == null || a.Unidades.Contains(p.Bien.UnidadId.Value));
         if (filtro.BuscarNormalizado is { } texto)
         {
             consulta = consulta.Where(p => p.Destinatario.ToLower().Contains(texto) || p.Bien.Nombre.ToLower().Contains(texto)
@@ -84,8 +88,8 @@ public class PrestamosController(AppDbContext db, IUsuarioActual usuarioActual) 
         }
 
         var bien = await db.Bienes.AsNoTracking().FirstOrDefaultAsync(b => b.Id == bienId, ct);
-        if (bien is null) return NotFound(ResponseData.Error("No se encontró el bien."));
-        if (bien.DadoDeBaja) return Conflict(ResponseData.Error("El bien está dado de baja."));
+        if (bien is null) return NotFound(ResponseData.Error("No se encontró el ítem."));
+        if (bien.DadoDeBaja) return Conflict(ResponseData.Error("El ítem está dado de baja."));
 
         var salida = solicitud.FechaSalida ?? Hoy();
         if (salida > Hoy()) return BadRequest(ResponseData.Error("La fecha de salida no puede ser futura."));
@@ -94,17 +98,29 @@ public class PrestamosController(AppDbContext db, IUsuarioActual usuarioActual) 
             return BadRequest(ResponseData.Error("La devolución esperada no puede ser anterior a la salida."));
         }
 
-        var disponible = bien.Cantidad - await db.Prestamos
-            .Where(p => p.BienId == bienId && p.FechaDevolucion == null).SumAsync(p => p.Cantidad, ct);
+        // Si el préstamo sale de una reserva, esa reserva no se descuenta y queda como usada.
+        ReservaBien? reserva = null;
+        if (solicitud.ReservaId is { } reservaId)
+        {
+            reserva = await db.ReservasBien.FirstOrDefaultAsync(r => r.Id == reservaId && r.BienId == bienId, ct);
+            if (reserva is null || reserva.Estado != EstadosReserva.Activa)
+            {
+                return Conflict(ResponseData.Error("La reserva no está activa para este ítem."));
+            }
+        }
+
+        // Lo disponible descuenta lo prestado y lo reservado para fechas que se cruzan con este préstamo.
+        var disponible = await Disponibilidad.EnRangoAsync(db, bien, salida, solicitud.FechaDevolucionEsperada, reserva?.Id, ct);
         if (solicitud.Cantidad > disponible)
         {
             return Conflict(ResponseData.Error(disponible switch
             {
-                <= 0 => "No hay unidades disponibles de este bien: todas están prestadas.",
+                <= 0 => "No hay unidades disponibles de este ítem: están prestadas o reservadas.",
                 1 => "Solo hay 1 unidad disponible para prestar.",
                 _ => $"Solo hay {disponible} unidades disponibles para prestar.",
             }));
         }
+        if (reserva is not null) reserva.Estado = EstadosReserva.Usada;
 
         var prestamo = new Prestamo
         {

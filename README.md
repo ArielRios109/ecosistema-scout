@@ -14,18 +14,20 @@ En los grupos scout la información administrativa vive en planillas, papeles y 
 
 | Módulo | Estado |
 |---|---|
-| Base | Listo: inicio de sesión, usuarios y roles, contraseña temporal, bitácora |
+| Base | Listo: inicio de sesión, usuarios y roles, contraseña temporal, inicio por rol con alertas, configuración del grupo, bitácora |
 | Gestión de Miembros | Listo |
-| Inventario | Listo: bienes, préstamos, bajas, fotos y exportación a Excel |
+| Inventario | Listo: ítems, préstamos, reservas, bajas, fotos y exportación a Excel |
+| Eventos | Listo: calendario de actividades del grupo y de cada unidad |
 | Financiamiento y Portal de pagos | En construcción |
 
-- **Base**: Inicio de sesión, usuarios, roles acumulables con alcance por unidad, configuración del grupo y bitácora de auditoría.
-- **Gestión de Miembros**: Unidades y patrullas, beneficiarios, apoderados y sus vínculos, contactos de emergencia, ficha médica cifrada, voluntarios y cargos, historial de cada beneficiario.
-- **Inventario**: Bienes con los campos del formulario DAF-FOR-04, préstamos y devoluciones, bajas con motivo y exportación a Excel.
+- **Base**: Inicio de sesión, usuarios, roles acumulables con alcance por cargo y unidad, inicio con alertas según el rol (también en la campana de la barra), configuración del grupo con las reglas del PGS y bitácora de auditoría.
+- **Gestión de Miembros**: Unidades y subgrupos con tamaño por rama, beneficiarios, apoderados y sus vínculos, contactos de emergencia, voluntarios con cargos del catálogo AGSCH, historial de cada beneficiario y la Ficha Médica y de Necesidades Emocionales con el formato oficial de la AGSCH (cifrada, con consentimiento del apoderado, revisión por la unidad y acceso según el PGS).
+- **Inventario**: Ítems con los campos del formulario DAF-FOR-04 y tipos de recurso del PGS (equipo, útil, consumible, contenedor, perecible), préstamos y devoluciones, reservas para actividades, bajas con motivo, exportación a Excel y corte anual.
+- **Eventos**: Calendario propio por mes y semana (lista por día en el celular), filtro por tipo, alcance por unidad y aviso de salidas al distrito con 15 días de anticipación (Art. 65).
 - **Financiamiento**: Plan de cuentas, ingresos y egresos con comprobante correlativo, centros de costo, cuotas y cargos por beneficiario, estado de cuenta y libro de control mensual.
 - **Portal de pagos**: Vista del apoderado con sus cargos, datos bancarios del grupo, informe de transferencias con comprobante, revisión por tesorería y recibo en PDF. Solo transferencias; sin pago en línea.
 
-Fuera del alcance: pago en línea, eventos y campamentos, gestión documental y comunicaciones.
+Fuera del alcance: pago en línea, gestión documental y comunicaciones (los correos automáticos quedan para después del MVP).
 
 ## Tecnologías
 
@@ -43,11 +45,12 @@ Fuera del alcance: pago en línea, eventos y campamentos, gestión documental y 
 
 ```
 backend/                     Solución .NET (abrir EcosistemaScout.slnx en Visual Studio)
-  src/EcosistemaScout.Api/   API: Modulos/{Base,Miembros,Inventario,Finanzas,Portal}, Datos/ (DbContext y migraciones)
+  src/EcosistemaScout.Api/   API: Modulos/{Base,Miembros,Inventario,Eventos,Finanzas,Portal}, Datos/ (DbContext y migraciones)
   tests/EcosistemaScout.Tests/  Pruebas de integración con xUnit
 frontend/                    Aplicación Angular (abrir la carpeta en VS Code)
   src/app/core/              Autenticación (servicio, interceptor y guards)
   src/app/layout/shell/      Barra superior y menú lateral
+  src/app/shared/            Componentes comunes (avatar, encabezado de página, confirmaciones...)
   src/app/features/          Un módulo por carpeta, cargado bajo demanda
 database/schema.sql          Modelo de datos de referencia (28 tablas)
 docs/                        Convenciones, API, modelo de datos y evidencias
@@ -64,7 +67,7 @@ cd ecosistema-scout
 docker compose up -d --build
 ```
 
-Abre **http://localhost:8080** e ingresa con cualquiera de los usuarios de demostración, todos con la contraseña `TaliDemo2026`:
+Abre **http://localhost:8080** e ingresa con cualquiera de los usuarios de demostración. Todos usan la contraseña de demostración que define la variable `SEED_PASSWORD_DEMO` (su valor de desarrollo está en `docker-compose.yml`; en tu `.env` puedes cambiarla):
 
 | Usuario | Rol |
 |---|---|
@@ -74,7 +77,7 @@ Abre **http://localhost:8080** e ingresa con cualquiera de los usuarios de demos
 | apoderado@demo.cl | Apoderado |
 | revisor@demo.cl | Comisión revisora |
 
-Al iniciar, la API crea la base de datos con sus migraciones y carga los datos iniciales (roles, plan de cuentas y centro de costo). En desarrollo también carga **datos de demostración ficticios** de Miembros: 6 unidades con sus patrullas, 20 beneficiarios, apoderados, contactos, fichas médicas y voluntarios. Los valores que se usan sin un archivo `.env` son **públicos y solo para desarrollo**.
+Al iniciar, la API crea la base de datos con sus migraciones y carga los datos iniciales (roles, plan de cuentas y centro de costo). En desarrollo también carga **datos de demostración ficticios**: 6 unidades con sus subgrupos, 20 beneficiarios, apoderados, contactos, fichas médicas (una completa con el formato AGSCH), voluntarios con cargos, el inventario con fotos y un calendario de eventos alrededor de la fecha actual. Los valores que se usan sin un archivo `.env` son **públicos y solo para desarrollo**.
 
 ## Desarrollo
 
@@ -133,7 +136,7 @@ Navegador ──> nginx (frontend Angular) ──/api──> API .NET 10 ──>
 ```
 
 - **Frontend:** una sola aplicación Angular con una *shell* común (barra superior y menú lateral) y un módulo por carpeta en `src/app/features/`, cargado bajo demanda.
-- **Backend:** módulos en `Modulos/Base`, `Miembros`, `Inventario`, `Finanzas` y `Portal`. Entity Framework Core mapea las 28 tablas de `database/schema.sql` (más las tablas auxiliares de Identity) y las crea mediante migraciones.
+- **Backend:** módulos en `Modulos/Base`, `Miembros`, `Inventario`, `Eventos`, `Finanzas` y `Portal`. Entity Framework Core mapea las tablas (partiendo del modelo de `database/schema.sql`, más las tablas auxiliares de Identity) y las crea mediante migraciones.
 - **Repositorio único (monorepo):** backend y frontend viven juntos para que cada funcionalidad se revise en un solo pull request.
 
 ## Créditos
@@ -146,6 +149,8 @@ Videos de fondo de la pantalla de inicio de sesión, obtenidos de [Pexels](https
 | Desierto de Atacama | Marek Piwnicki | https://www.pexels.com/video/breathtaking-aerial-view-of-atacama-desert-40449624/ |
 | Volcán Osorno | Videas Cl | https://www.pexels.com/video/dramatic-view-of-osorno-volcano-in-chile-32773278/ |
 | Costa de Algarrobo | Esteban Llanos | https://www.pexels.com/video/ola-del-oceano-pacifico-17489318/ |
+
+Las fotos de los ítems de demostración también son de Pexels; sus autores y enlaces están en `backend/src/EcosistemaScout.Api/Datos/FotosDemo/FUENTES.md`.
 
 ## Documentación
 

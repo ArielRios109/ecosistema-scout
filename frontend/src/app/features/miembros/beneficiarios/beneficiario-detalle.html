@@ -6,7 +6,7 @@
 @if (beneficiario(); as b) {
   <header class="flex items-center justify-between gap-3 mb-3 encabezado">
     <div class="flex items-center gap-3">
-      <div class="avatar" aria-hidden="true">{{ b.nombres[0] }}{{ b.apellidos[0] }}</div>
+      <app-avatar [nombre]="b.nombres + ' ' + b.apellidos" [tamano]="56" decorativo />
       <div>
         <h2 class="titulo-grande m-0">{{ b.nombres }} {{ b.apellidos }}</h2>
         <p class="texto-secundario m-0 mt-1">
@@ -59,6 +59,37 @@
           <dd>{{ b.registroInstitucionalAnio ?? 'No registrado' }}</dd>
         </div>
       </dl>
+
+      <section class="imagen mt-3" aria-labelledby="titulo-imagen">
+        <h3 id="titulo-imagen" class="m-0">Autorización de uso de imagen y voz</h3>
+        <p class="m-0 mt-1" [class.pendiente]="b.estadoImagen !== 'vigente'">
+          @switch (b.estadoImagen) {
+            @case ('vigente') {
+              Vigente desde el {{ fecha(b.autorizacionImagenFecha!) }}.
+            }
+            @case ('vencida') {
+              Venció: la firmó el {{ fecha(b.autorizacionImagenFecha!) }}. Pide una nueva al
+              apoderado.
+            }
+            @case ('revocada') {
+              El apoderado la revocó el {{ fecha(b.autorizacionImagenRevocadaEl!) }}: no publiques
+              imágenes.
+            }
+            @default {
+              Sin autorización: no publiques imágenes hasta que el apoderado la firme.
+            }
+          }
+        </p>
+        <div class="flex gap-2 mt-2">
+          <button mat-stroked-button (click)="registrarImagen()">
+            <mat-icon>draw</mat-icon>
+            Registrar firmada hoy
+          </button>
+          @if (b.estadoImagen === 'vigente') {
+            <button mat-button (click)="revocarImagen()">Revocar</button>
+          }
+        </div>
+      </section>
     </mat-tab>
 
     <mat-tab label="Apoderados">
@@ -76,11 +107,13 @@
       </ng-template>
     </mat-tab>
 
-    <mat-tab label="Ficha médica">
-      <ng-template matTabContent>
-        <app-ficha-medica-beneficiario [beneficiarioId]="b.id" />
-      </ng-template>
-    </mat-tab>
+    @if (b.puedeVerFicha) {
+      <mat-tab label="Ficha médica">
+        <ng-template matTabContent>
+          <app-ficha-medica-beneficiario [beneficiarioId]="b.id" />
+        </ng-template>
+      </mat-tab>
+    }
 
     <mat-tab label="Historial">
       <ol class="linea-tiempo mt-3">

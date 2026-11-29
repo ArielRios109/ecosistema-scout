@@ -6,25 +6,57 @@
     <img class="logo" src="img/tali-logo.svg" alt="" width="40" height="34" />
     <span class="titulo fuente-marca">Talí</span>
   </a>
+  @if (grupo(); as g) {
+    <span class="grupo" aria-label="Grupo">{{ g }}</span>
+  }
   <span class="flex-1"></span>
 
   @if (auth.usuario(); as usuario) {
+    <button
+      mat-icon-button
+      [matMenuTriggerFor]="menuAlertas"
+      [attr.aria-label]="
+        alertas().length
+          ? 'Alertas: ' + alertas().length + ' pendientes'
+          : 'Alertas: sin pendientes'
+      "
+    >
+      <mat-icon
+        [matBadge]="alertas().length"
+        [matBadgeHidden]="!alertas().length"
+        matBadgeSize="small"
+        aria-hidden="false"
+        >notifications</mat-icon
+      >
+    </button>
+    <mat-menu #menuAlertas="matMenu" class="menu-alertas">
+      @for (a of alertas(); track a.texto) {
+        <a mat-menu-item [routerLink]="a.enlace" [queryParams]="a.parametros">
+          <app-icono matMenuItemIcon [nombre]="a.icono" />
+          <span
+            ><strong>{{ a.cantidad }}</strong> {{ a.texto }}</span
+          >
+        </a>
+      } @empty {
+        <div mat-menu-item disabled>No hay alertas pendientes.</div>
+      }
+    </mat-menu>
     <button
       mat-button
       class="boton-usuario"
       [matMenuTriggerFor]="menuUsuario"
       aria-label="Opciones de la cuenta"
     >
-      <mat-icon>account_circle</mat-icon>
+      <app-avatar [nombre]="usuario.nombre" [tamano]="32" decorativo />
       <span class="identidad">
         <span class="nombre-usuario">{{ usuario.nombre }}</span>
-        <span class="rol-usuario">{{ rolesLegibles() }}</span>
+        <span class="rol-usuario">{{ usuario.cargo ?? rolesLegibles() }}</span>
       </span>
     </button>
     <mat-menu #menuUsuario="matMenu">
       <div class="datos-usuario" mat-menu-item disabled>
         <span>{{ usuario.email }}</span>
-        <small>{{ rolesLegibles() }}</small>
+        <small>{{ usuario.cargo ? usuario.cargo + ' · ' : '' }}{{ rolesLegibles() }}</small>
       </div>
       <a mat-menu-item routerLink="/cambiar-password">
         <mat-icon>key</mat-icon>
@@ -50,7 +82,7 @@
           [activated]="activo.isActive"
           (click)="esMovil() && menu.close()"
         >
-          <mat-icon matListItemIcon>{{ enlace.icono }}</mat-icon>
+          <app-icono matListItemIcon [nombre]="enlace.icono" />
           <span matListItemTitle>{{ enlace.etiqueta }}</span>
         </a>
       }

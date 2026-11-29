@@ -16,9 +16,13 @@ import {
   ESTADOS_BIEN,
   opciones,
   ORIGENES_BIEN,
+  TIPOS_RECURSO,
+  TipoRecurso,
   SolicitudBien,
 } from '../inventario.models';
 import { InventarioService } from '../inventario.service';
+import { Unidad } from '../../miembros/miembros.models';
+import { UnidadesService } from '../../miembros/miembros.service';
 
 /** Registro y edición de un bien con los campos del formulario DAF-FOR-04. El código lo asigna la API. */
 @Component({
@@ -48,6 +52,7 @@ export class BienFormulario implements ConCambiosSinGuardar {
   protected readonly bien = signal<BienDetalle | null>(null);
   protected readonly categorias = signal<Categoria[]>([]);
   protected readonly responsables = signal<{ id: number; nombre: string }[]>([]);
+  protected readonly unidades = signal<Unidad[]>([]);
   protected readonly estados = opciones(ESTADOS_BIEN);
   protected readonly origenes = opciones(ORIGENES_BIEN);
   protected readonly hoy = new Date();
@@ -67,11 +72,24 @@ export class BienFormulario implements ConCambiosSinGuardar {
     estado: ['bueno', Validators.required],
     ubicacion: ['', Validators.maxLength(120)],
     responsableId: [null as number | null],
+    unidadId: [null as number | null],
+    tipoRecurso: ['equipo' as TipoRecurso, Validators.required],
+    fechaVencimiento: [null as Date | null],
+    stockMinimo: [null as number | null, Validators.min(0)],
   });
+  protected readonly tipos = opciones(TIPOS_RECURSO);
 
   constructor() {
+    this.formulario.controls.tipoRecurso.valueChanges.subscribe((tipo) => {
+      const vence = this.formulario.controls.fechaVencimiento;
+      vence.setValidators(tipo === 'perecible' ? Validators.required : null);
+      vence.updateValueAndValidity();
+    });
     this.servicio.categorias().subscribe((c) => this.categorias.set(c));
     this.servicio.responsables().subscribe((r) => this.responsables.set(r));
+    inject(UnidadesService)
+      .listar()
+      .subscribe((u) => this.unidades.set(u));
     effect(() => {
       const id = this.id();
       if (!id) return;
@@ -84,6 +102,7 @@ export class BienFormulario implements ConCambiosSinGuardar {
           numeroSerie: b.numeroSerie ?? '',
           descripcion: b.descripcion ?? '',
           ubicacion: b.ubicacion ?? '',
+          fechaVencimiento: b.fechaVencimiento ? desdeFechaIso(b.fechaVencimiento) : null,
         });
       });
     });
@@ -119,6 +138,10 @@ export class BienFormulario implements ConCambiosSinGuardar {
       estado: v.estado!,
       ubicacion: texto(v.ubicacion),
       responsableId: v.responsableId,
+      unidadId: v.unidadId,
+      tipoRecurso: v.tipoRecurso!,
+      fechaVencimiento: v.fechaVencimiento ? aFechaIso(v.fechaVencimiento) : null,
+      stockMinimo: v.stockMinimo,
     };
     const actual = this.bien();
     const guardado$ = actual

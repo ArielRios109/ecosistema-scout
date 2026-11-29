@@ -17,6 +17,10 @@
     @if (!b.dadoDeBaja) {
       <div class="flex gap-2 acciones">
         @if (permisos.prestar) {
+          <button mat-stroked-button (click)="reservar()">
+            <mat-icon>event_available</mat-icon>
+            Reservar
+          </button>
           <button mat-flat-button (click)="prestar()" [disabled]="b.disponible === 0">
             <mat-icon>outbox</mat-icon>
             Prestar
@@ -89,9 +93,31 @@
         <dd>{{ b.responsable ?? 'Sin responsable' }}</dd>
       </div>
       <div>
+        <dt>Dueño</dt>
+        <dd>{{ b.unidad ?? 'Grupo' }}</dd>
+      </div>
+      <div>
         <dt>Origen</dt>
         <dd>{{ origenes[b.origen] }}</dd>
       </div>
+      <div>
+        <dt>Tipo de recurso</dt>
+        <dd>{{ tiposRecurso[b.tipoRecurso] }}</dd>
+      </div>
+      @if (b.fechaVencimiento) {
+        <div>
+          <dt>Vence</dt>
+          <dd [class.alerta]="b.porVencer">{{ fecha(b.fechaVencimiento) }}</dd>
+        </div>
+      }
+      @if (b.stockMinimo !== null) {
+        <div>
+          <dt>Stock mínimo</dt>
+          <dd [class.alerta]="b.stockBajo">
+            {{ b.stockMinimo }}{{ b.stockBajo ? ' · hay que reponer' : '' }}
+          </dd>
+        </div>
+      }
       <div>
         <dt>Marca y serie</dt>
         <dd>{{ b.marca ?? '—' }}{{ b.numeroSerie ? ' · N° ' + b.numeroSerie : '' }}</dd>

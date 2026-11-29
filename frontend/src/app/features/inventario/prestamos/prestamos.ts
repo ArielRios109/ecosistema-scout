@@ -17,11 +17,13 @@ import { AccionesInventario } from '../acciones-inventario';
 import { ESTADOS_DEVOLUCION, Prestamo } from '../inventario.models';
 import { FiltroPrestamos, InventarioService } from '../inventario.service';
 import { PermisosInventario } from '../permisos-inventario';
+import { EstadoVacio } from '../../../shared/estado-vacio/estado-vacio';
 
 /** Préstamos de todo el inventario: los activos primero, con los vencidos destacados y la devolución a un clic. */
 @Component({
   selector: 'app-prestamos',
   imports: [
+    EstadoVacio,
     FormsModule,
     RouterLink,
     MatTableModule,
@@ -36,7 +38,7 @@ import { PermisosInventario } from '../permisos-inventario';
   template: `
     <div class="filtros flex items-center gap-2 mb-2">
       <mat-form-field appearance="outline" class="flex-1 buscador" subscriptSizing="dynamic">
-        <mat-label>Buscar por bien, destinatario o actividad</mat-label>
+        <mat-label>Buscar por ítem, destinatario o actividad</mat-label>
         <mat-icon matPrefix>search</mat-icon>
         <input matInput [(ngModel)]="filtro.buscar" (ngModelChange)="escritura$.next()" />
       </mat-form-field>
@@ -70,14 +72,18 @@ import { PermisosInventario } from '../permisos-inventario';
             </mat-card-content>
           </mat-card>
         } @empty {
-          <p class="texto-secundario texto-centro p-4">No hay préstamos que coincidan.</p>
+          <app-estado-vacio
+            ilustracion="sin-resultados"
+            titulo="No hay préstamos que coincidan."
+            texto="Prueba con otra búsqueda o cambia los filtros."
+          />
         }
       </div>
     } @else {
       <div class="tabla-contenedor">
         <table mat-table [dataSource]="prestamos()" class="ancho-completo">
           <ng-container matColumnDef="bien">
-            <th mat-header-cell *matHeaderCellDef>Bien</th>
+            <th mat-header-cell *matHeaderCellDef>Ítem</th>
             <td mat-cell *matCellDef="let p">
               <a [routerLink]="['/inventario/bienes', p.bienId]">{{ p.bien }}</a>
               <small class="texto-secundario bloque">{{ p.codigoBien }}</small>
@@ -115,8 +121,12 @@ import { PermisosInventario } from '../permisos-inventario';
           <tr mat-header-row *matHeaderRowDef="columnas"></tr>
           <tr mat-row *matRowDef="let fila; columns: columnas"></tr>
           <tr class="mat-row" *matNoDataRow>
-            <td class="mat-cell p-3 texto-secundario" [attr.colspan]="columnas.length">
-              No hay préstamos que coincidan.
+            <td class="mat-cell" [attr.colspan]="columnas.length">
+              <app-estado-vacio
+                ilustracion="sin-resultados"
+                titulo="No hay préstamos que coincidan."
+                texto="Prueba con otra búsqueda o cambia los filtros."
+              />
             </td>
           </tr>
         </table>

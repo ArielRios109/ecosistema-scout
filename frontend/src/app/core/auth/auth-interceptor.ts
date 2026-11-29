@@ -1,6 +1,7 @@
 import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
+import { esPedidoDeConfirmacion } from '../api/avisos-interceptor';
 import { mensajeError } from '../notificaciones/mensaje-error';
 import { Notificaciones } from '../notificaciones/notificaciones';
 import { Auth } from './auth';
@@ -28,7 +29,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   return next(peticion).pipe(
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse) {
-        if (!req.context.get(SIN_NOTIFICACION_ERROR)) {
+        // Los avisos del PGS por confirmar no son errores: los muestra el interceptor de avisos.
+        if (!req.context.get(SIN_NOTIFICACION_ERROR) && !esPedidoDeConfirmacion(error)) {
           notificaciones.error(mensajeError(error));
         }
         const esLogin = req.url.endsWith('/api/auth/login');

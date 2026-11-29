@@ -1,5 +1,6 @@
 using EcosistemaScout.Api.Datos;
 using EcosistemaScout.Api.Modulos.Base;
+using EcosistemaScout.Api.Modulos.Miembros.Voluntarios;
 using Microsoft.EntityFrameworkCore;
 using static EcosistemaScout.Api.Datos.ConfiguracionComun;
 
@@ -55,6 +56,9 @@ internal static class ModeloMiembros
             e.Property(x => x.Medicamentos).Sensible();
             e.Property(x => x.RestriccionesAlimentarias).Sensible();
             e.Property(x => x.NecesidadesEmocionales).Sensible();
+            e.Property(x => x.Formulario).Sensible();
+            e.HasOne<Usuario>().WithMany().HasForeignKey(x => x.ConsentimientoPor).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<Usuario>().WithMany().HasForeignKey(x => x.RevisadaPor).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(x => x.BeneficiarioId).IsUnique();
             e.HasOne(x => x.Beneficiario).WithOne(b => b.FichaMedica)
                 .HasForeignKey<FichaMedica>(x => x.BeneficiarioId).OnDelete(DeleteBehavior.Cascade);
@@ -101,7 +105,8 @@ internal static class ModeloMiembros
 
         builder.Entity<Voluntario>(e =>
         {
-            e.ToTable("voluntarios");
+            e.ToTable("voluntarios", t => t.HasCheckConstraint("ck_voluntarios_categoria",
+                EnLista("categoria", "activo", "colaborador", "cooperador", "honorario")));
             e.Property(x => x.Rut).HasMaxLength(12);
             e.HasIndex(x => x.Rut).IsUnique();
             e.HasIndex(x => x.UsuarioId).IsUnique();
@@ -111,13 +116,27 @@ internal static class ModeloMiembros
             e.Property(x => x.Telefono).HasMaxLength(20);
             e.HasOne<Usuario>().WithMany().HasForeignKey(x => x.UsuarioId);
             e.ConFechas();
+            e.Property(x => x.Categoria).HasMaxLength(15).HasDefaultValue("activo");
+        });
+
+        builder.Entity<TipoCargo>(e =>
+        {
+            e.ToTable("tipos_cargo", t => t.HasCheckConstraint("ck_tipos_cargo_alcance", EnLista("alcance", "grupo", "unidad", "libre")));
+            e.Property(x => x.Codigo).HasMaxLength(40);
+            e.Property(x => x.Nombre).HasMaxLength(80);
+            e.Property(x => x.Alcance).HasMaxLength(10);
+            e.HasIndex(x => x.Codigo).IsUnique();
+            e.HasData(TiposCargo.Catalogo);
         });
 
         builder.Entity<CargoVoluntario>(e =>
         {
             e.ToTable("cargos_voluntario");
-            e.Property(x => x.Cargo).HasMaxLength(60);
+            e.Property(x => x.Detalle).HasMaxLength(60);
+            e.Property(x => x.DesignadoPor).HasMaxLength(120);
+            e.Property(x => x.ActaReferencia).HasMaxLength(60);
             e.HasOne(x => x.Voluntario).WithMany(v => v.Cargos).HasForeignKey(x => x.VoluntarioId);
+            e.HasOne(x => x.TipoCargo).WithMany().HasForeignKey(x => x.TipoCargoId);
             e.HasOne(x => x.Unidad).WithMany().HasForeignKey(x => x.UnidadId);
         });
 

@@ -6,7 +6,7 @@
   <mat-icon>arrow_back</mat-icon>
   {{ bien() ? 'Volver a la ficha' : 'Volver al listado' }}
 </a>
-<h2 class="titulo-grande m-0 mb-3">{{ bien() ? 'Editar ' + bien()!.codigo : 'Nuevo bien' }}</h2>
+<h2 class="titulo-grande m-0 mb-3">{{ bien() ? 'Editar ' + bien()!.codigo : 'Nuevo ítem' }}</h2>
 
 <form [formGroup]="formulario" class="flex-col gap-3 contenido" (ngSubmit)="guardar()">
   <mat-card appearance="outlined">
@@ -21,7 +21,7 @@
           placeholder="Ej.: Carpa iglú 4 personas"
         />
         <mat-hint align="end">{{ largo('nombre') }}/120</mat-hint>
-        <mat-error>Ingresa el nombre del bien.</mat-error>
+        <mat-error>Ingresa el nombre del ítem.</mat-error>
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label>Categoría</mat-label>
@@ -98,6 +98,36 @@
     <mat-card-header><mat-card-title>Estado y ubicación</mat-card-title></mat-card-header>
     <mat-card-content class="grilla mt-3">
       <mat-form-field appearance="outline">
+        <mat-label>Tipo de recurso</mat-label>
+        <mat-select formControlName="tipoRecurso">
+          @for (t of tipos; track t.valor) {
+            <mat-option [value]="t.valor">{{ t.etiqueta }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>Consumibles y perecibles no van en el inventario anual.</mat-hint>
+      </mat-form-field>
+      @if (formulario.controls.tipoRecurso.value === 'perecible') {
+        <mat-form-field appearance="outline">
+          <mat-label>Fecha de vencimiento</mat-label>
+          <input
+            matInput
+            formControlName="fechaVencimiento"
+            [matDatepicker]="pickerVence"
+            placeholder="dd-mm-aaaa"
+          />
+          <mat-datepicker-toggle matIconSuffix [for]="pickerVence" />
+          <mat-datepicker #pickerVence />
+          <mat-error>Indica cuándo vence.</mat-error>
+        </mat-form-field>
+      }
+      @if (formulario.controls.tipoRecurso.value === 'consumible') {
+        <mat-form-field appearance="outline">
+          <mat-label>Stock mínimo (opcional)</mat-label>
+          <input matInput type="number" formControlName="stockMinimo" min="0" />
+          <mat-hint>Bajo esta cantidad, Talí avisa que hay que reponer.</mat-hint>
+        </mat-form-field>
+      }
+      <mat-form-field appearance="outline">
         <mat-label>Estado</mat-label>
         <mat-select formControlName="estado">
           @for (e of estados; track e.valor) {
@@ -115,7 +145,17 @@
         />
         <mat-hint align="end">{{ largo('ubicacion') }}/120</mat-hint>
       </mat-form-field>
-      <mat-form-field appearance="outline" class="completo">
+      <mat-form-field appearance="outline">
+        <mat-label>Dueño</mat-label>
+        <mat-select formControlName="unidadId">
+          <mat-option [value]="null">Grupo</mat-option>
+          @for (u of unidades(); track u.id) {
+            <mat-option [value]="u.id">{{ u.nombre }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>El material puede ser del grupo o de una unidad.</mat-hint>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
         <mat-label>Responsable (opcional)</mat-label>
         <mat-select formControlName="responsableId">
           <mat-option [value]="null">Sin responsable</mat-option>
@@ -137,7 +177,7 @@
       Cancelar
     </button>
     <button mat-flat-button type="submit">
-      {{ bien() ? 'Guardar cambios' : 'Registrar bien' }}
+      {{ bien() ? 'Guardar cambios' : 'Registrar ítem' }}
     </button>
   </div>
 </form>

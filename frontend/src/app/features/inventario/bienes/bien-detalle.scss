@@ -85,3 +85,8 @@
     flex-wrap: wrap;
   }
 }
+
+.alerta {
+  color: var(--mat-sys-error);
+  font-weight: 600;
+}

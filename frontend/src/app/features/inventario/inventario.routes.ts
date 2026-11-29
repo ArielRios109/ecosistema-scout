@@ -12,29 +12,34 @@ export const INVENTARIO_ROUTES: Routes = [
       {
         path: 'bienes',
         loadComponent: () => import('./bienes/bienes').then((m) => m.Bienes),
-        title: 'Bienes · Talí',
+        title: 'Ítems · Talí',
       },
       {
         path: 'bienes/nuevo',
         loadComponent: () => import('./bienes/bien-formulario').then((m) => m.BienFormulario),
         canDeactivate: [cambiosSinGuardarGuard],
-        title: 'Nuevo bien · Talí',
+        title: 'Nuevo ítem · Talí',
       },
       {
         path: 'bienes/:id/editar',
         loadComponent: () => import('./bienes/bien-formulario').then((m) => m.BienFormulario),
         canDeactivate: [cambiosSinGuardarGuard],
-        title: 'Editar bien · Talí',
+        title: 'Editar ítem · Talí',
       },
       {
         path: 'bienes/:id',
         loadComponent: () => import('./bienes/bien-detalle').then((m) => m.BienDetalleVista),
-        title: 'Ficha del bien · Talí',
+        title: 'Ficha del ítem · Talí',
       },
       {
         path: 'prestamos',
         loadComponent: () => import('./prestamos/prestamos').then((m) => m.Prestamos),
         title: 'Préstamos · Talí',
+      },
+      {
+        path: 'reservas',
+        loadComponent: () => import('./reservas/reservas').then((m) => m.Reservas),
+        title: 'Reservas · Talí',
       },
       {
         path: 'categorias',

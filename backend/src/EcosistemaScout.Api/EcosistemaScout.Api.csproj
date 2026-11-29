@@ -21,4 +21,9 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
   </ItemGroup>
 
+  <!-- Fotos de los bienes de los datos demo (Pexels, licencia libre; ver Datos/FotosDemo/FUENTES.md). -->
+  <ItemGroup>
+    <None Include="Datos\FotosDemo\*.jpg" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

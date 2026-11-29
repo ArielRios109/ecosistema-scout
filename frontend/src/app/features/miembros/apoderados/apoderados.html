@@ -58,7 +58,11 @@
         </mat-card-content>
       </mat-card>
     } @empty {
-      <p class="texto-secundario texto-centro p-4">No hay apoderados que coincidan.</p>
+      <app-estado-vacio
+        ilustracion="sin-resultados"
+        titulo="No hay apoderados que coincidan."
+        texto="Prueba con otra búsqueda o cambia los filtros."
+      />
     }
   </div>
 } @else {
@@ -66,7 +70,13 @@
     <table mat-table [dataSource]="apoderados()" class="ancho-completo">
       <ng-container matColumnDef="nombre">
         <th mat-header-cell *matHeaderCellDef>Nombre</th>
-        <td mat-cell *matCellDef="let a">{{ a.apellidos }}, {{ a.nombres }}</td>
+        <td mat-cell *matCellDef="let a">
+          <span class="con-avatar"
+            ><app-avatar [nombre]="a.nombres + ' ' + a.apellidos" [tamano]="32" decorativo />{{
+              a.apellidos
+            }}, {{ a.nombres }}</span
+          >
+        </td>
       </ng-container>
 
       <ng-container matColumnDef="rut">
@@ -114,8 +124,12 @@
       <tr mat-header-row *matHeaderRowDef="columnas"></tr>
       <tr mat-row *matRowDef="let fila; columns: columnas"></tr>
       <tr class="mat-row" *matNoDataRow>
-        <td class="mat-cell p-3 texto-secundario" [attr.colspan]="columnas.length">
-          No hay apoderados que coincidan.
+        <td class="mat-cell" [attr.colspan]="columnas.length">
+          <app-estado-vacio
+            ilustracion="sin-resultados"
+            titulo="No hay apoderados que coincidan."
+            texto="Prueba con otra búsqueda o cambia los filtros."
+          />
         </td>
       </tr>
     </table>

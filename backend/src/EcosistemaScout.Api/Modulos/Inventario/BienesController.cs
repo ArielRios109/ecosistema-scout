@@ -3,6 +3,7 @@ using ClosedXML.Excel;
 using EcosistemaScout.Api.Comun;
 using EcosistemaScout.Api.Datos;
 using EcosistemaScout.Api.Modulos.Base.Autorizacion;
+using EcosistemaScout.Api.Modulos.Miembros;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -16,11 +17,15 @@ public class FiltroBienes : ConsultaPaginada
     public string? Ubicacion { get; set; }
     /// <summary>Por defecto el listado oculta los bienes dados de baja.</summary>
     public bool IncluirBajas { get; set; }
+    public string? TipoRecurso { get; set; }
+    /// <summary>"vencimiento" (perecibles vencidos o por vencer) o "stock" (consumibles bajo el mínimo).</summary>
+    public string? Alerta { get; set; }
 }
 
 public record BienResumen(
     long Id, string Codigo, string Nombre, long CategoriaId, string Categoria, int Cantidad, int Disponible,
-    string Estado, string? Ubicacion, string? Responsable, bool DadoDeBaja, bool TieneFoto, bool TienePrestamoVencido);
+    string Estado, string? Ubicacion, string? Responsable, bool DadoDeBaja, bool TieneFoto, bool TienePrestamoVencido,
+    string? Unidad, string TipoRecurso, DateOnly? FechaVencimiento, int? StockMinimo, bool PorVencer, bool StockBajo);
 
 public record ResponsableDto(long Id, string Nombre);
 
@@ -30,10 +35,11 @@ public record BienDetalle(
     long Id, string Codigo, string Nombre, long CategoriaId, string Categoria, int Cantidad, int Disponible,
     string? Marca, string? NumeroSerie, string? Descripcion, DateOnly? FechaAdquisicion, int? PrecioCompra,
     int? ValorEstimado, string Origen, string Estado, string? Ubicacion, long? ResponsableId, string? Responsable,
-    bool DadoDeBaja, bool TieneFoto, IReadOnlyList<PrestamoDto> Prestamos, BajaDto? Baja);
+    bool DadoDeBaja, bool TieneFoto, IReadOnlyList<PrestamoDto> Prestamos, BajaDto? Baja, long? UnidadId, string? Unidad,
+    string TipoRecurso, DateOnly? FechaVencimiento, int? StockMinimo, bool PorVencer, bool StockBajo);
 
 public record SolicitudBien(
-    [Required(ErrorMessage = "Ingresa el nombre del bien.")][MaxLength(120, ErrorMessage = "El nombre admite hasta 120 caracteres.")] string Nombre,
+    [Required(ErrorMessage = "Ingresa el nombre del ítem.")][MaxLength(120, ErrorMessage = "El nombre admite hasta 120 caracteres.")] string Nombre,
     long CategoriaId,
     [Range(1, 100_000, ErrorMessage = "La cantidad debe ser al menos 1.")] int Cantidad,
     [MaxLength(60, ErrorMessage = "La marca admite hasta 60 caracteres.")] string? Marca,
@@ -42,10 +48,14 @@ public record SolicitudBien(
     DateOnly? FechaAdquisicion,
     [Range(0, int.MaxValue, ErrorMessage = "El precio de compra no puede ser negativo.")] int? PrecioCompra,
     [Range(0, int.MaxValue, ErrorMessage = "El valor estimado no puede ser negativo.")] int? ValorEstimado,
-    [Required(ErrorMessage = "Indica el origen del bien.")] string Origen,
-    [Required(ErrorMessage = "Indica el estado del bien.")] string Estado,
+    [Required(ErrorMessage = "Indica el origen del ítem.")] string Origen,
+    [Required(ErrorMessage = "Indica el estado del ítem.")] string Estado,
     [MaxLength(120, ErrorMessage = "La ubicación admite hasta 120 caracteres.")] string? Ubicacion,
-    long? ResponsableId);
+    long? ResponsableId,
+    long? UnidadId = null,
+    string TipoRecurso = "equipo",
+    DateOnly? FechaVencimiento = null,
+    [Range(0, 100_000, ErrorMessage = "El stock mínimo no puede ser negativo.")] int? StockMinimo = null);
 
 public record SolicitudBaja(
     [Required(ErrorMessage = "Indica el motivo de la baja.")] string Motivo,
@@ -59,7 +69,8 @@ public record SolicitudBaja(
 [ApiController]
 [Route("api/inventario/bienes")]
 [Authorize(Policy = Politicas.Inventario)]
-public class BienesController(AppDbContext db, IUsuarioActual usuarioActual, IAlmacenArchivos archivos) : ControllerBase
+public class BienesController(
+    AppDbContext db, IUsuarioActual usuarioActual, IAlmacenArchivos archivos, ServicioAlcance alcance) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> Listar([FromQuery] FiltroBienes filtro, CancellationToken ct)
@@ -70,15 +81,23 @@ public class BienesController(AppDbContext db, IUsuarioActual usuarioActual, IAl
         }
 
         var hoy = Hoy();
-        var pagina = await Filtrar(filtro)
+        var avisoVencimiento = hoy.AddDays(ValoresInventario.DiasAvisoVencimiento);
+        var pagina = await (await FiltrarAsync(filtro, ct))
             .OrderBy(b => b.Nombre).ThenBy(b => b.Codigo)
             .Select(b => new BienResumen(
                 b.Id, b.Codigo, b.Nombre, b.CategoriaId, b.Categoria.Nombre, b.Cantidad,
-                b.Cantidad - b.Prestamos.Where(p => p.FechaDevolucion == null).Sum(p => p.Cantidad),
+                // Disponible hoy: sin lo prestado ni lo reservado para hoy.
+                b.Cantidad - b.Prestamos.Where(p => p.FechaDevolucion == null).Sum(p => p.Cantidad)
+                    - db.ReservasBien.Where(r => r.BienId == b.Id && r.Estado == EstadosReserva.Activa
+                        && r.FechaDesde <= hoy && r.FechaHasta >= hoy).Sum(r => r.Cantidad),
                 b.Estado, b.Ubicacion,
                 db.Voluntarios.Where(v => v.Id == b.ResponsableId).Select(v => v.Nombres + " " + v.Apellidos).FirstOrDefault(),
                 b.DadoDeBaja, b.FotoPath != null,
-                b.Prestamos.Any(p => p.FechaDevolucion == null && p.FechaDevolucionEsperada < hoy)))
+                b.Prestamos.Any(p => p.FechaDevolucion == null && p.FechaDevolucionEsperada < hoy),
+                db.Unidades.Where(u => u.Id == b.UnidadId).Select(u => u.Nombre).FirstOrDefault(),
+                b.TipoRecurso, b.FechaVencimiento, b.StockMinimo,
+                b.TipoRecurso == "perecible" && b.FechaVencimiento != null && b.FechaVencimiento <= avisoVencimiento,
+                b.TipoRecurso == "consumible" && b.StockMinimo != null && b.Cantidad <= b.StockMinimo))
             .PaginarAsync(filtro, ct);
         return Ok(ResponseData.Ok(pagina));
     }
@@ -101,7 +120,7 @@ public class BienesController(AppDbContext db, IUsuarioActual usuarioActual, IAl
         db.Bienes.Add(bien);
         await db.SaveChangesAsync(ct);
         return CreatedAtAction(nameof(Obtener), new { id = bien.Id },
-            ResponseData.Ok(await DetalleAsync(bien.Id, ct), $"Bien {bien.Codigo} registrado."));
+            ResponseData.Ok(await DetalleAsync(bien.Id, ct), $"Ítem {bien.Codigo} registrado."));
     }
 
     [HttpPut("{id:long}")]
@@ -110,7 +129,7 @@ public class BienesController(AppDbContext db, IUsuarioActual usuarioActual, IAl
     {
         var bien = await db.Bienes.FindAsync([id], ct);
         if (bien is null) return NoEncontrado();
-        if (bien.DadoDeBaja) return Conflict(ResponseData.Error("El bien está dado de baja y ya no se puede modificar."));
+        if (bien.DadoDeBaja) return Conflict(ResponseData.Error("El ítem está dado de baja y ya no se puede modificar."));
         if (await ValidarAsync(solicitud, ct) is { } error) return error;
 
         var prestada = await CantidadPrestadaAsync(id, ct);
@@ -121,7 +140,7 @@ public class BienesController(AppDbContext db, IUsuarioActual usuarioActual, IAl
 
         Copiar(solicitud, bien);
         await db.SaveChangesAsync(ct);
-        return Ok(ResponseData.Ok(await DetalleAsync(id, ct), "Bien actualizado."));
+        return Ok(ResponseData.Ok(await DetalleAsync(id, ct), "Ítem actualizado."));
     }
 
     /// <summary>Da de baja el bien (venta, robo, deterioro...). Se conserva con su historial; no puede tener préstamos activos.</summary>
@@ -131,14 +150,14 @@ public class BienesController(AppDbContext db, IUsuarioActual usuarioActual, IAl
     {
         var bien = await db.Bienes.FindAsync([id], ct);
         if (bien is null) return NoEncontrado();
-        if (bien.DadoDeBaja) return Conflict(ResponseData.Error("El bien ya está dado de baja."));
+        if (bien.DadoDeBaja) return Conflict(ResponseData.Error("El ítem ya está dado de baja."));
         if (!ValoresInventario.MotivosBaja.Contains(solicitud.Motivo))
         {
             return BadRequest(ResponseData.Error("El motivo de baja no es válido."));
         }
         if (await CantidadPrestadaAsync(id, ct) > 0)
         {
-            return Conflict(ResponseData.Error("El bien tiene préstamos sin devolver. Registra la devolución antes de darlo de baja."));
+            return Conflict(ResponseData.Error("El ítem tiene préstamos sin devolver. Registra la devolución antes de darlo de baja."));
         }
 
         var fecha = solicitud.Fecha ?? Hoy();
@@ -154,7 +173,7 @@ public class BienesController(AppDbContext db, IUsuarioActual usuarioActual, IAl
             RegistradoPor = usuarioActual.Id!.Value,
         });
         await db.SaveChangesAsync(ct);
-        return Ok(ResponseData.Ok(await DetalleAsync(id, ct), "Bien dado de baja."));
+        return Ok(ResponseData.Ok(await DetalleAsync(id, ct), "Ítem dado de baja."));
     }
 
     /// <summary>
@@ -199,7 +218,7 @@ public class BienesController(AppDbContext db, IUsuarioActual usuarioActual, IAl
     {
         var ruta = await db.Bienes.Where(b => b.Id == id).Select(b => b.FotoPath).FirstOrDefaultAsync(ct);
         var contenido = ruta is null ? null : archivos.Abrir(ruta);
-        if (contenido is null) return NotFound(ResponseData.Error("El bien no tiene foto."));
+        if (contenido is null) return NotFound(ResponseData.Error("El ítem no tiene foto."));
 
         var tipo = ValoresInventario.TiposFoto.First(t => ruta!.EndsWith(t.Value)).Key;
         return File(contenido, tipo);
@@ -226,7 +245,7 @@ public class BienesController(AppDbContext db, IUsuarioActual usuarioActual, IAl
     [HttpGet("exportar")]
     public async Task<IActionResult> Exportar([FromQuery] FiltroBienes filtro, CancellationToken ct)
     {
-        var bienes = await Filtrar(filtro)
+        var bienes = await (await FiltrarAsync(filtro, ct))
             .OrderBy(b => b.Codigo)
             .Select(b => new
             {
@@ -281,11 +300,117 @@ public class BienesController(AppDbContext db, IUsuarioActual usuarioActual, IAl
             $"inventario-{Hoy():yyyy-MM-dd}.xlsx");
     }
 
+    /// <summary>
+    /// Corte anual del inventario al 31 de marzo (Art. 95 y 100), con las columnas del DAF-FOR-04: lo que había al corte
+    /// del año anterior, más lo adquirido y menos lo dado de baja en el período. No incluye consumibles ni perecibles.
+    /// </summary>
+    [HttpGet("corte-anual")]
+    [Authorize(Policy = Politicas.InventarioGestion)]
+    public async Task<IActionResult> CorteAnual([FromQuery] int? anio, CancellationToken ct)
+    {
+        var hoy = Hoy();
+        var anioCorte = anio ?? (hoy >= new DateOnly(hoy.Year, 3, 31) ? hoy.Year : hoy.Year - 1);
+        if (anioCorte < 2000 || anioCorte > hoy.Year) return BadRequest(ResponseData.Error("El año del corte no es válido."));
+        var corte = new DateOnly(anioCorte, 3, 31);
+        var corteAnterior = corte.AddYears(-1);
+
+        var bienes = await db.Bienes.AsNoTracking()
+            .Where(b => !ValoresInventario.TiposFueraDelCorte.Contains(b.TipoRecurso))
+            .Select(b => new
+            {
+                b.Codigo, b.Nombre, Categoria = b.Categoria.Nombre, b.Cantidad, b.Marca, b.NumeroSerie, b.Descripcion,
+                b.FechaAdquisicion, b.PrecioCompra, b.ValorEstimado, b.Origen, b.Estado, b.Ubicacion, b.CreatedAt,
+                FechaBaja = b.Baja != null ? (DateOnly?)b.Baja.Fecha : null,
+            })
+            .ToListAsync(ct);
+
+        // Fecha de alta: la de adquisición, o si no se registró, la de ingreso al sistema.
+        var conAlta = bienes.Select(b => new { Bien = b, Alta = b.FechaAdquisicion ?? DateOnly.FromDateTime(b.CreatedAt) }).ToList();
+        bool Vigente(DateOnly alta, DateOnly? baja, DateOnly fecha) => alta <= fecha && (baja is null || baja > fecha);
+        var alCorte = conAlta.Where(x => Vigente(x.Alta, x.Bien.FechaBaja, corte)).OrderBy(x => x.Bien.Codigo).ToList();
+        var anterior = conAlta.Count(x => Vigente(x.Alta, x.Bien.FechaBaja, corteAnterior));
+        var altas = conAlta.Count(x => x.Alta > corteAnterior && x.Alta <= corte);
+        var bajas = conAlta.Count(x => x.Bien.FechaBaja > corteAnterior && x.Bien.FechaBaja <= corte && x.Alta <= corte);
+
+        using var libro = new XLWorkbook();
+        var resumen = libro.Worksheets.Add("Resumen");
+        resumen.Cell(1, 1).Value = $"Inventario al {corte:dd-MM-yyyy} (formato DAF-FOR-04)";
+        resumen.Cell(1, 1).Style.Font.Bold = true;
+        (string, int)[] filas =
+        [
+            ($"Bienes al {corteAnterior:dd-MM-yyyy}", anterior),
+            ("Más: altas del período (compras, donaciones y otros)", altas),
+            ("Menos: bajas del período (DAF-FOR-09)", bajas),
+            ($"Bienes al {corte:dd-MM-yyyy}", alCorte.Count),
+        ];
+        for (var i = 0; i < filas.Length; i++)
+        {
+            resumen.Cell(i + 3, 1).Value = filas[i].Item1;
+            resumen.Cell(i + 3, 2).Value = filas[i].Item2;
+        }
+        resumen.Cell(filas.Length + 3, 1).Style.Font.Bold = true;
+        resumen.Cell(filas.Length + 4, 1).Value = "No incluye consumibles ni perecibles, que no forman parte del inventario oficial.";
+        resumen.Columns().AdjustToContents(1, 200);
+
+        var hoja = libro.Worksheets.Add("Inventario");
+        string[] columnas =
+        [
+            "N°", "Código", "Artículo", "Categoría", "Cantidad", "Marca y modelo", "N° de serie", "Descripción", "Estado",
+            "Ubicación", "Origen", "Fecha de adquisición", "Precio de compra", "Valor actual estimado",
+        ];
+        for (var c = 0; c < columnas.Length; c++) hoja.Cell(1, c + 1).Value = columnas[c];
+        var fila = 2;
+        foreach (var x in alCorte)
+        {
+            var b = x.Bien;
+            hoja.Cell(fila, 1).Value = fila - 1;
+            hoja.Cell(fila, 2).Value = b.Codigo;
+            hoja.Cell(fila, 3).Value = b.Nombre;
+            hoja.Cell(fila, 4).Value = b.Categoria;
+            hoja.Cell(fila, 5).Value = b.Cantidad;
+            hoja.Cell(fila, 6).Value = b.Marca;
+            hoja.Cell(fila, 7).Value = b.NumeroSerie;
+            hoja.Cell(fila, 8).Value = b.Descripcion;
+            hoja.Cell(fila, 9).Value = b.Estado;
+            hoja.Cell(fila, 10).Value = b.Ubicacion;
+            hoja.Cell(fila, 11).Value = b.Origen;
+            hoja.Cell(fila, 12).Value = x.Alta.ToDateTime(TimeOnly.MinValue);
+            if (b.PrecioCompra is { } precio) hoja.Cell(fila, 13).Value = precio;
+            if (b.ValorEstimado is { } valor) hoja.Cell(fila, 14).Value = valor;
+            fila++;
+        }
+        hoja.Column(12).Style.DateFormat.Format = "dd-mm-yyyy";
+        hoja.Columns(13, 14).Style.NumberFormat.Format = "$ #,##0";
+        hoja.Row(1).Style.Font.Bold = true;
+        hoja.SheetView.FreezeRows(1);
+        hoja.Columns().AdjustToContents(1, 200);
+
+        var memoria = new MemoryStream();
+        libro.SaveAs(memoria);
+        memoria.Position = 0;
+        return File(memoria, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"inventario-corte-{anioCorte}.xlsx");
+    }
+
+    /// <summary>Perecibles vencidos o por vencer, o consumibles bajo el stock mínimo (también lo usa el inicio).</summary>
+    public static IQueryable<Bien> FiltrarAlerta(IQueryable<Bien> consulta, string alerta)
+    {
+        var limite = DateOnly.FromDateTime(DateTime.Now).AddDays(ValoresInventario.DiasAvisoVencimiento);
+        return alerta switch
+        {
+            "vencimiento" => consulta.Where(b => b.TipoRecurso == "perecible" && b.FechaVencimiento != null && b.FechaVencimiento <= limite),
+            "stock" => consulta.Where(b => b.TipoRecurso == "consumible" && b.StockMinimo != null && b.Cantidad <= b.StockMinimo),
+            _ => consulta,
+        };
+    }
+
     // ----- Apoyo -----
 
-    private IQueryable<Bien> Filtrar(FiltroBienes filtro)
+    /// <summary>Filtros del listado y alcance: un dirigente de unidad ve los bienes del grupo y los de su unidad.</summary>
+    private async Task<IQueryable<Bien>> FiltrarAsync(FiltroBienes filtro, CancellationToken ct)
     {
         var consulta = db.Bienes.AsNoTracking();
+        var a = await alcance.ObtenerAsync(ct);
+        if (!a.TodoElGrupo) consulta = consulta.Where(b => b.UnidadId == null || a.Unidades.Contains(b.UnidadId.Value));
         if (!filtro.IncluirBajas) consulta = consulta.Where(b => !b.DadoDeBaja);
         if (filtro.BuscarNormalizado is { } texto)
         {
@@ -294,6 +419,8 @@ public class BienesController(AppDbContext db, IUsuarioActual usuarioActual, IAl
                 || (b.NumeroSerie != null && b.NumeroSerie.ToLower().Contains(texto)));
         }
         if (filtro.CategoriaId is { } categoriaId) consulta = consulta.Where(b => b.CategoriaId == categoriaId);
+        if (!string.IsNullOrWhiteSpace(filtro.TipoRecurso)) consulta = consulta.Where(b => b.TipoRecurso == filtro.TipoRecurso);
+        if (filtro.Alerta is { } alerta) consulta = FiltrarAlerta(consulta, alerta);
         if (!string.IsNullOrWhiteSpace(filtro.Estado)) consulta = consulta.Where(b => b.Estado == filtro.Estado);
         if (!string.IsNullOrWhiteSpace(filtro.Ubicacion))
         {
@@ -320,17 +447,33 @@ public class BienesController(AppDbContext db, IUsuarioActual usuarioActual, IAl
 
         return new BienDetalle(b.Id, b.Codigo, b.Nombre, b.CategoriaId, b.Categoria.Nombre, b.Cantidad, b.Cantidad - prestada,
             b.Marca, b.NumeroSerie, b.Descripcion, b.FechaAdquisicion, b.PrecioCompra, b.ValorEstimado, b.Origen, b.Estado,
-            b.Ubicacion, b.ResponsableId, responsable, b.DadoDeBaja, b.FotoPath is not null, prestamos, baja);
+            b.Ubicacion, b.ResponsableId, responsable, b.DadoDeBaja, b.FotoPath is not null, prestamos, baja, b.UnidadId,
+            b.UnidadId is { } uid ? await db.Unidades.Where(u => u.Id == uid).Select(u => u.Nombre).FirstOrDefaultAsync(ct) : null,
+            b.TipoRecurso, b.FechaVencimiento, b.StockMinimo,
+            b.TipoRecurso == "perecible" && b.FechaVencimiento <= Hoy().AddDays(ValoresInventario.DiasAvisoVencimiento),
+            b.TipoRecurso == "consumible" && b.StockMinimo is { } minimo && b.Cantidad <= minimo);
     }
 
     private async Task<IActionResult?> ValidarAsync(SolicitudBien solicitud, CancellationToken ct)
     {
         if (!ValoresInventario.Origenes.Contains(solicitud.Origen)) return BadRequest(ResponseData.Error("El origen no es válido."));
         if (!ValoresInventario.Estados.Contains(solicitud.Estado)) return BadRequest(ResponseData.Error("El estado no es válido."));
+        if (!ValoresInventario.TiposRecurso.Contains(solicitud.TipoRecurso))
+        {
+            return BadRequest(ResponseData.Error("El tipo de recurso no es válido."));
+        }
+        if (solicitud.TipoRecurso == "perecible" && solicitud.FechaVencimiento is null)
+        {
+            return BadRequest(ResponseData.Error("Indica la fecha de vencimiento del perecible."));
+        }
         if (solicitud.FechaAdquisicion > Hoy()) return BadRequest(ResponseData.Error("La fecha de adquisición no puede ser futura."));
         if (!await db.CategoriasBien.AnyAsync(c => c.Id == solicitud.CategoriaId, ct))
         {
             return BadRequest(ResponseData.Error("Selecciona una categoría válida."));
+        }
+        if (solicitud.UnidadId is { } unidad && !await db.Unidades.AnyAsync(u => u.Id == unidad, ct))
+        {
+            return BadRequest(ResponseData.Error("Selecciona una unidad válida o deja el ítem como del grupo."));
         }
         if (solicitud.ResponsableId is { } responsable && !await db.Voluntarios.AnyAsync(v => v.Id == responsable, ct))
         {
@@ -374,9 +517,14 @@ public class BienesController(AppDbContext db, IUsuarioActual usuarioActual, IAl
         bien.Estado = s.Estado;
         bien.Ubicacion = Limpio(s.Ubicacion);
         bien.ResponsableId = s.ResponsableId;
+        bien.UnidadId = s.UnidadId;
+        bien.TipoRecurso = s.TipoRecurso;
+        // El vencimiento solo aplica a perecibles y el stock mínimo a consumibles.
+        bien.FechaVencimiento = s.TipoRecurso == "perecible" ? s.FechaVencimiento : null;
+        bien.StockMinimo = s.TipoRecurso == "consumible" ? s.StockMinimo : null;
     }
 
     private static string? Limpio(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
     private static DateOnly Hoy() => DateOnly.FromDateTime(DateTime.Now);
-    private NotFoundObjectResult NoEncontrado() => NotFound(ResponseData.Error("No se encontró el bien."));
+    private NotFoundObjectResult NoEncontrado() => NotFound(ResponseData.Error("No se encontró el ítem."));
 }

@@ -3,6 +3,7 @@ using EcosistemaScout.Api.Modulos.Base;
 using EcosistemaScout.Api.Modulos.Miembros;
 using EcosistemaScout.Api.Modulos.Miembros.Beneficiarios;
 using EcosistemaScout.Api.Modulos.Miembros.FichasMedicas;
+using EcosistemaScout.Api.Modulos.Miembros.Voluntarios;
 using Microsoft.EntityFrameworkCore;
 
 namespace EcosistemaScout.Api.Datos;
@@ -83,6 +84,30 @@ public class DatosDemoMiembros(AppDbContext db, CifradoFichaMedica cifrado, ILog
         (14_567_398, "Alejandra", "Zúñiga Campos", "alejandra.zuniga@demo.cl", [("Tesorería", -1, 4, -1)]),
     ];
 
+    /// <summary>Ficha de ejemplo con los 15 bloques del formato oficial llenos (datos ficticios).</summary>
+    private static readonly FichaAgsch FichaCompletaDeEjemplo = new()
+    {
+        Nacionalidad = "Chilena", Genero = "Femenino", Estatura = "1,32", Peso = "29",
+        Prevision = "fonasa", SeguroComplementario = "si", SeguroInstitucion = "Seguro escolar del colegio",
+        GrupoSanguineo = "O+", TieneAlergias = "si", Alergias = "Penicilina", TieneIntolerancias = "no",
+        Enfermedades = ["asma"], EnfermedadesDetalle = "Asma leve controlada",
+        Medicamentos = "Salbutamol 2 puff antes de actividad física intensa",
+        DiagnosticoSaludMental = "no", TratamientoSaludMental = "n/a",
+        Hospitalizaciones = "no", Cirugias = "si", CirugiaDetalle = "Amigdalectomía", CirugiaFecha = "03-2023",
+        MalestaresRecientes = "no", TratamientoActual = "no",
+        ExpuestoInfecciosas = "no", ViajoExtranjero = "no",
+        VacunasAlDia = "si", OtraVacuna = "no",
+        AplicaGineco = "n/a",
+        UltimoControlDental = "08-2026", TratamientoDental = "no",
+        NecesidadesEspeciales = "Ninguna",
+        DiagnosticoCaracteristicas = "no",
+        Intereses = "Juegos al aire libre, dibujar y cantar en colores",
+        SituacionesEstres = "Dormir fuera de casa la primera noche; se queda callada y pide estar cerca de una guiadora.",
+        DificultadesSensoriales = "Le molestan los ruidos muy fuertes",
+        Estrategias = "Hablarle con calma, ofrecerle una linterna y un lugar tranquilo",
+        Observaciones = "Le cuesta dormir fuera de casa; ayuda tener una linterna.",
+    };
+
     public async Task CargarAsync()
     {
         if (await db.Unidades.AnyAsync(u => u.Nombre == UnidadMarcador))
@@ -122,6 +147,8 @@ public class DatosDemoMiembros(AppDbContext db, CifradoFichaMedica cifrado, ILog
                 FechaIngreso = ingreso,
                 RegistroInstitucionalAnio = (short)hoy.Year,
                 Estado = EstadosBeneficiario.Activo,
+                // Casi todos con la autorización de imagen al día; dos sin ella y una vencida, para que se vea el aviso.
+                AutorizacionImagenFecha = i is 3 or 8 ? null : i == 12 ? hoy.AddMonths(-13) : hoy.AddMonths(-(i % 6) - 1),
             };
             beneficiarios.Add(beneficiario);
             db.HistorialBeneficiario.Add(new HistorialBeneficiario
@@ -199,19 +226,15 @@ public class DatosDemoMiembros(AppDbContext db, CifradoFichaMedica cifrado, ILog
             (13, "Fonasa", "O-", "Mariscos", null, null, null, null),
             (16, "Isapre", "AB+", null, "Diabetes tipo 1", "Insulina según indicación", "Controlar azúcar en colaciones", null),
         ];
+
         foreach (var f in fichas)
         {
-            db.FichasMedicas.Add(new FichaMedica
-            {
-                BeneficiarioId = beneficiarios[f.Indice].Id,
-                Prevision = cifrado.Cifrar(f.Prevision),
-                GrupoSanguineo = cifrado.Cifrar(f.Grupo),
-                Alergias = cifrado.Cifrar(f.Alergias),
-                Enfermedades = cifrado.Cifrar(f.Enfermedades),
-                Medicamentos = cifrado.Cifrar(f.Medicamentos),
-                RestriccionesAlimentarias = cifrado.Cifrar(f.Dieta),
-                NecesidadesEmocionales = cifrado.Cifrar(f.Emocional),
-            });
+            var ficha = new FichaMedica { BeneficiarioId = beneficiarios[f.Indice].Id };
+            // La primera ficha viene completa, con todos los bloques del formato oficial de la AGSCH.
+            var completa = f.Indice == 0 ? FichaCompletaDeEjemplo : null;
+            FichaMedicaController.Aplicar(ficha, new SolicitudFichaMedica(
+                f.Prevision, f.Grupo, f.Alergias, f.Enfermedades, f.Medicamentos, f.Dieta, f.Emocional, completa), cifrado, null);
+            db.FichasMedicas.Add(ficha);
         }
 
         // Voluntarios y cargos (la cuenta dirigente@demo.cl queda vinculada a su voluntario)
@@ -227,9 +250,13 @@ public class DatosDemoMiembros(AppDbContext db, CifradoFichaMedica cifrado, ILog
                 Email = email,
                 Telefono = $"+56 9 7{numero:00}4 55{numero:00}",
                 UsuarioId = usuariosDemo.GetValueOrDefault(email) is var id and > 0 ? id : null,
+                // Certificados del semestre al día, salvo el tercer voluntario, que los tiene vencidos.
+                CertificadoInhabilidadesFecha = numero == 3 ? hoy.AddMonths(-8) : hoy.AddMonths(-2),
+                CertificadoAntecedentesFecha = numero == 3 ? hoy.AddMonths(-8) : hoy.AddMonths(-2),
                 Cargos = cargos.Select(c => new CargoVoluntario
                 {
-                    Cargo = c.Cargo,
+                    TipoCargoId = TiposCargo.IdPorNombre(c.Cargo),
+                    Detalle = TiposCargo.IdPorNombre(c.Cargo) == TiposCargo.Colaborador ? c.Cargo : null,
                     UnidadId = c.Unidad >= 0 ? unidades[c.Unidad].Id : null,
                     FechaInicio = hoy.AddYears(-c.Desde),
                     FechaTermino = c.Duracion >= 0 ? hoy.AddYears(-c.Desde + c.Duracion) : null,

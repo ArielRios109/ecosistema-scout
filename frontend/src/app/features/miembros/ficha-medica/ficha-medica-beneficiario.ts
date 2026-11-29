@@ -1,203 +1,52 @@
-import { DatePipe } from '@angular/common';
-import { Component, effect, inject, input, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, FormRecord, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import {
-  FichaMedica,
-  GRUPOS_SANGUINEOS,
-  PREVISIONES,
-  SolicitudFichaMedica,
-} from '../miembros.models';
+import { MatStepperModule } from '@angular/material/stepper';
+import { FichaAgsch, FichaMedica } from '../miembros.models';
 import { FichaMedicaService } from '../miembros.service';
+import {
+  BLOQUES_FICHA,
+  CampoFicha,
+  muestraDetalle,
+  RESPUESTAS_SI_NO,
+  TEXTO_RESPUESTA,
+  todosLosCampos,
+} from './ficha-agsch';
 
-/** Campos de texto largo de la ficha, en el orden en que se muestran. */
-export const CAMPOS_FICHA: {
-  clave: keyof SolicitudFichaMedica;
-  etiqueta: string;
-  icono: string;
-  ayuda: string;
-}[] = [
-  {
-    clave: 'alergias',
-    etiqueta: 'Alergias',
-    icono: 'coronavirus',
-    ayuda: 'Medicamentos, alimentos, picaduras…',
-  },
-  {
-    clave: 'enfermedades',
-    etiqueta: 'Enfermedades o condiciones',
-    icono: 'medical_information',
-    ayuda: 'Asma, diabetes, epilepsia…',
-  },
-  {
-    clave: 'medicamentos',
-    etiqueta: 'Medicamentos',
-    icono: 'medication',
-    ayuda: 'Nombre, dosis y horario.',
-  },
-  {
-    clave: 'restriccionesAlimentarias',
-    etiqueta: 'Restricciones alimentarias',
-    icono: 'no_food',
-    ayuda: 'Celíaco, vegetariano…',
-  },
-  {
-    clave: 'necesidadesEmocionales',
-    etiqueta: 'Necesidades emocionales',
-    icono: 'psychology',
-    ayuda: 'Lo que el equipo de dirigentes debe saber para acompañarlo.',
-  },
-];
+type Valor = string | string[] | null;
 
-/** Pestaña "Ficha médica": se ve en modo lectura y se edita en el mismo lugar. Los datos viajan y se guardan cifrados. */
+/**
+ * Ficha Médica y de Necesidades Emocionales con el formato oficial de la AGSCH. Se lee por bloques y se edita en un
+ * stepper; las preguntas Sí/No piden el detalle solo cuando la respuesta es Sí. La usan los dirigentes (pestaña del
+ * beneficiario) y el apoderado desde su inicio, que al guardar da su consentimiento. Los datos se guardan cifrados.
+ */
 @Component({
   selector: 'app-ficha-medica-beneficiario',
   imports: [
     DatePipe,
+    NgTemplateOutlet,
     ReactiveFormsModule,
     MatButtonModule,
+    MatButtonToggleModule,
+    MatCheckboxModule,
+    MatChipsModule,
     MatIconModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    MatStepperModule,
   ],
-  template: `
-    @if (ficha(); as f) {
-      <div class="flex items-center justify-between gap-2 mt-3 mb-3 encabezado">
-        <p class="flex items-center gap-1 texto-secundario m-0">
-          <mat-icon class="icono">lock</mat-icon>
-          @if (f.existe) {
-            Actualizada el {{ f.actualizadaEl | date: 'dd-MM-yyyy HH:mm'
-            }}{{ f.actualizadaPor ? ' por ' + f.actualizadaPor : '' }}.
-          } @else {
-            Aún no tiene ficha médica registrada.
-          }
-          Información confidencial, solo para administración y dirigentes.
-        </p>
-        @if (!editando()) {
-          <button mat-stroked-button (click)="editar()">
-            <mat-icon>{{ f.existe ? 'edit' : 'add' }}</mat-icon>
-            {{ f.existe ? 'Editar ficha' : 'Completar ficha' }}
-          </button>
-        }
-      </div>
-
-      @if (f.desactualizada && !editando()) {
-        <p class="alerta flex items-center gap-2 m-0 mb-3 p-3">
-          <mat-icon>update</mat-icon>
-          Pasaron más de 3 meses desde el último cambio: conviene revisarla con la familia.
-        </p>
-      }
-      @if (editando()) {
-        <form [formGroup]="formulario" class="formulario" (ngSubmit)="guardar()">
-          <div class="flex gap-2 fila">
-            <mat-form-field appearance="outline" class="flex-1">
-              <mat-label>Previsión de salud</mat-label>
-              <mat-select formControlName="prevision">
-                <mat-option [value]="null">Sin información</mat-option>
-                @for (p of previsiones; track p) {
-                  <mat-option [value]="p">{{ p }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-            <mat-form-field appearance="outline" class="flex-1">
-              <mat-label>Grupo sanguíneo</mat-label>
-              <mat-select formControlName="grupoSanguineo">
-                <mat-option [value]="null">Sin información</mat-option>
-                @for (g of grupos; track g) {
-                  <mat-option [value]="g">{{ g }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          </div>
-          @for (campo of campos; track campo.clave) {
-            <mat-form-field appearance="outline" class="ancho-completo">
-              <mat-label>{{ campo.etiqueta }}</mat-label>
-              <textarea
-                matInput
-                [formControlName]="campo.clave"
-                rows="2"
-                maxlength="1000"
-              ></textarea>
-              <mat-hint align="end"
-                >{{ formulario.get(campo.clave)?.value?.length ?? 0 }}/1000</mat-hint
-              >
-              <mat-hint>{{ campo.ayuda }}</mat-hint>
-            </mat-form-field>
-          }
-          <div class="flex gap-2 justify-end mt-2">
-            <button mat-button type="button" (click)="editando.set(false)">Cancelar</button>
-            <button mat-flat-button type="submit">Guardar ficha</button>
-          </div>
-        </form>
-      } @else if (f.existe) {
-        <dl class="datos">
-          <div>
-            <dt>Previsión de salud</dt>
-            <dd>{{ f.prevision ?? 'Sin información' }}</dd>
-          </div>
-          <div>
-            <dt>Grupo sanguíneo</dt>
-            <dd>{{ f.grupoSanguineo ?? 'Sin información' }}</dd>
-          </div>
-          @for (campo of campos; track campo.clave) {
-            <div class="completo">
-              <dt class="flex items-center gap-1">
-                <mat-icon class="icono">{{ campo.icono }}</mat-icon>{{ campo.etiqueta }}
-              </dt>
-              <dd>{{ f[campo.clave] ?? 'Sin información' }}</dd>
-            </div>
-          }
-        </dl>
-      }
-    }
-  `,
-  styles: `
-    .icono {
-      width: 18px;
-      height: 18px;
-      font-size: 18px;
-    }
-    .alerta {
-      border-radius: 12px;
-      background-color: var(--mat-sys-tertiary-container);
-      color: var(--mat-sys-on-tertiary-container);
-    }
-    .formulario {
-      max-width: 760px;
-    }
-    .datos {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px 24px;
-      margin: 0;
-      max-width: 760px;
-      dt {
-        font: var(--mat-sys-label-medium);
-        color: var(--mat-sys-on-surface-variant);
-      }
-      dd {
-        font: var(--mat-sys-body-large);
-        margin: 4px 0 0;
-        white-space: pre-line;
-      }
-    }
-    .completo {
-      grid-column: 1 / -1;
-    }
-    @media (max-width: 599px) {
-      .encabezado,
-      .fila {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 0;
-      }
-    }
-  `,
+  templateUrl: './ficha-medica-beneficiario.html',
+  styleUrl: './ficha-medica-beneficiario.scss',
 })
 export class FichaMedicaBeneficiario {
   readonly beneficiarioId = input.required<number>();
@@ -205,38 +54,95 @@ export class FichaMedicaBeneficiario {
   private readonly servicio = inject(FichaMedicaService);
   protected readonly ficha = signal<FichaMedica | null>(null);
   protected readonly editando = signal(false);
-  protected readonly campos = CAMPOS_FICHA;
-  protected readonly grupos = GRUPOS_SANGUINEOS;
-  protected readonly previsiones = PREVISIONES;
+  protected readonly bloques = BLOQUES_FICHA;
+  protected readonly respuestas = RESPUESTAS_SI_NO;
+  protected readonly muestraDetalle = muestraDetalle;
 
-  protected readonly formulario = inject(FormBuilder).group({
-    prevision: [null as string | null],
-    grupoSanguineo: [null as string | null],
-    alergias: [null as string | null],
-    enfermedades: [null as string | null],
-    medicamentos: [null as string | null],
-    restriccionesAlimentarias: [null as string | null],
-    necesidadesEmocionales: [null as string | null],
+  private readonly campos = todosLosCampos();
+  protected readonly formulario = new FormRecord<FormControl<Valor>>(
+    Object.fromEntries(
+      this.campos.map((c) => [
+        c.clave,
+        new FormControl<Valor>(c.tipo === 'enfermedades' ? [] : null),
+      ]),
+    ),
+  );
+  protected readonly consentimiento = new FormControl(false, { nonNullable: true });
+  private readonly valores = toSignal(this.formulario.valueChanges, {
+    initialValue: this.formulario.getRawValue(),
   });
+  private readonly conConsentimiento = toSignal(this.consentimiento.valueChanges, {
+    initialValue: false,
+  });
+
+  /** El apoderado solo puede guardar si confirma que la información es real y autoriza su uso. */
+  protected readonly puedeGuardar = computed(
+    () => !this.ficha()?.esApoderado || this.conConsentimiento(),
+  );
 
   constructor() {
     effect(() => this.servicio.obtener(this.beneficiarioId()).subscribe((f) => this.ficha.set(f)));
   }
 
+  protected valor(clave: string): Valor {
+    return (this.valores()[clave] as Valor) ?? null;
+  }
+
+  /** Respuesta en texto para la vista de lectura (null si no se respondió). */
+  protected texto(campo: CampoFicha, formulario: FichaAgsch): string | null {
+    const valor = formulario[campo.clave];
+    if (valor == null || valor === '' || (Array.isArray(valor) && !valor.length)) return null;
+    if (Array.isArray(valor)) {
+      return valor.map((v) => campo.opciones?.find((o) => o.valor === v)?.etiqueta ?? v).join(', ');
+    }
+    if (campo.tipo === 'sino') return TEXTO_RESPUESTA[valor] ?? valor;
+    return campo.opciones?.find((o) => o.valor === valor)?.etiqueta ?? valor;
+  }
+
+  /** Bloques con al menos una respuesta, para no mostrar secciones vacías. */
+  protected readonly bloquesConDatos = computed(() => {
+    const f = this.ficha()?.formulario;
+    if (!f) return [];
+    return this.bloques.filter((b) => todosLosCampos(b.campos).some((c) => this.texto(c, f)));
+  });
+
   protected editar(): void {
-    const f = this.ficha();
-    if (f) this.formulario.reset(f);
+    const actual = this.ficha()?.formulario ?? {};
+    this.formulario.reset(
+      Object.fromEntries(
+        this.campos.map((c) => [
+          c.clave,
+          (actual[c.clave] as Valor) ?? (c.tipo === 'enfermedades' ? [] : null),
+        ]),
+      ),
+    );
+    this.consentimiento.reset(false);
     this.editando.set(true);
   }
 
   protected guardar(): void {
-    const valor = this.formulario.getRawValue();
-    const limpio = Object.fromEntries(
-      Object.entries(valor).map(([clave, texto]) => [clave, texto?.trim() || null]),
-    ) as SolicitudFichaMedica;
-    this.servicio.guardar(this.beneficiarioId(), limpio).subscribe((f) => {
-      this.ficha.set(f);
-      this.editando.set(false);
-    });
+    // Lo que quedó escondido (detalles de preguntas respondidas No) no se envía.
+    const datos = this.formulario.getRawValue();
+    const formulario: FichaAgsch = {};
+    const recorrer = (campos: CampoFicha[]) => {
+      for (const c of campos) {
+        const v = datos[c.clave];
+        formulario[c.clave] = typeof v === 'string' ? v.trim() || null : v;
+        if (c.detalle && muestraDetalle(c, v)) recorrer(c.detalle);
+      }
+    };
+    recorrer(this.bloques.flatMap((b) => b.campos));
+    formulario.enfermedades ??= [];
+
+    this.servicio
+      .guardar(this.beneficiarioId(), formulario, this.consentimiento.value)
+      .subscribe((f) => {
+        this.ficha.set(f);
+        this.editando.set(false);
+      });
+  }
+
+  protected revisar(): void {
+    this.servicio.revisar(this.beneficiarioId()).subscribe((f) => this.ficha.set(f));
   }
 }

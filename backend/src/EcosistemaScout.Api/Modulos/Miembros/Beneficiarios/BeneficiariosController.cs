@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using EcosistemaScout.Api.Comun;
 using EcosistemaScout.Api.Datos;
 using EcosistemaScout.Api.Modulos.Base.Autorizacion;
+using EcosistemaScout.Api.Modulos.Base.Configuracion;
 using EcosistemaScout.Api.Modulos.Miembros.Apoderados;
 using EcosistemaScout.Api.Modulos.Miembros.Contactos;
 using EcosistemaScout.Api.Modulos.Miembros.FichasMedicas;
@@ -28,16 +29,6 @@ public static class TiposHistorial
     public const string Reingreso = "reingreso";
 }
 
-/// <summary>Reglas de edad del PGS: a los 18 corresponde preparar el egreso y desde los 21 ya no se participa.</summary>
-public static class Edades
-{
-    public const int Egreso = 18;
-    public const int Maxima = 21;
-
-    /// <summary>"egreso" entre 18 y 20 años, "edad-maxima" desde los 21, null si no hay aviso.</summary>
-    public static string? Aviso(int edad) => edad >= Maxima ? "edad-maxima" : edad >= Egreso ? "egreso" : null;
-}
-
 /// <summary>
 /// Avisos por los que se puede filtrar el listado (los usa también el resumen de inicio para contarlos).
 /// Las condiciones se traducen a SQL, así que el conteo se hace en la base de datos.
@@ -48,21 +39,26 @@ public static class AvisosBeneficiario
     public const string EdadMaxima = "edad-maxima";
     public const string FichaDesactualizada = "ficha-desactualizada";
     public const string SinFicha = "sin-ficha";
+    /// <summary>Sin Autorización de Uso de Imagen y Voz vigente (falta, venció o se revocó).</summary>
+    public const string ImagenPendiente = "imagen-pendiente";
 
-    public static readonly IReadOnlyList<string> Todos = [Egreso, EdadMaxima, FichaDesactualizada, SinFicha];
+    public static readonly IReadOnlyList<string> Todos = [Egreso, EdadMaxima, FichaDesactualizada, SinFicha, ImagenPendiente];
 
-    public static IQueryable<Beneficiario> Filtrar(IQueryable<Beneficiario> consulta, string aviso)
+    public static IQueryable<Beneficiario> Filtrar(IQueryable<Beneficiario> consulta, string aviso, ParametrosGrupo parametros)
     {
         var hoy = DateOnly.FromDateTime(DateTime.Today);
-        var cumplioEgreso = hoy.AddYears(-Edades.Egreso);
-        var cumplioMaxima = hoy.AddYears(-Edades.Maxima);
-        var limiteFicha = DateTime.UtcNow.AddMonths(-VigenciaFicha.Meses);
+        var cumplioEgreso = hoy.AddYears(-parametros.EdadEgreso);
+        var cumplioMaxima = hoy.AddYears(-parametros.EdadMaxima);
+        var limiteFicha = parametros.LimiteFicha;
+        var limiteImagen = hoy.AddMonths(-parametros.MesesVigenciaImagen);
         return aviso switch
         {
             Egreso => consulta.Where(b => b.FechaNacimiento <= cumplioEgreso && b.FechaNacimiento > cumplioMaxima),
             EdadMaxima => consulta.Where(b => b.FechaNacimiento <= cumplioMaxima),
             FichaDesactualizada => consulta.Where(b => b.FichaMedica != null && b.FichaMedica.UpdatedAt < limiteFicha),
             SinFicha => consulta.Where(b => b.FichaMedica == null),
+            ImagenPendiente => consulta.Where(b => b.AutorizacionImagenRevocadaEl != null
+                || b.AutorizacionImagenFecha == null || b.AutorizacionImagenFecha < limiteImagen),
             _ => consulta,
         };
     }
@@ -81,12 +77,19 @@ public class FiltroBeneficiarios : ConsultaPaginada
 public record BeneficiarioResumen(
     long Id, string Rut, string Nombres, string Apellidos, DateOnly FechaNacimiento, int Edad,
     long UnidadId, string Unidad, long? PatrullaId, string? Patrulla, string Estado, DateOnly FechaIngreso,
-    string? AvisoEdad, string EstadoFicha);
+    string? AvisoEdad, string EstadoFicha, string EstadoImagen);
 
 public record BeneficiarioDetalle(
     long Id, string Rut, string Nombres, string Apellidos, DateOnly FechaNacimiento, int Edad, string? Direccion,
     long UnidadId, string Unidad, string Rama, long? PatrullaId, string? Patrulla, string Estado, DateOnly FechaIngreso,
-    short? RegistroInstitucionalAnio, string? AvisoEdad, string EstadoFicha);
+    short? RegistroInstitucionalAnio, string? AvisoEdad, string EstadoFicha, string EstadoImagen,
+    DateOnly? AutorizacionImagenFecha, DateOnly? AutorizacionImagenRevocadaEl)
+{
+    /// <summary>Quien consulta puede ver la ficha médica (mínimo acceso).</summary>
+    public bool PuedeVerFicha { get; init; }
+}
+
+public record SolicitudAutorizacionImagen(DateOnly? Fecha);
 
 public record MovimientoHistorial(
     long Id, string Tipo, DateOnly Fecha, string? UnidadOrigen, string? UnidadDestino, string? Detalle, string? Usuario);
@@ -130,7 +133,9 @@ public record SolicitudInscripcion(
 [ApiController]
 [Route("api/miembros/beneficiarios")]
 [Authorize(Policy = Politicas.Miembros)]
-public class BeneficiariosController(AppDbContext db, IUsuarioActual usuarioActual, CifradoFichaMedica cifrado) : ControllerBase
+public class BeneficiariosController(
+    AppDbContext db, IUsuarioActual usuarioActual, CifradoFichaMedica cifrado, ServicioParametros parametros,
+    ServicioAccesoFicha accesoFicha, ServicioAlcance alcance) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> Listar([FromQuery] FiltroBeneficiarios filtro, CancellationToken ct)
@@ -140,7 +145,8 @@ public class BeneficiariosController(AppDbContext db, IUsuarioActual usuarioActu
             return BadRequest(ResponseData.Error("El estado debe ser activo o retirado."));
         }
 
-        var consulta = db.Beneficiarios.AsNoTracking();
+        var p = await parametros.ObtenerAsync(ct);
+        var consulta = (await alcance.ObtenerAsync(ct)).Filtrar(db.Beneficiarios.AsNoTracking());
         if (filtro.BuscarNormalizado is { } texto)
         {
             var rut = texto.Replace(".", "").Replace(" ", "");
@@ -153,7 +159,7 @@ public class BeneficiariosController(AppDbContext db, IUsuarioActual usuarioActu
         if (!string.IsNullOrWhiteSpace(filtro.Aviso))
         {
             if (!AvisosBeneficiario.Todos.Contains(filtro.Aviso)) return BadRequest(ResponseData.Error("El aviso no es válido."));
-            consulta = AvisosBeneficiario.Filtrar(consulta, filtro.Aviso);
+            consulta = AvisosBeneficiario.Filtrar(consulta, filtro.Aviso, p);
         }
 
         var pagina = await consulta
@@ -163,6 +169,7 @@ public class BeneficiariosController(AppDbContext db, IUsuarioActual usuarioActu
                 b.Id, b.Rut, b.Nombres, b.Apellidos, b.FechaNacimiento, b.UnidadId, Unidad = b.Unidad.Nombre,
                 b.PatrullaId, Patrulla = b.Patrulla != null ? b.Patrulla.Nombre : null, b.Estado, b.FechaIngreso,
                 FichaActualizada = b.FichaMedica != null ? (DateTime?)b.FichaMedica.UpdatedAt : null,
+                b.AutorizacionImagenFecha, b.AutorizacionImagenRevocadaEl,
             })
             .PaginarAsync(filtro, ct);
 
@@ -170,7 +177,8 @@ public class BeneficiariosController(AppDbContext db, IUsuarioActual usuarioActu
         var elementos = pagina.Elementos.Select(b => new BeneficiarioResumen(
             b.Id, Rut.Formatear(b.Rut), b.Nombres, b.Apellidos, b.FechaNacimiento, Edad(b.FechaNacimiento, hoy),
             b.UnidadId, b.Unidad, b.PatrullaId, b.Patrulla, b.Estado, b.FechaIngreso,
-            Edades.Aviso(Edad(b.FechaNacimiento, hoy)), VigenciaFicha.Estado(b.FichaActualizada))).ToList();
+            p.AvisoEdad(Edad(b.FechaNacimiento, hoy)), p.EstadoFicha(b.FichaActualizada),
+            p.EstadoImagen(b.AutorizacionImagenFecha, b.AutorizacionImagenRevocadaEl, hoy))).ToList();
 
         return Ok(ResponseData.Ok(new Pagina<BeneficiarioResumen>(elementos, pagina.Total, pagina.PaginaActual, pagina.Tamano)));
     }
@@ -204,7 +212,10 @@ public class BeneficiariosController(AppDbContext db, IUsuarioActual usuarioActu
         {
             return Conflict(ResponseData.Error("Ya existe un beneficiario con ese RUT."));
         }
-        if (await ValidarUbicacionAsync(solicitud.UnidadId, solicitud.PatrullaId, ct) is { } errorUbicacion) return errorUbicacion;
+        var avisos = new List<string>();
+        if (await ValidarUbicacionAsync(solicitud.UnidadId, solicitud.PatrullaId, avisos, ct) is { } errorUbicacion) return errorUbicacion;
+        await AvisarEdadMaximaAsync(solicitud.FechaNacimiento, avisos, ct);
+        if (PedirConfirmacion(avisos) is { } confirmar) return confirmar;
 
         var beneficiario = new Beneficiario
         {
@@ -241,7 +252,8 @@ public class BeneficiariosController(AppDbContext db, IUsuarioActual usuarioActu
         {
             return Conflict(ResponseData.Error("Ya existe un beneficiario con ese RUT."));
         }
-        if (await ValidarUbicacionAsync(datos.UnidadId, datos.PatrullaId, ct) is { } errorUbicacion) return errorUbicacion;
+        var avisos = new List<string>();
+        if (await ValidarUbicacionAsync(datos.UnidadId, datos.PatrullaId, avisos, ct) is { } errorUbicacion) return errorUbicacion;
 
         var contactos = solicitud.Contactos ?? [];
         if (contactos.Count > ContactosController.Maximo)
@@ -251,6 +263,8 @@ public class BeneficiariosController(AppDbContext db, IUsuarioActual usuarioActu
 
         var apoderados = solicitud.Apoderados ?? [];
         if (await ValidarApoderadosAsync(apoderados, ct) is { } errorApoderados) return errorApoderados;
+        await AvisarEdadMaximaAsync(datos.FechaNacimiento, avisos, ct);
+        if (PedirConfirmacion(avisos) is { } confirmar) return confirmar;
 
         var beneficiario = new Beneficiario
         {
@@ -355,7 +369,7 @@ public class BeneficiariosController(AppDbContext db, IUsuarioActual usuarioActu
         if (beneficiario is null) return NoEncontrado();
 
         var rut = Rut.Normalizar(solicitud.Rut);
-        if (ValidarFechas(solicitud, beneficiario.Estado == EstadosBeneficiario.Activo) is { } errorFechas) return errorFechas;
+        if (ValidarFechas(solicitud) is { } errorFechas) return errorFechas;
         if (await db.Beneficiarios.AnyAsync(b => b.Id != id && b.Rut == rut, ct))
         {
             return Conflict(ResponseData.Error("Ya existe otro beneficiario con ese RUT."));
@@ -367,11 +381,17 @@ public class BeneficiariosController(AppDbContext db, IUsuarioActual usuarioActu
         {
             return Conflict(ResponseData.Error("El beneficiario está retirado. Reingrésalo para asignarle otra unidad o patrulla."));
         }
+        var avisos = new List<string>();
         if ((cambiaUnidad || cambiaPatrulla)
-            && await ValidarUbicacionAsync(solicitud.UnidadId, solicitud.PatrullaId, ct, id) is { } errorUbicacion)
+            && await ValidarUbicacionAsync(solicitud.UnidadId, solicitud.PatrullaId, avisos, ct, id) is { } errorUbicacion)
         {
             return errorUbicacion;
         }
+        if (beneficiario.Estado == EstadosBeneficiario.Activo && beneficiario.FechaNacimiento != solicitud.FechaNacimiento)
+        {
+            await AvisarEdadMaximaAsync(solicitud.FechaNacimiento, avisos, ct);
+        }
+        if (PedirConfirmacion(avisos) is { } confirmar) return confirmar;
 
         if (cambiaUnidad)
         {
@@ -432,13 +452,15 @@ public class BeneficiariosController(AppDbContext db, IUsuarioActual usuarioActu
             return Conflict(ResponseData.Error("El beneficiario ya está activo."));
         }
 
-        if (ErrorEdadMaxima(beneficiario.FechaNacimiento) is { } errorEdad) return errorEdad;
         var fecha = solicitud.Fecha ?? Hoy();
         if (fecha > Hoy()) return BadRequest(ResponseData.Error("La fecha de reingreso no puede ser futura."));
 
         var unidadId = solicitud.UnidadId ?? beneficiario.UnidadId;
         var patrullaId = solicitud.UnidadId is null ? solicitud.PatrullaId ?? beneficiario.PatrullaId : solicitud.PatrullaId;
-        if (await ValidarUbicacionAsync(unidadId, patrullaId, ct, id) is { } errorUbicacion) return errorUbicacion;
+        var avisos = new List<string>();
+        if (await ValidarUbicacionAsync(unidadId, patrullaId, avisos, ct, id) is { } errorUbicacion) return errorUbicacion;
+        await AvisarEdadMaximaAsync(beneficiario.FechaNacimiento, avisos, ct);
+        if (PedirConfirmacion(avisos) is { } confirmar) return confirmar;
 
         Registrar(beneficiario, TiposHistorial.Reingreso, fecha, beneficiario.UnidadId, unidadId, Limpio(solicitud.Detalle));
         beneficiario.Estado = EstadosBeneficiario.Activo;
@@ -446,6 +468,37 @@ public class BeneficiariosController(AppDbContext db, IUsuarioActual usuarioActu
         beneficiario.PatrullaId = patrullaId;
         await db.SaveChangesAsync(ct);
         return Ok(ResponseData.Ok(await DetalleAsync(id, ct), "Beneficiario reingresado."));
+    }
+
+    /// <summary>Registra la Autorización de Uso de Imagen y Voz firmada (por defecto, hoy). Rige 12 meses por defecto.</summary>
+    [HttpPost("{id:long}/autorizacion-imagen")]
+    public async Task<IActionResult> RegistrarAutorizacionImagen(long id, SolicitudAutorizacionImagen solicitud, CancellationToken ct)
+    {
+        var beneficiario = await db.Beneficiarios.FindAsync([id], ct);
+        if (beneficiario is null) return NoEncontrado();
+        var fecha = solicitud.Fecha ?? Hoy();
+        if (fecha > Hoy()) return BadRequest(ResponseData.Error("La fecha de la autorización no puede ser futura."));
+
+        beneficiario.AutorizacionImagenFecha = fecha;
+        beneficiario.AutorizacionImagenRevocadaEl = null;
+        await db.SaveChangesAsync(ct);
+        return Ok(ResponseData.Ok(await DetalleAsync(id, ct), "Autorización de imagen y voz registrada."));
+    }
+
+    /// <summary>El apoderado retira la autorización: desde hoy no se pueden usar imágenes del beneficiario.</summary>
+    [HttpPost("{id:long}/autorizacion-imagen/revocar")]
+    public async Task<IActionResult> RevocarAutorizacionImagen(long id, CancellationToken ct)
+    {
+        var beneficiario = await db.Beneficiarios.FindAsync([id], ct);
+        if (beneficiario is null) return NoEncontrado();
+        if (beneficiario.AutorizacionImagenFecha is null || beneficiario.AutorizacionImagenRevocadaEl is not null)
+        {
+            return Conflict(ResponseData.Error("No hay una autorización vigente que revocar."));
+        }
+
+        beneficiario.AutorizacionImagenRevocadaEl = Hoy();
+        await db.SaveChangesAsync(ct);
+        return Ok(ResponseData.Ok(await DetalleAsync(id, ct), "Autorización de imagen y voz revocada."));
     }
 
     /// <summary>Movimientos del beneficiario, del más reciente al más antiguo.</summary>
@@ -494,54 +547,67 @@ public class BeneficiariosController(AppDbContext db, IUsuarioActual usuarioActu
         if (b is null) return null;
 
         var edad = Edad(b.FechaNacimiento, Hoy());
+        var p = await parametros.ObtenerAsync(ct);
         return new BeneficiarioDetalle(b.Id, Rut.Formatear(b.Rut), b.Nombres, b.Apellidos, b.FechaNacimiento,
             edad, b.Direccion, b.UnidadId, b.Unidad.Nombre, b.Unidad.Rama, b.PatrullaId, b.Patrulla?.Nombre, b.Estado,
-            b.FechaIngreso, b.RegistroInstitucionalAnio, Edades.Aviso(edad), VigenciaFicha.Estado(b.FichaMedica?.UpdatedAt));
+            b.FechaIngreso, b.RegistroInstitucionalAnio, p.AvisoEdad(edad), p.EstadoFicha(b.FichaMedica?.UpdatedAt),
+            p.EstadoImagen(b.AutorizacionImagenFecha, b.AutorizacionImagenRevocadaEl, Hoy()),
+            b.AutorizacionImagenFecha, b.AutorizacionImagenRevocadaEl)
+        {
+            PuedeVerFicha = await accesoFicha.NivelAsync(User, b.Id, b.UnidadId, ct) != AccesoFicha.Ninguno,
+        };
     }
 
     /// <summary>
-    /// La unidad debe existir, estar activa y tener cupo (máximo 32 activos); la patrulla, si viene, debe ser de esa
-    /// unidad, estar activa y no superar el máximo de su tipo (seisena 6, patrulla 8). `beneficiarioId` excluye al
-    /// propio beneficiario del conteo cuando se edita.
+    /// La unidad debe existir y estar activa; la patrulla, si viene, debe ser de esa unidad y estar activa.
+    /// Superar el cupo de la unidad o del subgrupo no bloquea: se agrega a los avisos para que la persona confirme.
+    /// `beneficiarioId` excluye al propio beneficiario del conteo cuando se edita.
     /// </summary>
-    private async Task<IActionResult?> ValidarUbicacionAsync(long unidadId, long? patrullaId, CancellationToken ct, long? beneficiarioId = null)
+    private async Task<IActionResult?> ValidarUbicacionAsync(
+        long unidadId, long? patrullaId, List<string> avisos, CancellationToken ct, long? beneficiarioId = null)
     {
         var unidad = await db.Unidades.AsNoTracking().FirstOrDefaultAsync(u => u.Id == unidadId, ct);
         if (unidad is null) return BadRequest(ResponseData.Error("Selecciona una unidad válida."));
+        if (!(await alcance.ObtenerAsync(ct)).Incluye(unidadId))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, ResponseData.Error("Solo puedes registrar beneficiarios en tu unidad."));
+        }
         if (!unidad.Activa) return Conflict(ResponseData.Error("La unidad seleccionada está desactivada."));
 
+        var p = await parametros.ObtenerAsync(ct);
         var activos = db.Beneficiarios.Where(b => b.Estado == EstadosBeneficiario.Activo && b.Id != beneficiarioId);
-        if (await activos.CountAsync(b => b.UnidadId == unidadId, ct) >= Ramas.MaximoPorUnidad)
+        var enUnidad = await activos.CountAsync(b => b.UnidadId == unidadId, ct);
+        if (enUnidad >= p.MaximoUnidad(unidad.Rama))
         {
-            return Conflict(ResponseData.Error($"{unidad.Nombre} ya tiene {Ramas.MaximoPorUnidad} beneficiarios activos, el máximo por unidad."));
+            avisos.Add($"{unidad.Nombre} ya tiene {enUnidad} beneficiarios activos y el tamaño sugerido para la unidad es {p.MaximoUnidad(unidad.Rama)}.");
         }
 
         if (patrullaId is { } idPatrulla)
         {
-            var patrulla = await db.Patrullas.AsNoTracking().FirstOrDefaultAsync(p => p.Id == idPatrulla, ct);
-            var subgrupo = Ramas.Subgrupo(unidad.Rama);
+            var patrulla = await db.Patrullas.AsNoTracking().FirstOrDefaultAsync(x => x.Id == idPatrulla, ct);
+            var subgrupo = Ramas.Subgrupo(unidad.Rama, p);
             if (patrulla is null || patrulla.UnidadId != unidadId)
             {
                 return BadRequest(ResponseData.Error($"La {subgrupo.Nombre} no pertenece a la unidad seleccionada."));
             }
             if (!patrulla.Activa) return Conflict(ResponseData.Error($"La {subgrupo.Nombre} seleccionada está desactivada."));
-            if (subgrupo.Maximo is { } maximo && await activos.CountAsync(b => b.PatrullaId == idPatrulla, ct) >= maximo)
+            var integrantes = await activos.CountAsync(b => b.PatrullaId == idPatrulla, ct);
+            if (integrantes >= subgrupo.Maximo)
             {
-                return Conflict(ResponseData.Error($"La {subgrupo.Nombre} {patrulla.Nombre} ya tiene {maximo} integrantes, el máximo."));
+                avisos.Add($"La {subgrupo.Nombre} {patrulla.Nombre} ya tiene {integrantes} integrantes y el máximo es {subgrupo.Maximo}.");
             }
         }
         return null;
     }
 
-    /// <summary>Fechas coherentes y, si va a quedar activo, que no supere la edad máxima.</summary>
-    private BadRequestObjectResult? ValidarFechas(SolicitudBeneficiario solicitud, bool quedaActivo = true)
+    /// <summary>Fechas coherentes: nacimiento válido e ingreso ni futuro ni anterior al nacimiento.</summary>
+    private BadRequestObjectResult? ValidarFechas(SolicitudBeneficiario solicitud)
     {
         var hoy = Hoy();
         if (solicitud.FechaNacimiento == default || solicitud.FechaNacimiento > hoy || solicitud.FechaNacimiento.Year < 1900)
         {
             return BadRequest(ResponseData.Error("Ingresa una fecha de nacimiento válida."));
         }
-        if (quedaActivo && ErrorEdadMaxima(solicitud.FechaNacimiento) is { } errorEdad) return errorEdad;
         if (solicitud.FechaIngreso is { } ingreso && (ingreso > hoy || ingreso < solicitud.FechaNacimiento))
         {
             return BadRequest(ResponseData.Error("La fecha de ingreso no puede ser futura ni anterior al nacimiento."));
@@ -549,13 +615,19 @@ public class BeneficiariosController(AppDbContext db, IUsuarioActual usuarioActu
         return null;
     }
 
-    private BadRequestObjectResult? ErrorEdadMaxima(DateOnly nacimiento)
+    /// <summary>Quien va a quedar activo con la edad máxima o más genera un aviso (el PGS no impide registrarlo).</summary>
+    private async Task AvisarEdadMaximaAsync(DateOnly nacimiento, List<string> avisos, CancellationToken ct)
     {
         var edad = Edad(nacimiento, Hoy());
-        return edad >= Edades.Maxima
-            ? BadRequest(ResponseData.Error($"Con {edad} años supera la edad máxima para participar ({Edades.Maxima})."))
-            : null;
+        var maxima = (await parametros.ObtenerAsync(ct)).EdadMaxima;
+        if (edad >= maxima) avisos.Add($"Tiene {edad} años y la edad máxima para participar es {maxima}.");
     }
+
+    /// <summary>Si hay avisos y la persona aún no los confirmó, responde 409 con ellos y no guarda.</summary>
+    private ConflictObjectResult? PedirConfirmacion(IReadOnlyList<string> avisos) =>
+        avisos.Count == 0 || ConfirmacionAvisos.Confirmado(Request)
+            ? null
+            : Conflict(ResponseData.ErrorConDatos("Revisa los avisos antes de guardar.", new AvisosPorConfirmar(true, avisos)));
 
     private NotFoundObjectResult NoEncontrado() => NotFound(ResponseData.Error("No se encontró el beneficiario."));
 

@@ -97,4 +97,39 @@ public class InventarioTests(FabricaApiPruebas fabrica) : IClassFixture<FabricaA
         Assert.Equal("image/png", foto.Content.Headers.ContentType!.MediaType);
         Assert.Equal("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", excel.Content.Headers.ContentType!.MediaType);
     }
+
+    [Fact]
+    public async Task Reserva_DescuentaLoDisponible_YElPrestamoQueLaUsaNoLaCuentaDosVeces()
+    {
+        var (cliente, bien) = await NuevoBienAsync(4);
+        var rutaReservas = $"/api/inventario/bienes/{bien.Id}/reservas";
+        var rutaPrestamos = $"/api/inventario/bienes/{bien.Id}/prestamos";
+
+        var reserva = (await (await cliente.PostAsJsonAsync(rutaReservas,
+            new SolicitudReserva(3, "Salida de patrulla", Hoy, Hoy.AddDays(2)))).LeerAsync<ReservaDto>()).Datos!;
+        var segunda = await cliente.PostAsJsonAsync(rutaReservas, new SolicitudReserva(2, "Otra salida", Hoy.AddDays(1), Hoy.AddDays(3)));
+        var prestamoAjeno = await cliente.PostAsJsonAsync(rutaPrestamos, new SolicitudPrestamo(2, "Manada", null, null, Hoy.AddDays(1)));
+        var desdeLaReserva = await cliente.PostAsJsonAsync(rutaPrestamos,
+            new SolicitudPrestamo(3, "Patrulla Pumas", "Salida de patrulla", null, Hoy.AddDays(2), reserva.Id));
+
+        Assert.Equal(HttpStatusCode.Conflict, segunda.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, prestamoAjeno.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, desdeLaReserva.StatusCode);
+    }
+
+    [Fact]
+    public async Task CorteAnual_EntregaElExcel_YNoIncluyeConsumibles()
+    {
+        var (cliente, _) = await NuevoBienAsync();
+        var categoria = (await (await cliente.PostAsJsonAsync("/api/inventario/categorias",
+            new SolicitudCategoria($"Insumos {Guid.NewGuid():N}"[..20]))).LeerAsync<CategoriaDto>()).Datos!;
+        var sinPerecible = await cliente.PostAsJsonAsync("/api/inventario/bienes", new SolicitudBien(
+            "Harina", categoria.Id, 5, null, null, null, null, null, null, "propio", "bueno", null, null, null, "perecible"));
+
+        var corte = await cliente.GetAsync($"/api/inventario/bienes/corte-anual?anio={Hoy.Year - 1}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, sinPerecible.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, corte.StatusCode);
+        Assert.Equal("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", corte.Content.Headers.ContentType?.MediaType);
+    }
 }
