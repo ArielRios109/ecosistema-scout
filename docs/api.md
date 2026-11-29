@@ -152,7 +152,7 @@ Cada sección del resumen viene solo si el rol puede verla (si no, llega en `nul
 |---|---|---|---|
 | GET / PUT | `/api/base/configuracion` | administrador | Datos del grupo y reglas del PGS que cada grupo ajusta |
 
-Valores por defecto (PGS): 32 beneficiarios por unidad, 6 por seisena, 8 por patrulla, comunidad o equipo, ficha médica vigente por 3 meses, egreso a los 18, edad máxima de 21, autorización de imagen y voz por 12 meses y aviso de inscripción impaga a las 2 semanas (este último lo usará Finanzas). La edad máxima debe ser mayor que la de egreso.
+Valores por defecto (PGS): tamaño de unidad y subgrupo por rama en `limitesPorRama` (golondrinas, lobatos, pioneros y caminantes 24 por unidad y 6 por subgrupo; guías y scouts 32 y 8; los subgrupos de golondrinas se llaman colonias), ficha médica vigente por 3 meses, egreso a los 18, edad máxima de 21, autorización de imagen y voz por 12 meses y aviso de inscripción impaga a las 2 semanas (este último lo usará Finanzas). La edad máxima debe ser mayor que la de egreso.
 
 ### Reglas del PGS: avisan, no bloquean
 
@@ -212,11 +212,14 @@ Un registro fuera del alcance responde **404**, como si no existiera, y registra
 | GET | `/api/miembros/beneficiarios/{id}/historial` | admin, dirigente | Movimientos, del más reciente al más antiguo, con quién los registró |
 | GET / POST | `/api/miembros/beneficiarios/{id}/contactos` | admin, dirigente | Contactos de emergencia (máximo 5) |
 | PUT / DELETE | `/api/miembros/beneficiarios/{id}/contactos/{contactoId}` | admin, dirigente | Edita o elimina un contacto |
-| GET / PUT | `/api/miembros/beneficiarios/{id}/ficha-medica` | ver abajo | Ficha médica (se guarda **cifrada**; registra quién la modificó y cada lectura queda en la bitácora) |
+| GET / PUT | `/api/miembros/beneficiarios/{id}/ficha-medica` | ver abajo | Ficha Médica y de Necesidades Emocionales con el **formato oficial de la AGSCH** (se guarda **cifrada**; registra quién la modificó y cada lectura queda en la bitácora) |
+| POST | `/api/miembros/beneficiarios/{id}/ficha-medica/revisar` | RG, AG, RU/AU de la unidad, admin | La deja como revisada (nombre y fecha). Si después cambia su contenido, vuelve a quedar pendiente |
 | GET / POST | `/api/miembros/beneficiarios/{id}/apoderados` | admin, dirigente | Vínculos con apoderados; el primero queda como principal |
 | PUT / DELETE | `/api/miembros/beneficiarios/{id}/apoderados/{apoderadoId}` | admin, dirigente | Cambia parentesco o principal, o desvincula |
 
-**Mínimo acceso a la ficha médica:** la ven y editan administración, el Responsable de Grupo y los voluntarios con un cargo vigente en la unidad del beneficiario; el apoderado la ve (sin editarla) si es de su hijo o hija. Tesorería, la comisión revisora y los dirigentes de otras unidades reciben 403. `BeneficiarioDetalle.puedeVerFicha` indica si quien consulta puede verla.
+**Acceso a la ficha médica (PGS):** la ven y editan solo el apoderado del beneficiario, el Responsable y el Asistente de Grupo, el Responsable y los Asistentes de su unidad y la cuenta de administración técnica. La Secretaría del Consejo administra Talí pero **no** ve datos de salud (aunque su cuenta tenga rol admin). Tesorería, la comisión revisora y los dirigentes de otras unidades reciben 403. `BeneficiarioDetalle.puedeVerFicha` indica si quien consulta puede verla, y la ficha trae `puedeEditar`, `esApoderado` y `puedeRevisar`.
+
+**Formato AGSCH:** `formulario` trae los bloques del formato oficial (datos personales, previsión, antecedentes médicos, enfermedades crónicas, salud mental, historial clínico, condiciones recientes, infectocontagiosas y viajes, vacunas, gineco-obstétrico si aplica, dental, necesidades especiales y las 6 preguntas de regulación emocional, más la fecha de llenado). Las preguntas Sí/No admiten `si`, `no`, `s/i` (sin información) y `n/a` (no aplica); otro valor da 400. Los datos personales, de grupo, zona, distrito y contactos de emergencia no se repiten: vienen en `encabezado` desde Miembros. El PUT recibe `{ formulario, consentimiento }`; si guarda el apoderado, `consentimiento` debe ser `true` (si no, 400) y queda registrado quién y cuándo (`consentimientoPor`, `consentimientoEl`). La inscripción puede seguir enviando los campos cortos (`prevision`, `alergias`…), que se pasan al formato. Al iniciar, la API pasa al formato AGSCH las fichas guardadas antes, sin cambiar su fecha de vigencia.
 
 **Autorización de uso de imagen y voz:** `POST /api/miembros/beneficiarios/{id}/autorizacion-imagen` (fecha opcional, por defecto hoy) y `POST .../autorizacion-imagen/revocar`. `estadoImagen` vale `vigente`, `vencida` (pasaron los meses configurados, 12 por defecto), `revocada` o `sin-autorizacion`, y el listado acepta `aviso=imagen-pendiente`.
 
