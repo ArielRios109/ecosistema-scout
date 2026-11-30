@@ -1,5 +1,5 @@
 .titulo-periodo {
-  font: var(--mat-sys-title-large);
+  font: var(--mat-sys-title-medium);
   &::first-letter {
     text-transform: uppercase;
   }
@@ -30,8 +30,8 @@
 }
 
 .nombre-dia {
-  padding: 8px;
-  font: var(--mat-sys-label-large);
+  padding: 4px 8px;
+  font: var(--mat-sys-label-medium);
   color: var(--mat-sys-on-surface-variant);
   background: var(--mat-sys-surface-container);
 }
@@ -40,8 +40,9 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-height: 112px;
-  padding: 4px;
+  // Compacto: el mes completo cabe sin bajar en un notebook de 1366x768.
+  min-height: 72px;
+  padding: 2px 4px;
   & + .celda {
     border-left: 1px solid var(--mat-sys-outline-variant);
   }
@@ -57,16 +58,16 @@
 }
 
 .semana .celda {
-  min-height: 320px;
+  min-height: 220px;
 }
 
 .numero {
   align-self: flex-start;
-  min-width: 28px;
-  padding: 2px 6px;
-  border-radius: 14px;
+  min-width: 22px;
+  padding: 1px 5px;
+  border-radius: 11px;
   text-align: center;
-  font: var(--mat-sys-label-large);
+  font: var(--mat-sys-label-medium);
 }
 
 .hoy .numero {
@@ -77,10 +78,10 @@
 .evento {
   display: block;
   width: 100%;
-  padding: 2px 6px;
+  padding: 1px 5px;
   border: 0;
-  border-radius: 6px;
-  font: var(--mat-sys-label-medium);
+  border-radius: 5px;
+  font: var(--mat-sys-label-small);
   text-align: left;
   white-space: nowrap;
   overflow: hidden;
@@ -88,7 +89,7 @@
   cursor: pointer;
   .semana & {
     white-space: normal;
-    padding: 6px 8px;
+    padding: 4px 6px;
   }
   &.continua {
     border-top-left-radius: 0;
@@ -165,4 +166,9 @@
       align-self: flex-start;
     }
   }
+}
+
+// Chips de filtro y barra más bajas para que el calendario gane alto.
+.filtros-tipo {
+  --mat-chip-container-height: 28px;
 }
