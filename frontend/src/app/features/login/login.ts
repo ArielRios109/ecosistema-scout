@@ -7,13 +7,13 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth/auth';
-import { FondoLogin } from './fondo-login/fondo-login';
+import { DecoracionScout } from '../../shared/decoracion-scout/decoracion-scout';
 
 @Component({
   selector: 'app-login',
   imports: [
     RouterLink,
-    FondoLogin,
+    DecoracionScout,
     ReactiveFormsModule,
     MatCardModule,
     MatFormFieldModule,
@@ -36,7 +36,7 @@ export class Login {
     password: ['', Validators.required],
   });
 
-  protected ingresar(): void {
+  protected acceder(): void {
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
       return;
