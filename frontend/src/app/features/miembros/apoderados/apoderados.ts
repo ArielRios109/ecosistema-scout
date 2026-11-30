@@ -122,7 +122,7 @@ export class Apoderados implements OnInit {
       .ejecutar(
         {
           titulo: 'Crear cuenta del Portal',
-          mensaje: `Se creará una cuenta para ${apoderado.email} con una contraseña temporal, que deberá cambiar al ingresar.`,
+          mensaje: `Se creará una cuenta para ${apoderado.email} con una contraseña temporal, que deberá cambiar al acceder.`,
           confirmar: 'Crear cuenta',
         },
         () => this.servicio.crearCuenta(apoderado.id),
@@ -144,7 +144,7 @@ export class Apoderados implements OnInit {
       .ejecutar(
         {
           tipo: 'eliminar',
-          titulo: 'Eliminar apoderado',
+          titulo: 'Eliminar apoderada o apoderado',
           mensaje: `Se eliminarán los datos de ${apoderado.nombres} ${apoderado.apellidos}. Esta acción no se puede deshacer.`,
           confirmar: 'Eliminar',
         },

@@ -1,4 +1,6 @@
-<app-fondo-login />
+<div class="fondo-login" aria-hidden="true">
+  <app-decoracion-scout [cantidad]="8" montanas />
+</div>
 <main class="contenedor">
   <mat-card class="tarjeta" appearance="outlined">
     <header class="encabezado flex-col items-center texto-centro">
@@ -9,7 +11,7 @@
 
     <mat-card-content>
       <p class="texto-centro texto-secundario m-0 mt-3">Inicia sesión para continuar</p>
-      <form [formGroup]="formulario" (ngSubmit)="ingresar()" class="flex-col gap-1 mt-3">
+      <form [formGroup]="formulario" (ngSubmit)="acceder()" class="flex-col gap-1 mt-3">
         <mat-form-field appearance="outline">
           <mat-label>Correo electrónico</mat-label>
           <input
@@ -21,7 +23,7 @@
           />
           <mat-icon matPrefix>mail</mat-icon>
           @if (formulario.controls.email.hasError('required')) {
-            <mat-error>Ingresa tu correo.</mat-error>
+            <mat-error>Escribe tu correo.</mat-error>
           } @else if (formulario.controls.email.hasError('email')) {
             <mat-error>El correo no es válido.</mat-error>
           }
@@ -47,11 +49,11 @@
             <mat-icon>{{ verPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
           </button>
           @if (formulario.controls.password.hasError('required')) {
-            <mat-error>Ingresa tu contraseña.</mat-error>
+            <mat-error>Escribe tu contraseña.</mat-error>
           }
         </mat-form-field>
 
-        <button mat-flat-button type="submit" [disabled]="cargando()">Ingresar</button>
+        <button mat-flat-button type="submit" [disabled]="cargando()">Acceder</button>
       </form>
       <div class="texto-centro mt-2">
         <a mat-button routerLink="/">Conocer Talí</a>

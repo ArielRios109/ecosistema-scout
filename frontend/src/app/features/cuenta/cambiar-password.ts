@@ -24,7 +24,7 @@ function coinciden(grupo: AbstractControl): ValidationErrors | null {
 /** Política de contraseñas: 8 caracteres, con mayúscula, minúscula y número (igual que la API). */
 const POLITICA = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 
-/** Cambio de contraseña: voluntario desde el menú de usuario u obligatorio tras ingresar con una temporal. */
+/** Cambio de contraseña: voluntario desde el menú de usuario u obligatorio tras acceder con una temporal. */
 @Component({
   selector: 'app-cambiar-password',
   imports: [
@@ -58,7 +58,7 @@ const POLITICA = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
               autocomplete="current-password"
             />
             @if (formulario.controls.passwordActual.hasError('required')) {
-              <mat-error>Ingresa tu contraseña actual.</mat-error>
+              <mat-error>Escribe tu contraseña actual.</mat-error>
             }
           </mat-form-field>
           <mat-form-field appearance="outline">

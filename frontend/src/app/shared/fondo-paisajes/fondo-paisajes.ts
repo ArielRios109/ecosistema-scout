@@ -36,25 +36,21 @@ const DURACION_ESCENA_MS = 7500;
 const ANTICIPO_PRECARGA_MS = 3000;
 
 /**
- * Fondo de video de la pantalla de inicio de sesión: paisajes de Chile que se alternan con un fundido.
- * - Computador: videos 1080p. Celular: videos 720p (más livianos).
- * - Solo con ahorro de datos o conexión muy lenta se muestran imágenes fijas con un acercamiento lento.
- * - Es decorativo y sin sonido, por eso se reproduce aunque el sistema tenga reducidas las animaciones.
+ * Fondo de video con paisajes de Chile que se alternan con un fundido (portada de la página pública).
+ * - Computador: videos 1080p.
+ * - Con ahorro de datos, conexión muy lenta, celular o "reducir movimiento" se muestran imágenes fijas.
  * - Solo se descarga el primer video al inicio; el siguiente se precarga poco antes de su turno.
  */
 @Component({
-  selector: 'app-fondo-login',
-  templateUrl: './fondo-login.html',
-  styleUrl: './fondo-login.scss',
+  selector: 'app-fondo-paisajes',
+  templateUrl: './fondo-paisajes.html',
+  styleUrl: './fondo-paisajes.scss',
 })
-export class FondoLogin {
+export class FondoPaisajes {
   protected readonly escenas = ESCENAS;
   protected readonly actual = signal(0);
   /** true = videos; false = imágenes fijas (ahorro de datos o conexión lenta). */
   protected readonly conVideo = signal(false);
-  /** Sufijo del archivo de video según el tamaño de pantalla ('' = 1080p, '-720' = 720p). */
-  private sufijo = '';
-
   private readonly videos = viewChildren<ElementRef<HTMLVideoElement>>('video');
 
   protected imagen(escena: Escena): string {
@@ -70,8 +66,9 @@ export class FondoLogin {
       ).connection;
       const conexionLenta =
         !!conexion?.saveData || ['slow-2g', '2g'].includes(conexion?.effectiveType ?? '');
-      this.sufijo = matchMedia('(max-width: 767px)').matches ? '-720' : '';
-      this.conVideo.set(!conexionLenta);
+      const reducirMovimiento = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const celular = matchMedia('(max-width: 767px)').matches;
+      this.conVideo.set(!conexionLenta && !reducirMovimiento && !celular);
 
       let precarga: ReturnType<typeof setTimeout> | undefined;
       let intervalo: ReturnType<typeof setInterval> | undefined;
@@ -131,7 +128,7 @@ export class FondoLogin {
     if (!video) return undefined;
     video.muted = true; // necesario para la reproducción automática en todos los navegadores
     if (!video.src) {
-      video.src = `${CARPETA}${this.escenas[indice].nombre}${this.sufijo}.webm`;
+      video.src = `${CARPETA}${this.escenas[indice].nombre}.webm`;
       video.preload = 'auto';
     }
     return video;

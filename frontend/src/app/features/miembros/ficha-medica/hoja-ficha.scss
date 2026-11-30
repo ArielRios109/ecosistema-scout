@@ -1,0 +1,182 @@
+// Hoja con la apariencia del formato oficial (papel, bloques numerados y tablas)
+.hoja {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 40px 48px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 8px;
+  background-color: var(--mat-sys-surface-container-lowest);
+  color: var(--mat-sys-on-surface);
+  box-shadow: var(--mat-sys-level1);
+}
+
+.hoja-cabecera {
+  margin-bottom: 24px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--mat-sys-primary);
+  text-align: center;
+  h2 {
+    font: var(--mat-sys-headline-small);
+    color: var(--mat-sys-primary);
+  }
+}
+
+.institucion {
+  font: var(--mat-sys-label-large);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.nota {
+  margin-top: 4px;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.bloque {
+  margin-bottom: 20px;
+  break-inside: avoid;
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 6px 12px;
+    border-radius: 6px 6px 0 0;
+    font: var(--mat-sys-title-small);
+    background-color: var(--mat-sys-primary-container);
+    color: var(--mat-sys-on-primary-container);
+  }
+}
+
+.numero {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font: var(--mat-sys-label-medium);
+  background-color: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-top: 0;
+}
+
+tr + tr {
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+th {
+  width: 38%;
+  padding: 8px 12px;
+  font: var(--mat-sys-body-medium);
+  font-weight: 500;
+  text-align: left;
+  vertical-align: top;
+  background-color: var(--mat-sys-surface-container-low);
+}
+
+td {
+  padding: 4px 12px;
+  font: var(--mat-sys-body-medium);
+  vertical-align: middle;
+}
+
+.detalle th {
+  font-weight: 400;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// Datos que vienen de Miembros: no se escriben aquí
+.fijo {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.respuesta {
+  white-space: pre-line;
+}
+
+// Campo de texto como una línea sobre el papel
+.linea {
+  width: 100%;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px dashed var(--mat-sys-outline);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  resize: none;
+  outline: none;
+  &:focus {
+    border-bottom: 2px solid var(--mat-sys-primary);
+  }
+  &::placeholder {
+    color: var(--mat-sys-outline);
+  }
+}
+
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+}
+
+.casillas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.firmas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 32px;
+  div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+
+.etiqueta-firma {
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.linea-firma {
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--mat-sys-outline);
+}
+
+@media (max-width: 599px) {
+  .hoja {
+    padding: 20px 12px;
+  }
+  // En el celular cada fila pasa a una columna: la pregunta arriba y la respuesta abajo
+  tr {
+    display: flex;
+    flex-direction: column;
+  }
+  th {
+    width: auto;
+  }
+  .casillas,
+  .firmas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media print {
+  .hoja {
+    max-width: none;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+}

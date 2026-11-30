@@ -79,7 +79,7 @@ import { DatosVinculoDialogo, ResultadoVinculo, VinculoDialogo } from './vinculo
           </mat-card-content>
         </mat-card>
       } @empty {
-        <p class="texto-secundario">Aún no tiene apoderados vinculados.</p>
+        <p class="texto-secundario">Aún no tiene apoderadas ni apoderados vinculados.</p>
       }
     </div>
   `,
@@ -155,7 +155,7 @@ export class ApoderadosBeneficiario {
     this.confirmacion
       .ejecutar(
         {
-          titulo: 'Desvincular apoderado',
+          titulo: 'Desvincular apoderada o apoderado',
           mensaje: `${vinculo.nombre} dejará de ser apoderado de ${this.nombre()}. Sus datos se conservan.`,
           confirmar: 'Desvincular',
           peligroso: true,

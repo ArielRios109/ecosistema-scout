@@ -46,8 +46,9 @@ public static class TiposEvento
 {
     public const string Salida = "salida";
     public const string Excursion = "excursion";
+    public const string Campamento = "campamento";
 
-    public static readonly IReadOnlyList<string> Todos = ["dia-actividades", Salida, Excursion, "campamento", "especial"];
+    public static readonly IReadOnlyList<string> Todos = ["dia-actividades", Salida, Excursion, Campamento, "especial"];
 }
 
 public static class EstadosEvento

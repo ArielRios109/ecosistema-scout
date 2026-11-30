@@ -32,7 +32,7 @@ export class ResumenInicioService {
   private readonly auth = inject(Auth);
 
   readonly resumen = signal<ResumenInicio | null>(null);
-  /** Eventos de los próximos 15 días (los del Art. 65). */
+  /** Eventos de los próximos 15 días (los del Art. 71). */
   readonly proximos = signal<Evento[]>([]);
 
   cargar(): void {
@@ -180,8 +180,8 @@ export class ResumenInicioService {
       cantidad: porInformar,
       texto:
         porInformar === 1
-          ? 'salida en menos de 15 días: infórmala al distrito (Art. 65)'
-          : 'salidas en menos de 15 días: infórmalas al distrito (Art. 65)',
+          ? 'salida en menos de 15 días: infórmala al distrito (Art. 71)'
+          : 'salidas en menos de 15 días: infórmalas al distrito (Art. 71)',
       icono: 'campaign',
       grave: false,
       enlace: '/eventos',

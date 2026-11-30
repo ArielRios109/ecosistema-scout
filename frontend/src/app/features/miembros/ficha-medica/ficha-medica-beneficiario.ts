@@ -11,6 +11,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatStepperModule } from '@angular/material/stepper';
+import { HojaFicha, Valor } from './hoja-ficha';
 import { FichaAgsch, FichaMedica } from '../miembros.models';
 import { FichaMedicaService } from '../miembros.service';
 import {
@@ -18,11 +19,8 @@ import {
   CampoFicha,
   muestraDetalle,
   RESPUESTAS_SI_NO,
-  TEXTO_RESPUESTA,
   todosLosCampos,
 } from './ficha-agsch';
-
-type Valor = string | string[] | null;
 
 /**
  * Ficha Médica y de Necesidades Emocionales con el formato oficial de la AGSCH. Se lee por bloques y se edita en un
@@ -44,6 +42,7 @@ type Valor = string | string[] | null;
     MatInputModule,
     MatSelectModule,
     MatStepperModule,
+    HojaFicha,
   ],
   templateUrl: './ficha-medica-beneficiario.html',
   styleUrl: './ficha-medica-beneficiario.scss',
@@ -54,6 +53,12 @@ export class FichaMedicaBeneficiario {
   private readonly servicio = inject(FichaMedicaService);
   protected readonly ficha = signal<FichaMedica | null>(null);
   protected readonly editando = signal(false);
+  /** Hoja con el formato oficial en computador; pasos en el celular. */
+  protected readonly vista = signal<'documento' | 'pasos'>(
+    typeof matchMedia === 'function' && matchMedia('(min-width: 768px)').matches
+      ? 'documento'
+      : 'pasos',
+  );
   protected readonly bloques = BLOQUES_FICHA;
   protected readonly respuestas = RESPUESTAS_SI_NO;
   protected readonly muestraDetalle = muestraDetalle;
@@ -68,7 +73,7 @@ export class FichaMedicaBeneficiario {
     ),
   );
   protected readonly consentimiento = new FormControl(false, { nonNullable: true });
-  private readonly valores = toSignal(this.formulario.valueChanges, {
+  protected readonly valores = toSignal(this.formulario.valueChanges, {
     initialValue: this.formulario.getRawValue(),
   });
   private readonly conConsentimiento = toSignal(this.consentimiento.valueChanges, {
@@ -87,24 +92,6 @@ export class FichaMedicaBeneficiario {
   protected valor(clave: string): Valor {
     return (this.valores()[clave] as Valor) ?? null;
   }
-
-  /** Respuesta en texto para la vista de lectura (null si no se respondió). */
-  protected texto(campo: CampoFicha, formulario: FichaAgsch): string | null {
-    const valor = formulario[campo.clave];
-    if (valor == null || valor === '' || (Array.isArray(valor) && !valor.length)) return null;
-    if (Array.isArray(valor)) {
-      return valor.map((v) => campo.opciones?.find((o) => o.valor === v)?.etiqueta ?? v).join(', ');
-    }
-    if (campo.tipo === 'sino') return TEXTO_RESPUESTA[valor] ?? valor;
-    return campo.opciones?.find((o) => o.valor === valor)?.etiqueta ?? valor;
-  }
-
-  /** Bloques con al menos una respuesta, para no mostrar secciones vacías. */
-  protected readonly bloquesConDatos = computed(() => {
-    const f = this.ficha()?.formulario;
-    if (!f) return [];
-    return this.bloques.filter((b) => todosLosCampos(b.campos).some((c) => this.texto(c, f)));
-  });
 
   protected editar(): void {
     const actual = this.ficha()?.formulario ?? {};
@@ -140,6 +127,16 @@ export class FichaMedicaBeneficiario {
         this.ficha.set(f);
         this.editando.set(false);
       });
+  }
+
+  /** Hay cambios en la ficha que aún no se guardan. */
+  tieneCambiosSinGuardar(): boolean {
+    return this.editando() && this.formulario.dirty;
+  }
+
+  /** Imprime solo la hoja (o la guarda como PDF desde el diálogo de impresión). */
+  protected imprimir(): void {
+    window.print();
   }
 
   protected revisar(): void {

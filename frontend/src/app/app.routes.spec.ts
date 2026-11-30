@@ -36,15 +36,19 @@ describe('Rutas públicas', () => {
     expect(await navegar('/', false)).toBe('/');
   });
 
-  it('la ruta antigua del login lleva a /ingresar', async () => {
-    expect(await navegar('/login', false)).toBe('/ingresar');
+  it('la ruta antigua /login lleva a /acceder', async () => {
+    expect(await navegar('/login', false)).toBe('/acceder');
   });
 
-  it('sin sesión, una ruta protegida lleva a /ingresar', async () => {
-    expect(await navegar('/miembros', false)).toBe('/ingresar');
+  it('la ruta antigua /ingresar lleva a /acceder', async () => {
+    expect(await navegar('/ingresar', false)).toBe('/acceder');
   });
 
-  it('con sesión, /ingresar lleva al inicio', async () => {
-    expect(await navegar('/ingresar', true)).toBe('/inicio');
+  it('sin sesión, una ruta protegida lleva a /acceder', async () => {
+    expect(await navegar('/miembros', false)).toBe('/acceder');
+  });
+
+  it('con sesión, /acceder lleva al inicio', async () => {
+    expect(await navegar('/acceder', true)).toBe('/inicio');
   });
 });

@@ -74,3 +74,18 @@ mat-chip-listbox {
 .paso {
   padding-top: 16px;
 }
+
+.selector-vista mat-icon {
+  margin-right: 4px;
+  vertical-align: middle;
+}
+// Guardar siempre a la vista mientras se llena la ficha
+.barra-guardar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  justify-content: flex-end;
+  padding: 12px 0;
+  background-color: var(--mat-sys-surface);
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}

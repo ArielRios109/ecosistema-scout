@@ -3,7 +3,7 @@
     <mat-icon>menu</mat-icon>
   </button>
   <a class="marca" routerLink="/inicio" aria-label="Talí, ir al inicio">
-    <img class="logo" src="img/tali-logo.svg" alt="" width="40" height="34" />
+    <img class="logo" src="img/tali-logo.svg" alt="" width="54" height="46" />
     <span class="titulo fuente-marca">Talí</span>
   </a>
   @if (grupo(); as g) {
@@ -14,32 +14,22 @@
   @if (auth.usuario(); as usuario) {
     <button
       mat-icon-button
-      [matMenuTriggerFor]="menuAlertas"
+      [matMenuTriggerFor]="menuNotificaciones"
+      #disparador="matMenuTrigger"
       [attr.aria-label]="
-        alertas().length
-          ? 'Alertas: ' + alertas().length + ' pendientes'
-          : 'Alertas: sin pendientes'
+        sinLeer() ? 'Notificaciones: ' + sinLeer() + ' sin leer' : 'Notificaciones'
       "
     >
       <mat-icon
-        [matBadge]="alertas().length"
-        [matBadgeHidden]="!alertas().length"
+        [matBadge]="sinLeer()"
+        [matBadgeHidden]="!sinLeer()"
         matBadgeSize="small"
         aria-hidden="false"
         >notifications</mat-icon
       >
     </button>
-    <mat-menu #menuAlertas="matMenu" class="menu-alertas">
-      @for (a of alertas(); track a.texto) {
-        <a mat-menu-item [routerLink]="a.enlace" [queryParams]="a.parametros">
-          <app-icono matMenuItemIcon [nombre]="a.icono" />
-          <span
-            ><strong>{{ a.cantidad }}</strong> {{ a.texto }}</span
-          >
-        </a>
-      } @empty {
-        <div mat-menu-item disabled>No hay alertas pendientes.</div>
-      }
+    <mat-menu #menuNotificaciones="matMenu" class="menu-notificaciones" xPosition="before">
+      <app-panel-notificaciones (elegida)="disparador.closeMenu()" />
     </mat-menu>
     <button
       mat-button

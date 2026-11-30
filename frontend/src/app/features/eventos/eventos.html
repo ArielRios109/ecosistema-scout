@@ -32,7 +32,7 @@
   </mat-button-toggle-group>
 </div>
 
-<mat-chip-set class="mb-3" aria-label="Filtrar por tipo">
+<mat-chip-set class="mb-2 filtros-tipo" aria-label="Filtrar por tipo">
   @for (t of tipos; track t.valor) {
     <mat-chip-option
       [selected]="tiposVisibles().includes(t.valor)"
@@ -95,7 +95,7 @@
           >
             <span class="numero" [attr.aria-label]="tituloDia(dia)">{{ dia.getDate() }}</span>
             @let eventos = delDia(dia);
-            @for (e of vista() === 'mes' ? eventos.slice(0, 3) : eventos; track e.id) {
+            @for (e of vista() === 'mes' ? eventos.slice(0, 2) : eventos; track e.id) {
               <button
                 type="button"
                 class="evento"
@@ -115,8 +115,8 @@
                 }
               </button>
             }
-            @if (vista() === 'mes' && eventos.length > 3) {
-              <span class="mas">+{{ eventos.length - 3 }} más</span>
+            @if (vista() === 'mes' && eventos.length > 2) {
+              <span class="mas">+{{ eventos.length - 2 }} más</span>
             }
           </div>
         }

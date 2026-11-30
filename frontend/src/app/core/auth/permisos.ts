@@ -29,7 +29,7 @@ export const NOMBRE_ROL: Record<string, string> = {
   administrador: 'Administración',
   tesoreria: 'Tesorería',
   dirigente: 'Dirigente',
-  apoderado: 'Apoderado',
+  apoderado: 'Familia',
   revisor: 'Comisión revisora',
 };
 

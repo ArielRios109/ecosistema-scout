@@ -51,7 +51,7 @@ export type ResultadoApoderadoDialogo =
           decorativo
         />
       }
-      {{ apoderado ? 'Editar apoderado' : 'Nuevo apoderado' }}
+      {{ apoderado ? 'Editar apoderada o apoderado' : 'Nueva apoderada o apoderado' }}
     </h2>
     <mat-dialog-content>
       <form

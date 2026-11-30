@@ -3,6 +3,26 @@
   height: 100%;
 }
 
+// Fondo fijo del tema con la decoración scout (los paisajes en video quedaron en la página pública).
+.fondo-login {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(
+      circle at 15% 20%,
+      color-mix(in srgb, var(--mat-sys-primary-container) 70%, transparent),
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 85% 80%,
+      color-mix(in srgb, var(--mat-sys-tertiary-container) 60%, transparent),
+      transparent 45%
+    ),
+    var(--mat-sys-surface-container-low);
+  --opacidad-decoracion: 0.22;
+}
+
 .contenedor {
   position: relative;
   z-index: 1;
@@ -13,7 +33,7 @@
   box-sizing: border-box;
 }
 
-// Tarjeta semitransparente con desenfoque para leerse bien sobre el fondo
+// Tarjeta semitransparente con desenfoque sobre el fondo decorado
 .tarjeta {
   width: 100%;
   max-width: 400px;

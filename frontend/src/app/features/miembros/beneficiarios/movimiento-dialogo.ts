@@ -32,7 +32,7 @@ export interface DatosMovimientoDialogo {
   ],
   providers: [proveerFechas()],
   template: `
-    <h2 mat-dialog-title>{{ esRetiro ? 'Retirar beneficiario' : 'Reingresar beneficiario' }}</h2>
+    <h2 mat-dialog-title>{{ esRetiro ? 'Registrar retiro' : 'Registrar reingreso' }}</h2>
     <mat-dialog-content>
       <p class="m-0 mb-3">
         {{ datos.beneficiario.nombres }} {{ datos.beneficiario.apellidos }}

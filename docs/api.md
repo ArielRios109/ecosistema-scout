@@ -291,7 +291,7 @@ Actividades del grupo o de una o más unidades: `dia-actividades`, `salida`, `ex
 
 **Alcance:** RG, AG y administración ven y gestionan todo. RU y AU crean y editan los eventos de sus unidades (no los de grupo ni los compartidos con otra unidad: 403) y ven además los de grupo. El apoderado ve, en solo lectura, los de grupo y los de las unidades de sus hijos, salvo los que aún están en preparación. Tesorería y la comisión revisora solo consultan. Cada evento trae `puedeEditar`.
 
-**Art. 65:** una salida o excursión en preparación o confirmada que empieza en menos de 15 días trae `aviso` ("Recuerda informar la salida al distrito con 15 días de anticipación (Art. 65)."); el aviso no impide guardar.
+**Art. 71:** una salida, excursión o campamento en preparación o confirmado que empieza en menos de 15 días trae `aviso` (informar la salida al distrito con 15 días consecutivos de anticipación, con el lugar y un contacto de emergencia; en excursiones y campamentos, también a Bomberos, CONAF y al servicio de salud); el aviso no impide guardar.
 
 ### Módulos en construcción
 

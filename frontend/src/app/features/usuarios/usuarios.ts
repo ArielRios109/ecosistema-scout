@@ -132,8 +132,8 @@ export class Usuarios implements OnInit {
         {
           titulo: activar ? 'Activar usuario' : 'Desactivar usuario',
           mensaje: activar
-            ? `${usuario.nombre} podrá volver a ingresar a Talí.`
-            : `${usuario.nombre} ya no podrá ingresar a Talí. Sus datos y su historial se conservan.`,
+            ? `${usuario.nombre} podrá volver a acceder a Talí.`
+            : `${usuario.nombre} ya no podrá acceder a Talí. Sus datos y su historial se conservan.`,
           confirmar: activar ? 'Activar' : 'Desactivar',
           peligroso: !activar,
         },
@@ -147,7 +147,7 @@ export class Usuarios implements OnInit {
       .ejecutar(
         {
           titulo: 'Restablecer contraseña',
-          mensaje: `Se generará una contraseña temporal para ${usuario.nombre}, que deberá cambiarla al ingresar.`,
+          mensaje: `Se generará una contraseña temporal para ${usuario.nombre}, que deberá cambiarla al acceder.`,
           confirmar: 'Restablecer',
         },
         () => this.servicio.restablecerPassword(usuario.id),

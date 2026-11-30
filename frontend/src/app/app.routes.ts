@@ -11,13 +11,14 @@ export const routes: Routes = [
     title: 'Talí · Gestión para grupos scout',
   },
   {
-    path: 'ingresar',
+    path: 'acceder',
     loadComponent: () => import('./features/login/login').then((m) => m.Login),
     canActivate: [invitadoGuard],
-    title: 'Ingresar · Talí',
+    title: 'Acceder · Talí',
   },
-  // La ruta antigua del login sigue funcionando.
-  { path: 'login', redirectTo: 'ingresar' },
+  // Las rutas antiguas del login siguen funcionando.
+  { path: 'ingresar', redirectTo: 'acceder' },
+  { path: 'login', redirectTo: 'acceder' },
   {
     path: '',
     loadComponent: () => import('./layout/shell/shell').then((m) => m.Shell),
@@ -86,6 +87,7 @@ export const routes: Routes = [
       // Sin rolGuard: el apoderado llega desde su inicio; la API decide quién puede ver cada ficha.
       {
         path: 'ficha-medica/:id',
+        canDeactivate: [cambiosSinGuardarGuard],
         loadComponent: () =>
           import('./features/miembros/ficha-medica/ficha-medica-pagina').then(
             (m) => m.FichaMedicaPagina,

@@ -16,7 +16,7 @@ import { UsuarioConPasswordTemporal } from './usuarios.service';
       <p class="m-0">
         Comparte esta contraseña con <strong>{{ datos.usuario.nombre }}</strong> ({{
           datos.usuario.email
-        }}). Al ingresar, el sistema le pedirá crear su propia contraseña.
+        }}). Al acceder, el sistema le pedirá crear su propia contraseña.
       </p>
       <div class="clave flex items-center justify-between gap-2 mt-3 p-3">
         <code>{{ datos.passwordTemporal }}</code>

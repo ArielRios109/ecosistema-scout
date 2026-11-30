@@ -1,5 +1,5 @@
 :host {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 0;
   overflow: hidden;
@@ -26,6 +26,9 @@
   // Imágenes fijas (ahorro de datos): acercamiento lento tipo Ken Burns
   &.fija.activa {
     animation: acercar 9s ease-out forwards;
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
   }
 }
 
@@ -49,7 +52,8 @@
 .lugar {
   position: absolute;
   left: 32px;
-  bottom: 24px;
+  // Sobre la ola que cierra la portada.
+  bottom: 96px;
   margin: 0;
   display: flex;
   flex-direction: column;
@@ -87,7 +91,7 @@
   .lugar {
     left: 0;
     right: 0;
-    bottom: 16px;
+    bottom: 72px;
     align-items: center;
     text-align: center;
     padding-inline: 16px;

@@ -55,7 +55,7 @@ public class AutenticacionTests(FabricaApiPruebas fabrica) : IClassFixture<Fabri
         var cuerpo = await respuesta.Content.ReadFromJsonAsync<ResponseData<object>>();
         Assert.False(cuerpo!.Exito);
         Assert.Contains("El correo no es válido.", cuerpo.Errores!);
-        Assert.Contains("Ingresa tu contraseña.", cuerpo.Errores!);
+        Assert.Contains("Escribe tu contraseña.", cuerpo.Errores!);
     }
 
     [Fact]

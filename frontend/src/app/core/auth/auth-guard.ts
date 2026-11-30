@@ -7,7 +7,7 @@ import { Modulo, puedeVerModulo } from './permisos';
 /** Solo deja entrar a las rutas protegidas si hay una sesión iniciada. */
 export const authGuard: CanActivateFn = () => {
   const auth = inject(Auth);
-  return auth.autenticado() ? true : inject(Router).createUrlTree(['/ingresar']);
+  return auth.autenticado() ? true : inject(Router).createUrlTree(['/acceder']);
 };
 
 /** Evita mostrar la pantalla de login si ya hay una sesión iniciada. */

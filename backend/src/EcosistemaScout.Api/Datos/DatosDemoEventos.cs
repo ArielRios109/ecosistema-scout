@@ -5,7 +5,7 @@ namespace EcosistemaScout.Api.Datos;
 
 /// <summary>
 /// Calendario ficticio para desarrollo: actividades de grupo y de unidades alrededor de la fecha actual (pasadas,
-/// próximas y una salida dentro de los 15 días del Art. 65). Se carga después de Miembros y una sola vez.
+/// próximas y una salida dentro de los 15 días del Art. 71). Se carga después de Miembros y una sola vez.
 /// </summary>
 public class DatosDemoEventos(AppDbContext db, ILogger<DatosDemoEventos> log)
 {

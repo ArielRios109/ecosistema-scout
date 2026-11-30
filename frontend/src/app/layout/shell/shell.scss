@@ -8,6 +8,9 @@
   position: relative;
   z-index: 2;
   gap: 8px;
+  // Barra un poco más alta para que la marca tenga presencia.
+  --mat-toolbar-standard-height: 72px;
+  --mat-toolbar-mobile-height: 64px;
   // Barra clara (superficie) con el logo a color
   background: var(--mat-sys-surface-container);
   color: var(--mat-sys-on-surface);
@@ -27,14 +30,23 @@
 }
 
 .logo {
-  height: 34px;
+  height: 46px;
   width: auto;
 }
 
 .titulo {
-  font-size: 24px;
+  font-size: 32px;
   line-height: 1;
   color: var(--mat-sys-primary);
+}
+
+@media (max-width: 599px) {
+  .logo {
+    height: 38px;
+  }
+  .titulo {
+    font-size: 26px;
+  }
 }
 
 .grupo {
