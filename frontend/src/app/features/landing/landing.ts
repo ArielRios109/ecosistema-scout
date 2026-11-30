@@ -14,6 +14,8 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth/auth';
+import { DecoracionScout } from '../../shared/decoracion-scout/decoracion-scout';
+import { FondoPaisajes } from '../../shared/fondo-paisajes/fondo-paisajes';
 
 interface Tarjeta {
   titulo: string;
@@ -25,6 +27,7 @@ interface Tarjeta {
 }
 
 interface Funcion {
+  icono: string;
   titulo: string;
   texto: string;
   imagen: string;
@@ -39,9 +42,6 @@ interface Rol {
   puntos: string[];
 }
 
-/** Paisaje de fondo de la franja final (el mismo del inicio de sesión). */
-const FONDO_CIERRE = 'fondos/login/torres-del-paine';
-
 /**
  * Página pública de Talí: qué es, cómo se ve, a quién sirve, cómo protege los datos y cómo pedir una demo.
  * Las imágenes del producto son capturas con datos de demostración.
@@ -55,16 +55,18 @@ const FONDO_CIERRE = 'fondos/login/torres-del-paine';
     MatChipsModule,
     MatExpansionModule,
     MatIconModule,
+    FondoPaisajes,
+    DecoracionScout,
   ],
   templateUrl: './landing.html',
-  styleUrl: './landing.scss',
+  styleUrls: ['./landing.scss', './landing-secciones.scss'],
 })
 export class Landing {
   private readonly auth = inject(Auth);
 
-  /** Con una sesión abierta, "Ingresar" lleva directo al inicio. */
-  protected readonly destinoIngresar = computed(() =>
-    this.auth.autenticado() ? '/inicio' : '/ingresar',
+  /** Con una sesión abierta, "Acceder" lleva directo al inicio. */
+  protected readonly destinoAcceder = computed(() =>
+    this.auth.autenticado() ? '/inicio' : '/acceder',
   );
 
   /** Correo de demo sin destinatario fijo ni datos personales: el grupo lo envía desde su propio correo. */
@@ -75,9 +77,22 @@ export class Landing {
     encodeURIComponent('Hola, somos del grupo scout ___ y nos gustaría ver una demo de Talí.');
 
   protected readonly anio = new Date().getFullYear();
-  protected readonly imagenCierre = `${FONDO_CIERRE}.webp`;
-  /** El video de la franja final solo se usa en computador y si no se pidió reducir el movimiento. */
-  protected readonly videoCierre = signal<string | null>(null);
+  /** La barra es transparente sobre la portada y toma color al bajar. */
+  protected readonly sobrePortada = signal(true);
+
+  /** Paisajes de Chile (Pexels) para las franjas con parallax. */
+  protected readonly paisajes = [
+    { imagen: 'fondos/login/atacama.webp', lugar: 'Desierto de Atacama' },
+    { imagen: 'fondos/login/volcan-osorno.webp', lugar: 'Volcán Osorno' },
+    { imagen: 'fondos/login/costa-algarrobo.webp', lugar: 'Costa de Algarrobo' },
+  ];
+
+  protected readonly cifras = [
+    { valor: 6, texto: 'ramas con sus subgrupos', icono: 'diversity_3' },
+    { valor: 15, texto: 'bloques de la ficha AGSCH', icono: 'medical_information' },
+    { valor: 13, texto: 'cargos del Reglamento', icono: 'badge' },
+    { valor: 5, texto: 'roles con su propio acceso', icono: 'shield_person' },
+  ];
 
   protected readonly navegacion = [
     { id: 'producto', texto: 'Producto' },
@@ -106,6 +121,7 @@ export class Landing {
 
   protected readonly funciones: Funcion[] = [
     {
+      icono: 'medical_information',
       titulo: 'La ficha médica oficial, completa y protegida',
       texto: 'El formato de la AGSCH, por pasos, que el apoderado llena desde su celular.',
       imagen: 'img/landing/ficha.webp',
@@ -117,6 +133,7 @@ export class Landing {
       ],
     },
     {
+      icono: 'calendar_month',
       titulo: 'Las actividades del grupo en un calendario',
       texto: 'Días de actividades, salidas, excursiones y campamentos del grupo y de cada unidad.',
       imagen: 'img/landing/eventos.webp',
@@ -128,6 +145,7 @@ export class Landing {
       ],
     },
     {
+      icono: 'inventory_2',
       titulo: 'El material del grupo, siempre ubicable',
       texto: 'Ítems del grupo y de cada unidad, préstamos, reservas y bajas.',
       imagen: 'img/landing/inventario.webp',
@@ -325,29 +343,48 @@ export class Landing {
 
     afterNextRender(() => {
       const reducir = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (!reducir && matchMedia('(min-width: 768px)').matches) {
-        this.videoCierre.set(`${FONDO_CIERRE}.webm`);
-      }
 
-      // Las secciones aparecen suavemente al bajar (sin animación si se pidió reducir el movimiento).
+      // Barra transparente mientras se ve la portada.
+      const alBajar = () => this.sobrePortada.set(window.scrollY < 80);
+      window.addEventListener('scroll', alBajar, { passive: true });
+      destroyRef.onDestroy(() => window.removeEventListener('scroll', alBajar));
+
       const elementos = host.querySelectorAll<HTMLElement>('.aparece');
+      const contadores = host.querySelectorAll<HTMLElement>('.contador');
       if (reducir || !('IntersectionObserver' in window)) {
         elementos.forEach((e) => e.classList.add('visible'));
         return;
       }
+      contadores.forEach((c) => (c.textContent = '0'));
+
+      // Las secciones y tarjetas aparecen escalonadas al bajar; las cifras cuentan desde cero.
       const observador = new IntersectionObserver(
         (entradas) =>
           entradas
             .filter((e) => e.isIntersecting)
             .forEach((e) => {
-              e.target.classList.add('visible');
-              observador.unobserve(e.target);
+              const elemento = e.target as HTMLElement;
+              elemento.classList.add('visible');
+              elemento.querySelectorAll<HTMLElement>('.contador').forEach((c) => this.contar(c));
+              observador.unobserve(elemento);
             }),
         { threshold: 0.15 },
       );
       elementos.forEach((e) => observador.observe(e));
       destroyRef.onDestroy(() => observador.disconnect());
     });
+  }
+
+  /** Sube el número de 0 a su valor en poco menos de un segundo. */
+  private contar(elemento: HTMLElement): void {
+    const final = Number(elemento.dataset['valor']);
+    const inicio = performance.now();
+    const paso = (ahora: number) => {
+      const avance = Math.min(1, (ahora - inicio) / 900);
+      elemento.textContent = String(Math.round(final * (1 - Math.pow(1 - avance, 3))));
+      if (avance < 1) requestAnimationFrame(paso);
+    };
+    requestAnimationFrame(paso);
   }
 
   protected irA(id: string, evento: Event): void {
