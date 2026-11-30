@@ -1,11 +1,9 @@
 import { Routes } from '@angular/router';
-import { EnConstruccion } from '../../shared/en-construccion/en-construccion';
 
-/** Rutas del módulo Portal de pagos (se carga solo cuando se visita). */
+/** Rutas del módulo Portal de pagos (se carga solo cuando se visita). Por ahora funciona con datos de demostración. */
 export const PORTAL_ROUTES: Routes = [
   {
     path: '',
-    component: EnConstruccion,
-    data: { titulo: 'Portal de pagos', icono: 'payments' },
+    loadComponent: () => import('./portal').then((m) => m.Portal),
   },
 ];

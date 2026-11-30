@@ -20,10 +20,10 @@ public class AutorizacionTests(FabricaApiPruebas fabrica) : IClassFixture<Fabric
     [InlineData("tesoreria@demo.cl", "inventario/bienes", HttpStatusCode.OK)]
     [InlineData("tesoreria@demo.cl", "finanzas", HttpStatusCode.OK)]
     [InlineData("tesoreria@demo.cl", "portal", HttpStatusCode.OK)]
-    // Dirigente: miembros e inventario
+    // Dirigente: miembros, inventario y finanzas (RG y Presidencia aprueban; RU y AU ven su unidad)
     [InlineData("dirigente@demo.cl", "miembros/unidades", HttpStatusCode.OK)]
     [InlineData("dirigente@demo.cl", "inventario/bienes", HttpStatusCode.OK)]
-    [InlineData("dirigente@demo.cl", "finanzas", HttpStatusCode.Forbidden)]
+    [InlineData("dirigente@demo.cl", "finanzas", HttpStatusCode.OK)]
     [InlineData("dirigente@demo.cl", "portal", HttpStatusCode.Forbidden)]
     // Apoderado: solo portal
     [InlineData("apoderado@demo.cl", "miembros/unidades", HttpStatusCode.Forbidden)]
