@@ -15,7 +15,14 @@ html {
         primary: tema.$primary-palette,
         tertiary: tema.$tertiary-palette,
       ),
-      typography: Roboto,
+      // Nunito Sans: la tipografía institucional del Kit Digital de la AGSCH.
+      typography: (
+        brand-family: 'Nunito Sans',
+        plain-family: 'Nunito Sans',
+        bold-weight: 800,
+        medium-weight: 600,
+        regular-weight: 400,
+      ),
       density: 0,
     )
   );
@@ -34,14 +41,14 @@ body {
   margin: 0;
   height: 100%;
 }
-// Tipografía de marca: Nunito solo para el nombre "Talí" y su subtítulo (el resto de la app usa Roboto).
+// Títulos y nombre de marca en Nunito Sans extra negrita, como los títulos del Kit Digital AGSCH.
 .fuente-marca {
-  font-family: 'Nunito', sans-serif;
+  font-family: 'Nunito Sans', sans-serif;
   font-weight: 800;
 }
 
 .fuente-marca-sub {
-  font-family: 'Nunito', sans-serif;
+  font-family: 'Nunito Sans', sans-serif;
   font-weight: 700;
 }
 
