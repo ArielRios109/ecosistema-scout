@@ -72,8 +72,8 @@ export interface ResultadoUsuarioDialogo {
         </mat-form-field>
         @if (!datos.usuario) {
           <p class="texto-secundario m-0 mt-2">
-            Se generará una contraseña temporal que la persona deberá cambiar al ingresar por
-            primera vez.
+            Se generará una contraseña temporal que la persona deberá cambiar al acceder por primera
+            vez.
           </p>
         }
       </form>

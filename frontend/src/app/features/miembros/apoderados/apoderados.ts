@@ -122,7 +122,7 @@ export class Apoderados implements OnInit {
       .ejecutar(
         {
           titulo: 'Crear cuenta del Portal',
-          mensaje: `Se creará una cuenta para ${apoderado.email} con una contraseña temporal, que deberá cambiar al ingresar.`,
+          mensaje: `Se creará una cuenta para ${apoderado.email} con una contraseña temporal, que deberá cambiar al acceder.`,
           confirmar: 'Crear cuenta',
         },
         () => this.servicio.crearCuenta(apoderado.id),

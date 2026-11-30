@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore;
 namespace EcosistemaScout.Api.Modulos.Base.Autenticacion;
 
 public record SolicitudLogin(
-    [Required(ErrorMessage = "Ingresa tu correo.")][EmailAddress(ErrorMessage = "El correo no es válido.")][MaxLength(120, ErrorMessage = "El correo admite hasta 120 caracteres.")] string Email,
-    [Required(ErrorMessage = "Ingresa tu contraseña.")][MaxLength(100, ErrorMessage = "La contraseña admite hasta 100 caracteres.")] string Password);
+    [Required(ErrorMessage = "Escribe tu correo.")][EmailAddress(ErrorMessage = "El correo no es válido.")][MaxLength(120, ErrorMessage = "El correo admite hasta 120 caracteres.")] string Email,
+    [Required(ErrorMessage = "Escribe tu contraseña.")][MaxLength(100, ErrorMessage = "La contraseña admite hasta 100 caracteres.")] string Password);
 
 /// <param name="Cargo">Cargo vigente principal para mostrar en la barra (ej.: "RU · Tropa Lautaro"); null si no tiene.</param>
 public record UsuarioActual(long Id, string Nombre, string Email, IReadOnlyList<string> Roles, bool DebeCambiarPassword = false,
@@ -21,8 +21,8 @@ public record UsuarioActual(long Id, string Nombre, string Email, IReadOnlyList<
 public record RespuestaLogin(string Token, DateTime Expira, UsuarioActual Usuario);
 
 public record SolicitudCambiarPassword(
-    [Required(ErrorMessage = "Ingresa tu contraseña actual.")][MaxLength(100, ErrorMessage = "La contraseña admite hasta 100 caracteres.")] string PasswordActual,
-    [Required(ErrorMessage = "Ingresa la nueva contraseña.")][MinLength(8, ErrorMessage = "La nueva contraseña debe tener al menos 8 caracteres.")][MaxLength(100, ErrorMessage = "La nueva contraseña admite hasta 100 caracteres.")] string PasswordNueva);
+    [Required(ErrorMessage = "Escribe tu contraseña actual.")][MaxLength(100, ErrorMessage = "La contraseña admite hasta 100 caracteres.")] string PasswordActual,
+    [Required(ErrorMessage = "Escribe la nueva contraseña.")][MinLength(8, ErrorMessage = "La nueva contraseña debe tener al menos 8 caracteres.")][MaxLength(100, ErrorMessage = "La nueva contraseña admite hasta 100 caracteres.")] string PasswordNueva);
 
 /// <summary>Inicio de sesión con correo y contraseña; entrega un token JWT.</summary>
 [ApiController]
@@ -66,7 +66,7 @@ public class AuthController(
 
         var datos = new RespuestaLogin(token, expira, await ActualAsync(usuario, roles));
         var mensaje = usuario.DebeCambiarPassword
-            ? "Ingresaste con una contraseña temporal: crea tu propia contraseña para continuar."
+            ? "Accediste con una contraseña temporal: crea tu propia contraseña para continuar."
             : $"Bienvenido, {usuario.Nombre}.";
         return Ok(ResponseData.Ok(datos, mensaje));
     }
