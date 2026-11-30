@@ -109,7 +109,7 @@ public class EventosTests(FabricaApiPruebas fabrica) : IClassFixture<FabricaApiP
             Evento("Salida lejana", pronto.AddDays(30), 6, true) with { Tipo = "salida" })).LeerAsync<EventoDto>();
 
         Assert.Equal(EventosController.TextoAvisoDistrito, salida.Datos!.Aviso);
-        Assert.Contains("Art. 65", salida.Mensaje);
+        Assert.Contains("Art. 71", salida.Mensaje);
         Assert.Null(lejana.Datos!.Aviso);
     }
 }

@@ -114,7 +114,7 @@ export class CentroNotificaciones {
     const ahora = new Date();
     const manana = aFechaIso(new Date(hoy().getTime() + DIA));
 
-    // Actividades de los próximos 7 días y salidas que hay que informar al distrito (Art. 65).
+    // Actividades de los próximos 7 días y salidas que hay que informar al distrito (Art. 71).
     for (const e of this.resumen.proximos()) {
       const inicio = new Date(e.inicio);
       if (inicio.getTime() - ahora.getTime() <= 7 * DIA) {

@@ -169,8 +169,7 @@
     <ul class="insignias" aria-label="Respaldo">
       @for (i of insignias; track i.texto; let n = $index) {
         <li class="aparece" [style.--i]="n">
-          <mat-icon>{{ i.icono }}</mat-icon
-          >{{ i.texto }}
+          <mat-icon>{{ i.icono }}</mat-icon>{{ i.texto }}
         </li>
       }
     </ul>

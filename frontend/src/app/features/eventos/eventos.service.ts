@@ -22,7 +22,7 @@ export class EventosService {
     return this.http.get<Evento[]>(`${BASE}/proximos`, { params });
   }
 
-  /** Sin mensaje automático: la página avisa (con el recordatorio del Art. 65 si corresponde). */
+  /** Sin mensaje automático: la página avisa (con el recordatorio del Art. 71 si corresponde). */
   crear(datos: SolicitudEvento): Observable<Evento> {
     return this.http.post<Evento>(BASE, datos);
   }

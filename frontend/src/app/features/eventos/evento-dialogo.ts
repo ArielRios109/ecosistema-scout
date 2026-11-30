@@ -174,7 +174,12 @@ export interface DatosEventoDialogo {
           @if (avisoSalida()) {
             <p class="aviso flex items-center gap-2 m-0 p-3">
               <mat-icon>campaign</mat-icon>
-              Recuerda informar la salida al distrito con 15 días de anticipación (Art. 65).
+              Recuerda informar la salida al distrito con 15 días consecutivos de anticipación{{
+                formulario.getRawValue().tipo === 'salida'
+                  ? ''
+                  : ' y avisar a Bomberos, CONAF y al servicio de salud'
+              }}
+              (Art. 71).
             </p>
           }
         </form>
@@ -283,7 +288,7 @@ export class EventoDialogo {
   /** Salida o excursión que empieza en menos de 15 días. */
   protected avisoSalida(): boolean {
     const { tipo, fechaInicio, estado } = this.formulario.getRawValue();
-    if (!fechaInicio || !['salida', 'excursion'].includes(tipo)) return false;
+    if (!fechaInicio || !['salida', 'excursion', 'campamento'].includes(tipo)) return false;
     if (!['preparacion', 'confirmado'].includes(estado)) return false;
     const dias = (fechaInicio.getTime() - new Date().setHours(0, 0, 0, 0)) / 86_400_000;
     return dias >= 0 && dias < 15;

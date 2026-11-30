@@ -22,7 +22,7 @@ export interface Evento {
   createdAt: string;
   updatedAt: string;
   puedeEditar: boolean;
-  /** Recordatorio del Art. 65 para salidas y excursiones con menos de 15 días. */
+  /** Recordatorio del Art. 71 para salidas, excursiones y campamentos con menos de 15 días. */
   aviso: string | null;
 }
 

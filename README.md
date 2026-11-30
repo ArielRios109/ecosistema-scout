@@ -23,7 +23,7 @@ En los grupos scout la información administrativa vive en planillas, papeles y 
 - **Base**: Inicio de sesión, usuarios, roles acumulables con alcance por cargo y unidad, inicio con alertas según el rol (también en la campana de la barra), configuración del grupo con las reglas del PGS y bitácora de auditoría.
 - **Gestión de Miembros**: Unidades y subgrupos con tamaño por rama, beneficiarios, apoderados y sus vínculos, contactos de emergencia, voluntarios con cargos del catálogo AGSCH, historial de cada beneficiario y la Ficha Médica y de Necesidades Emocionales con el formato oficial de la AGSCH (cifrada, con consentimiento del apoderado, revisión por la unidad y acceso según el PGS).
 - **Inventario**: Ítems con los campos del formulario DAF-FOR-04 y tipos de recurso del PGS (equipo, útil, consumible, contenedor, perecible), préstamos y devoluciones, reservas para actividades, bajas con motivo, exportación a Excel y corte anual.
-- **Eventos**: Calendario propio por mes y semana (lista por día en el celular), filtro por tipo, alcance por unidad y aviso de salidas al distrito con 15 días de anticipación (Art. 65).
+- **Eventos**: Calendario propio por mes y semana (lista por día en el celular), filtro por tipo, alcance por unidad y aviso de salidas al distrito con 15 días consecutivos de anticipación (Reglamento, Art. 71).
 - **Financiamiento**: Plan de cuentas, ingresos y egresos con comprobante correlativo, centros de costo, cuotas y cargos por beneficiario, estado de cuenta y libro de control mensual.
 - **Portal de pagos**: Vista del apoderado con sus cargos, datos bancarios del grupo, informe de transferencias con comprobante, revisión por tesorería y recibo en PDF. Solo transferencias; sin pago en línea.
 

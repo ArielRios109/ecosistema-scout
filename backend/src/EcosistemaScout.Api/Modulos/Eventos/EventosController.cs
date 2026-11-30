@@ -10,7 +10,7 @@ namespace EcosistemaScout.Api.Modulos.Eventos;
 
 public record UnidadEvento(long Id, string Nombre, string Rama);
 
-/// <param name="Aviso">Recordatorio del Art. 65 si es una salida o excursión con menos de 15 días de anticipación.</param>
+/// <param name="Aviso">Recordatorio del Art. 71 si es una salida, excursión o campamento con menos de 15 días consecutivos de anticipación.</param>
 public record EventoDto(
     long Id, string Titulo, string Tipo, DateTime Inicio, DateTime Fin, string? Lugar, bool DeTodoElGrupo,
     IReadOnlyList<UnidadEvento> Unidades, long? ResponsableId, string? Responsable, string Estado, string? Descripcion,
@@ -37,9 +37,13 @@ public record SolicitudEvento(
 [Authorize(Policy = Politicas.Eventos)]
 public class EventosController(AppDbContext db, IUsuarioActual usuarioActual, ServicioAccesoEventos accesoEventos) : ControllerBase
 {
-    /// <summary>Días de anticipación con que se informa una salida al distrito (Art. 65).</summary>
+    /// <summary>Días consecutivos de anticipación con que se informa una salida al distrito (Reglamento, Art. 71).</summary>
     public const int DiasAvisoDistrito = 15;
-    public const string TextoAvisoDistrito = "Recuerda informar la salida al distrito con 15 días de anticipación (Art. 65).";
+    public const string TextoAvisoDistrito =
+        "Recuerda informar la salida al distrito con 15 días consecutivos de anticipación, con el lugar y un contacto de emergencia (Art. 71).";
+    /// <summary>En excursiones y campamentos se avisa además a Bomberos, CONAF y al servicio de salud (Art. 71).</summary>
+    public const string TextoAvisoExcursion =
+        "Recuerda informar la salida al distrito y avisar a Bomberos, CONAF y al servicio de salud con 15 días consecutivos de anticipación (Art. 71).";
 
     /// <summary>Eventos que se cruzan con el rango (incluye los de varios días que empiezan antes o terminan después).</summary>
     [HttpGet]
@@ -156,9 +160,9 @@ public class EventosController(AppDbContext db, IUsuarioActual usuarioActual, Se
         return null;
     }
 
-    /// <summary>Recordatorio del Art. 65 para salidas y excursiones pendientes que empiezan en menos de 15 días.</summary>
+    /// <summary>Recordatorio del Art. 71 para salidas, excursiones y campamentos pendientes que empiezan en menos de 15 días.</summary>
     public static bool RequiereAvisoDistrito(string tipo, string estado, DateTime inicio, DateTime ahora) =>
-        tipo is TiposEvento.Salida or TiposEvento.Excursion
+        tipo is TiposEvento.Salida or TiposEvento.Excursion or TiposEvento.Campamento
         && estado is EstadosEvento.Preparacion or EstadosEvento.Confirmado
         && inicio >= ahora && inicio < ahora.Date.AddDays(DiasAvisoDistrito);
 
@@ -182,7 +186,9 @@ public class EventosController(AppDbContext db, IUsuarioActual usuarioActual, Se
         return filas.Select(e => new EventoDto(e.Id, e.Titulo, e.Tipo, e.Inicio, e.Fin, e.Lugar, e.DeTodoElGrupo, e.Unidades,
             e.ResponsableId, e.Responsable, e.Estado, e.Descripcion, e.CreadoPor, e.CreatedAt, e.UpdatedAt,
             acceso.PuedeEditar(e.DeTodoElGrupo, e.Unidades.Select(u => u.Id)),
-            RequiereAvisoDistrito(e.Tipo, e.Estado, e.Inicio, ahora) ? TextoAvisoDistrito : null)).ToList();
+            RequiereAvisoDistrito(e.Tipo, e.Estado, e.Inicio, ahora)
+                ? (e.Tipo == TiposEvento.Salida ? TextoAvisoDistrito : TextoAvisoExcursion)
+                : null)).ToList();
     }
 
     private ObjectResult SinPermiso(string mensaje) => StatusCode(StatusCodes.Status403Forbidden, ResponseData.Error(mensaje));

@@ -140,7 +140,7 @@ export class Landing {
       alt: 'Calendario mensual de eventos con colores por tipo de actividad',
       puntos: [
         'Vista de mes y de semana, y lista por día en el celular.',
-        'Recuerda informar las salidas al distrito con 15 días de anticipación (Art. 65).',
+        'Recuerda informar las salidas al distrito con 15 días consecutivos de anticipación (Art. 71).',
         'Cada familia ve las actividades de su hijo o hija y las del grupo.',
       ],
     },
@@ -242,7 +242,7 @@ export class Landing {
     {
       tema: 'Salidas al distrito',
       antes: 'Se recuerdan a última hora',
-      tali: 'Aviso automático 15 días antes (Art. 65)',
+      tali: 'Aviso automático 15 días antes (Art. 71)',
     },
     {
       tema: 'Material del grupo',
@@ -275,7 +275,7 @@ export class Landing {
     {
       ilustracion: 'eventos',
       titulo: 'Eventos',
-      texto: 'Calendario del grupo y de cada unidad, con el aviso del Art. 65.',
+      texto: 'Calendario del grupo y de cada unidad, con el aviso de salidas del Art. 71.',
     },
     {
       ilustracion: 'finanzas',
@@ -285,7 +285,7 @@ export class Landing {
     },
     {
       icono: 'payments',
-      titulo: 'Portal de apoderados',
+      titulo: 'Portal de familias',
       texto: 'Estado de cuenta e informe de transferencias.',
       proximamente: true,
     },
