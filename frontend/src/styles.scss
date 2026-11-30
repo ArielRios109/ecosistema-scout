@@ -119,3 +119,9 @@ app-root {
   align-items: center;
   gap: 12px;
 }
+
+// Panel de notificaciones de la campana: más ancho que un menú común.
+.menu-notificaciones.mat-mdc-menu-panel {
+  max-width: none;
+  border-radius: 20px;
+}

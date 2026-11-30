@@ -17,6 +17,8 @@ import { PaginadorEspanol } from '../../core/i18n/paginador-es';
 import { Avatar } from '../../shared/avatar/avatar';
 import { Icono } from '../../shared/icono/icono';
 import { ResumenInicioService } from '../../features/inicio/resumen-inicio.service';
+import { CentroNotificaciones } from '../../features/notificaciones/centro-notificaciones';
+import { PanelNotificaciones } from '../../features/notificaciones/panel-notificaciones';
 
 interface EnlaceMenu {
   ruta: string;
@@ -47,6 +49,7 @@ const ENLACES: EnlaceMenu[] = [
 @Component({
   selector: 'app-shell',
   imports: [
+    PanelNotificaciones,
     MatBadgeModule,
     Avatar,
     Icono,
@@ -68,12 +71,8 @@ const ENLACES: EnlaceMenu[] = [
 export class Shell {
   protected readonly auth = inject(Auth);
   private readonly resumen = inject(ResumenInicioService);
-  /** Mismas alertas del inicio, solo las de módulos a los que la persona puede entrar. */
-  protected readonly alertas = computed(() =>
-    this.resumen
-      .alertas()
-      .filter((a) => puedeVerModulo(this.auth.usuario()?.roles ?? [], a.modulo)),
-  );
+  private readonly centro = inject(CentroNotificaciones);
+  protected readonly sinLeer = this.centro.sinLeer;
 
   /** Nombre del grupo junto a la marca (se oculta en pantallas chicas). */
   protected readonly grupo = computed(() => this.resumen.resumen()?.grupo ?? null);
@@ -85,7 +84,7 @@ export class Shell {
         filter((e) => e instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
-      .subscribe(() => this.resumen.cargar());
+      .subscribe(() => this.centro.cargar());
   }
 
   protected readonly esMovil = toSignal(
