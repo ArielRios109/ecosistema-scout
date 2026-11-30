@@ -12,26 +12,26 @@ export const MIEMBROS_ROUTES: Routes = [
       {
         path: 'beneficiarios',
         loadComponent: () => import('./beneficiarios/beneficiarios').then((m) => m.Beneficiarios),
-        title: 'Beneficiarios · Talí',
+        title: 'Beneficiarias y beneficiarios · Talí',
       },
       {
         path: 'beneficiarios/nuevo',
         loadComponent: () => import('./beneficiarios/inscripcion').then((m) => m.Inscripcion),
         canDeactivate: [cambiosSinGuardarGuard],
-        title: 'Inscribir beneficiario · Talí',
+        title: 'Inscripción · Talí',
       },
       {
         path: 'beneficiarios/:id/editar',
         loadComponent: () =>
           import('./beneficiarios/editar-beneficiario').then((m) => m.EditarBeneficiario),
         canDeactivate: [cambiosSinGuardarGuard],
-        title: 'Editar beneficiario · Talí',
+        title: 'Editar datos · Talí',
       },
       {
         path: 'beneficiarios/:id',
         loadComponent: () =>
           import('./beneficiarios/beneficiario-detalle').then((m) => m.BeneficiarioDetalle),
-        title: 'Ficha del beneficiario · Talí',
+        title: 'Ficha personal · Talí',
       },
       {
         path: 'unidades',
@@ -41,7 +41,7 @@ export const MIEMBROS_ROUTES: Routes = [
       {
         path: 'apoderados',
         loadComponent: () => import('./apoderados/apoderados').then((m) => m.Apoderados),
-        title: 'Apoderados · Talí',
+        title: 'Apoderadas y apoderados · Talí',
       },
       {
         path: 'voluntarios',

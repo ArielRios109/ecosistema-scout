@@ -35,9 +35,9 @@ import { EncabezadoPagina } from '../../shared/encabezado-pagina/encabezado-pagi
 })
 export class MiembrosLayout {
   protected readonly pestanas = [
-    { ruta: 'beneficiarios', etiqueta: 'Beneficiarios', icono: 'person' },
-    { ruta: 'unidades', etiqueta: 'Unidades y patrullas', icono: 'tali:unidades' },
-    { ruta: 'apoderados', etiqueta: 'Apoderados', icono: 'family_restroom' },
-    { ruta: 'voluntarios', etiqueta: 'Voluntarios', icono: 'volunteer_activism' },
+    { ruta: 'beneficiarios', etiqueta: 'Beneficiarias y beneficiarios', icono: 'person' },
+    { ruta: 'unidades', etiqueta: 'Unidades y subgrupos', icono: 'tali:unidades' },
+    { ruta: 'apoderados', etiqueta: 'Apoderadas y apoderados', icono: 'family_restroom' },
+    { ruta: 'voluntarios', etiqueta: 'Voluntariado', icono: 'volunteer_activism' },
   ];
 }

@@ -224,8 +224,8 @@ export class CentroNotificaciones {
         ],
         [
           m.sinFicha,
-          'beneficiario sin ficha médica',
-          'beneficiarios sin ficha médica',
+          'persona sin ficha médica',
+          'personas sin ficha médica',
           'medical_information',
           { aviso: 'sin-ficha', ...unidad },
           true,
@@ -248,8 +248,8 @@ export class CentroNotificaciones {
         ],
         [
           m.egresos,
-          'beneficiario en edad de egreso',
-          'beneficiarios en edad de egreso',
+          'persona en edad de egreso',
+          'personas en edad de egreso',
           'school',
           { aviso: 'egreso', ...unidad },
           false,

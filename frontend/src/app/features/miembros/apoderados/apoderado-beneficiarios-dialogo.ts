@@ -14,7 +14,7 @@ import { ApoderadoDetalle } from '../miembros.models';
     <h2 mat-dialog-title>{{ datos.nombres }} {{ datos.apellidos }}</h2>
     <mat-dialog-content>
       @if (datos.beneficiarios.length === 0) {
-        <p class="texto-secundario m-0">No tiene beneficiarios vinculados.</p>
+        <p class="texto-secundario m-0">Aún no tiene niñas, niños ni jóvenes vinculados.</p>
       } @else {
         <mat-nav-list>
           @for (b of datos.beneficiarios; track b.beneficiarioId) {

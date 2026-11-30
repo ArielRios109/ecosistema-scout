@@ -4,7 +4,7 @@
     <p class="institucion m-0">Asociación de Guías y Scouts de Chile</p>
     <h2 class="m-0">Ficha Médica y de Necesidades Emocionales</h2>
     <p class="nota m-0">
-      Información confidencial. Solo la ven el apoderado y los dirigentes que corresponden.
+      Información confidencial. Solo la ven la familia y el equipo de dirigentes que corresponde.
     </p>
   </header>
 
@@ -66,8 +66,7 @@
   @for (bloque of bloques.slice(1); track bloque.titulo) {
     <section class="bloque">
       <h3>
-        <span class="numero">{{ bloque.numero }}</span
-        >{{ bloque.titulo }}
+        <span class="numero">{{ bloque.numero }}</span>{{ bloque.titulo }}
       </h3>
       <table>
         @for (campo of bloque.campos; track campo.clave) {
@@ -86,7 +85,7 @@
       }}</span>
     </div>
     <div>
-      <span class="etiqueta-firma">Consentimiento del apoderado</span>
+      <span class="etiqueta-firma">Consentimiento de la familia</span>
       @if (consentimiento(); as control) {
         <mat-checkbox [formControl]="control" class="consentimiento">
           Doy fe de que la información es real y autorizo su uso por el equipo de dirigentes.

@@ -144,7 +144,7 @@ export class Apoderados implements OnInit {
       .ejecutar(
         {
           tipo: 'eliminar',
-          titulo: 'Eliminar apoderado',
+          titulo: 'Eliminar apoderada o apoderado',
           mensaje: `Se eliminarán los datos de ${apoderado.nombres} ${apoderado.apellidos}. Esta acción no se puede deshacer.`,
           confirmar: 'Eliminar',
         },

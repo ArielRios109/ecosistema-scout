@@ -92,7 +92,7 @@ export class BeneficiarioDetalle {
         {
           titulo: 'Revocar autorización',
           mensaje:
-            'Desde hoy no se podrán usar imágenes ni la voz del beneficiario. Queda registrado en la bitácora.',
+            'Desde hoy no se podrán usar imágenes ni la voz de esta persona. Queda registrado en la bitácora.',
           confirmar: 'Revocar',
           peligroso: true,
         },

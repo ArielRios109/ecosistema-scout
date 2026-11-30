@@ -139,7 +139,7 @@ export class Inscripcion implements ConCambiosSinGuardar {
 
   protected nombreCompleto(): string {
     const { nombres, apellidos } = this.formulario.controls.personales.getRawValue();
-    return `${nombres ?? ''} ${apellidos ?? ''}`.trim() || 'el beneficiario';
+    return `${nombres ?? ''} ${apellidos ?? ''}`.trim() || 'esta persona';
   }
 
   protected unidadElegida(): string {

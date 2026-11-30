@@ -70,8 +70,12 @@
       <mat-card appearance="outlined">
         <mat-card-header>
           <mat-icon matCardAvatar>groups</mat-icon>
-          <mat-card-title>{{ m.beneficiariosActivos }} beneficiarios activos</mat-card-title>
-          <mat-card-subtitle>{{ m.voluntarios }} voluntarios con cargo vigente</mat-card-subtitle>
+          <mat-card-title
+            >{{ m.beneficiariosActivos }} beneficiarias y beneficiarios activos</mat-card-title
+          >
+          <mat-card-subtitle
+            >{{ m.voluntarios }} personas del voluntariado con cargo vigente</mat-card-subtitle
+          >
         </mat-card-header>
         <mat-card-content>
           <ul class="lista-simple mt-2">
@@ -84,9 +88,7 @@
         </mat-card-content>
         @if (puedeEntrar('miembros')) {
           <mat-card-actions
-            ><a mat-button routerLink="/miembros/beneficiarios"
-              >Ver beneficiarios</a
-            ></mat-card-actions
+            ><a mat-button routerLink="/miembros/beneficiarios">Ver listado</a></mat-card-actions
           >
         }
       </mat-card>
@@ -95,7 +97,7 @@
         <mat-card-header>
           <img matCardAvatar class="ficha" src="iconos/ficha/unidades.svg" alt="" />
           <mat-card-title>Cupos por unidad</mat-card-title>
-          <mat-card-subtitle>Beneficiarios activos y cupo máximo de cada unidad</mat-card-subtitle>
+          <mat-card-subtitle>Integrantes activos y cupo máximo de cada unidad</mat-card-subtitle>
         </mat-card-header>
         <mat-card-content>
           <ul class="lista-simple mt-2">

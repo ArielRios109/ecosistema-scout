@@ -45,7 +45,9 @@ export interface ResultadoVinculo {
     MatIconModule,
   ],
   template: `
-    <h2 mat-dialog-title>{{ datos.vinculo ? 'Editar vínculo' : 'Vincular apoderado' }}</h2>
+    <h2 mat-dialog-title>
+      {{ datos.vinculo ? 'Editar vínculo' : 'Vincular apoderada o apoderado' }}
+    </h2>
     <mat-dialog-content>
       <form
         [formGroup]="formulario"
@@ -60,7 +62,7 @@ export interface ResultadoVinculo {
           </p>
         } @else {
           <mat-form-field appearance="outline">
-            <mat-label>Buscar apoderado</mat-label>
+            <mat-label>Buscar apoderada o apoderado</mat-label>
             <mat-icon matPrefix>search</mat-icon>
             <input
               matInput
@@ -84,7 +86,7 @@ export interface ResultadoVinculo {
               formulario.controls.apoderadoId.touched && formulario.controls.apoderadoId.invalid
             ) {
               <mat-hint class="texto-error"
-                >Elige un apoderado de la lista o registra uno nuevo.</mat-hint
+                >Elige a una persona de la lista o registra una nueva.</mat-hint
               >
             }
           </mat-form-field>
@@ -103,7 +105,7 @@ export interface ResultadoVinculo {
           </mat-select>
           <mat-error>Indica el parentesco.</mat-error>
         </mat-form-field>
-        <mat-checkbox formControlName="esPrincipal">Apoderado principal</mat-checkbox>
+        <mat-checkbox formControlName="esPrincipal">Apoderada o apoderado principal</mat-checkbox>
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">

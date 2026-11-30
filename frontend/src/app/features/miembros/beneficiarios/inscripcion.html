@@ -2,7 +2,7 @@
   <mat-icon>arrow_back</mat-icon>
   Volver al listado
 </a>
-<h2 class="titulo-grande m-0 mb-3">Inscribir beneficiario</h2>
+<h2 class="titulo-grande m-0 mb-3">Inscribir a una niña, niño o joven</h2>
 
 <mat-stepper linear [orientation]="esMovil() ? 'vertical' : 'horizontal'" #stepper>
   <!-- 1. RUT -->
@@ -12,7 +12,7 @@
         Primero revisamos que el RUT sea válido y que no esté inscrito.
       </p>
       <mat-form-field appearance="outline" class="campo-rut">
-        <mat-label>RUT del beneficiario</mat-label>
+        <mat-label>RUT</mat-label>
         <input
           matInput
           formControlName="rut"
@@ -85,7 +85,7 @@
   <mat-step label="Apoderados y contactos" [optional]="true">
     <div class="paso">
       <div class="flex items-center justify-between gap-2 mt-3">
-        <h3 class="subtitulo m-0">Apoderados</h3>
+        <h3 class="subtitulo m-0">Apoderadas y apoderados</h3>
         <button mat-stroked-button type="button" (click)="agregarApoderado()">
           <mat-icon>add_link</mat-icon>
           Agregar apoderado
@@ -234,7 +234,7 @@
     <div class="paso">
       <dl class="resumen mt-3">
         <div>
-          <dt>Beneficiario</dt>
+          <dt>Niña, niño o joven</dt>
           <dd>{{ nombreCompleto() }} · {{ rut.value }}</dd>
         </div>
         <div>
@@ -242,7 +242,7 @@
           <dd>{{ unidadElegida() }}</dd>
         </div>
         <div>
-          <dt>Apoderados</dt>
+          <dt>Apoderadas y apoderados</dt>
           <dd>
             @for (a of apoderados(); track $index) {
               <span class="bloque"

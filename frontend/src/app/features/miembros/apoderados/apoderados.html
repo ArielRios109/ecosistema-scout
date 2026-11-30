@@ -17,7 +17,7 @@
   <mat-menu #menu="matMenu">
     <button mat-menu-item (click)="verBeneficiarios(a)">
       <mat-icon>groups</mat-icon>
-      <span>Ver beneficiarios</span>
+      <span>Ver a quiénes representa</span>
     </button>
     <button mat-menu-item (click)="editar(a)">
       <mat-icon>edit</mat-icon>
@@ -97,7 +97,7 @@
       </ng-container>
 
       <ng-container matColumnDef="beneficiarios">
-        <th mat-header-cell *matHeaderCellDef>Beneficiarios</th>
+        <th mat-header-cell *matHeaderCellDef>Representa a</th>
         <td mat-cell *matCellDef="let a">{{ a.beneficiarios }}</td>
       </ng-container>
 
