@@ -19,7 +19,7 @@ export const ROLES_POR_MODULO: Record<Modulo, readonly string[]> = {
   miembros: [ROLES.administrador, ROLES.dirigente],
   inventario: [ROLES.administrador, ROLES.tesoreria, ROLES.dirigente, ROLES.revisor],
   eventos: [ROLES.administrador, ROLES.tesoreria, ROLES.dirigente, ROLES.apoderado, ROLES.revisor],
-  finanzas: [ROLES.administrador, ROLES.tesoreria, ROLES.revisor],
+  finanzas: [ROLES.administrador, ROLES.tesoreria, ROLES.dirigente, ROLES.revisor],
   portal: [ROLES.administrador, ROLES.tesoreria, ROLES.apoderado],
   administracion: [ROLES.administrador],
 };
