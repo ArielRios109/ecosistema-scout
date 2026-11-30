@@ -91,7 +91,7 @@ export class Landing {
     { valor: 6, texto: 'ramas con sus subgrupos', icono: 'diversity_3' },
     { valor: 15, texto: 'bloques de la ficha AGSCH', icono: 'medical_information' },
     { valor: 13, texto: 'cargos del Reglamento', icono: 'badge' },
-    { valor: 5, texto: 'roles con su propio acceso', icono: 'shield_person' },
+    { valor: 5, texto: 'perfiles con su propio acceso', icono: 'shield_person' },
   ];
 
   protected readonly navegacion = [
@@ -109,13 +109,13 @@ export class Landing {
     },
     {
       icono: 'forum',
-      titulo: 'Avisos perdidos en el chat',
-      texto: 'Fichas, autorizaciones y salidas se piden y se pierden en WhatsApp.',
+      titulo: 'Avisos que se pierden en el chat',
+      texto: 'Fichas, autorizaciones y salidas se piden por WhatsApp y quedan perdidas.',
     },
     {
       icono: 'folder_off',
       titulo: 'Papeles que se extravían',
-      texto: 'Fichas médicas en carpetas o en celulares personales, sin respaldo ni control.',
+      texto: 'Fichas médicas en carpetas o en celulares personales, sin respaldo ni orden.',
     },
   ];
 
@@ -123,13 +123,14 @@ export class Landing {
     {
       icono: 'medical_information',
       titulo: 'La ficha médica oficial, completa y protegida',
-      texto: 'El formato de la AGSCH, por pasos, que el apoderado llena desde su celular.',
+      texto:
+        'El formato de la AGSCH, que las familias llenan desde el celular y que se imprime igual que el papel.',
       imagen: 'img/landing/ficha.webp',
-      alt: 'Formulario por pasos de la ficha médica con preguntas Sí, No, S/I y N/A',
+      alt: 'Ficha médica por pasos, con preguntas Sí, No, S/I y N/A',
       puntos: [
-        'Los 15 bloques del formato AGSCH, con el "Especifique" solo cuando corresponde.',
-        'El apoderado da su consentimiento y la unidad la revisa, con nombre y fecha.',
-        'Cifrada y visible solo para el apoderado y los dirigentes que corresponde.',
+        'Los 15 bloques del formato oficial, con el "Especifique" solo cuando corresponde.',
+        'La familia da su consentimiento y el equipo de la unidad la revisa.',
+        'Solo la ven la familia y el equipo de dirigentes que corresponde.',
       ],
     },
     {
@@ -137,23 +138,23 @@ export class Landing {
       titulo: 'Las actividades del grupo en un calendario',
       texto: 'Días de actividades, salidas, excursiones y campamentos del grupo y de cada unidad.',
       imagen: 'img/landing/eventos.webp',
-      alt: 'Calendario mensual de eventos con colores por tipo de actividad',
+      alt: 'Calendario del mes con las actividades de colores según su tipo',
       puntos: [
-        'Vista de mes y de semana, y lista por día en el celular.',
-        'Recuerda informar las salidas al distrito con 15 días consecutivos de anticipación (Art. 71).',
-        'Cada familia ve las actividades de su hijo o hija y las del grupo.',
+        'Vista de mes y de semana, y una lista por día en el celular.',
+        'Te recuerda informar las salidas al distrito con 15 días consecutivos de anticipación (Art. 71).',
+        'Cada familia ve las actividades de sus hijas e hijos y las del grupo.',
       ],
     },
     {
       icono: 'inventory_2',
-      titulo: 'El material del grupo, siempre ubicable',
+      titulo: 'El material del grupo, siempre a mano',
       texto: 'Ítems del grupo y de cada unidad, préstamos, reservas y bajas.',
       imagen: 'img/landing/inventario.webp',
-      alt: 'Listado de préstamos de material con un préstamo vencido destacado',
+      alt: 'Préstamos de material, con uno vencido destacado',
       puntos: [
-        'Préstamos con fecha de devolución y aviso cuando se vencen.',
-        'Perecibles con vencimiento y consumibles con stock mínimo.',
-        'Exporta el inventario con el formato del DAF-FOR-04.',
+        'Sabes quién tiene cada cosa y cuándo debe devolverla.',
+        'Te avisa cuando algo está por vencer o queda poco.',
+        'Prepara el inventario con el formato del DAF-FOR-04.',
       ],
     },
   ];
@@ -161,12 +162,12 @@ export class Landing {
   protected readonly roles: Rol[] = [
     {
       id: 'dirigentes',
-      nombre: 'Dirigentes',
+      nombre: 'Equipo de dirigentes',
       icono: 'hiking',
       puntos: [
-        'Ven su unidad: beneficiarios, fichas, apoderados y material.',
-        'Planifican las actividades y reciben los avisos del PGS.',
-        'Al terminar su cargo, el acceso se cierra solo.',
+        'Ves tu unidad: la niñez y la juventud a tu cargo, sus fichas, sus familias y el material.',
+        'Planificas las actividades y recibes los avisos del PGS a tiempo.',
+        'Cuando termina tu cargo, el acceso se cierra solo.',
       ],
     },
     {
@@ -174,29 +175,29 @@ export class Landing {
       nombre: 'Tesorería y Comité',
       icono: 'account_balance',
       puntos: [
-        'Inventario con préstamos, bajas y el formato DAF-FOR-04.',
-        'Consultan el calendario y las cifras del grupo.',
-        'Próximamente: cuotas, ingresos y egresos y el libro mensual.',
+        'Llevas el inventario con préstamos, bajas y el formato DAF-FOR-04.',
+        'Consultas el calendario y las cifras del grupo.',
+        'Muy pronto: cuotas, ingresos, egresos y el libro mensual.',
       ],
     },
     {
-      id: 'apoderados',
-      nombre: 'Apoderados',
+      id: 'familias',
+      nombre: 'Familias',
       icono: 'family_restroom',
       puntos: [
-        'Llenan y actualizan la ficha médica desde el celular.',
-        'Ven las actividades de sus hijos y del grupo.',
-        'Reciben avisos cuando falta algo, sin depender del chat.',
+        'Llenas y actualizas la ficha médica desde el celular.',
+        'Ves las actividades de tus hijas e hijos y las del grupo.',
+        'Te avisamos cuando falta algo, sin depender del chat.',
       ],
     },
     {
       id: 'administracion',
-      nombre: 'Administración',
+      nombre: 'Administración del grupo',
       icono: 'admin_panel_settings',
       puntos: [
-        'Cuentas con roles y cargos de la AGSCH.',
-        'Reglas del PGS configurables: cupos, edades y vigencias.',
-        'Bitácora de cada cambio y de cada lectura de una ficha.',
+        'Das acceso a cada persona según su cargo en la AGSCH.',
+        'Ajustas las reglas del PGS a tu grupo: cupos, edades y vigencias.',
+        'Sabes quién vio o cambió cada ficha y cuándo.',
       ],
     },
   ];
@@ -207,52 +208,52 @@ export class Landing {
     { icono: 'gavel', texto: 'Reglas del PGS' },
     { icono: 'description', texto: 'Formularios DAF-FOR' },
     { icono: 'medical_information', texto: 'Ficha oficial AGSCH' },
-    { icono: 'lock', texto: 'Datos de menores cifrados' },
+    { icono: 'lock', texto: 'Datos de la niñez protegidos' },
   ];
 
   protected readonly proteccion: Tarjeta[] = [
     {
       icono: 'lock',
-      titulo: 'Ficha cifrada',
-      texto: 'Los datos de salud se guardan cifrados en la base de datos.',
+      titulo: 'Fichas protegidas',
+      texto: 'La información de salud se guarda protegida y nadie ajeno puede leerla.',
     },
     {
       icono: 'visibility_lock',
-      titulo: 'Mínimo acceso',
+      titulo: 'Cada quien ve lo suyo',
       texto: 'Cada cargo ve solo lo que le corresponde según el Reglamento.',
     },
     {
       icono: 'history',
-      titulo: 'Bitácora',
-      texto: 'Cada lectura y cada cambio queda registrado con quién y cuándo.',
+      titulo: 'Todo queda registrado',
+      texto: 'Sabes quién vio o cambió algo, y cuándo.',
     },
   ];
 
   protected readonly comparacion = [
     {
       tema: 'Ficha médica',
-      antes: 'Foto en un celular o papel en una carpeta',
-      tali: 'Formato AGSCH cifrado, con vigencia y revisión',
+      antes: 'Una foto en un celular o un papel en una carpeta',
+      tali: 'El formato oficial, protegido, con vigencia y revisión',
     },
     {
       tema: 'Autorizaciones y avisos',
       antes: 'Mensajes que se pierden en el grupo',
-      tali: 'Alertas en el inicio, con acceso directo',
+      tali: 'Avisos en el inicio, con acceso directo',
     },
     {
       tema: 'Salidas al distrito',
       antes: 'Se recuerdan a última hora',
-      tali: 'Aviso automático 15 días antes (Art. 71)',
+      tali: 'Recordatorio 15 días antes (Art. 71)',
     },
     {
       tema: 'Material del grupo',
       antes: 'Nadie sabe quién tiene la carpa',
-      tali: 'Préstamos con devolución y vencimientos',
+      tali: 'Préstamos con fecha de devolución y avisos',
     },
     {
       tema: 'Acceso a los datos',
       antes: 'Cualquiera con el enlace de la planilla',
-      tali: 'Cada cargo ve solo lo suyo, con bitácora',
+      tali: 'Cada cargo ve solo lo suyo, y todo queda registrado',
     },
   ];
 
@@ -260,12 +261,12 @@ export class Landing {
     {
       ilustracion: 'unidades',
       titulo: 'Miembros',
-      texto: 'Beneficiarios, unidades, apoderados y voluntarios con sus cargos.',
+      texto: 'Niñas, niños y jóvenes, unidades, familias y el equipo de dirigentes con sus cargos.',
     },
     {
       ilustracion: 'ficha-medica',
       titulo: 'Ficha médica',
-      texto: 'Formato oficial, cifrada y con aviso cuando vence.',
+      texto: 'El formato oficial, protegido y con aviso cuando vence.',
     },
     {
       ilustracion: 'inventario',
@@ -275,65 +276,65 @@ export class Landing {
     {
       ilustracion: 'eventos',
       titulo: 'Eventos',
-      texto: 'Calendario del grupo y de cada unidad, con el aviso de salidas del Art. 71.',
+      texto: 'El calendario del grupo y de cada unidad, con el aviso de salidas del Art. 71.',
     },
     {
       ilustracion: 'finanzas',
       titulo: 'Finanzas',
-      texto: 'Cuotas, ingresos y egresos y libro de control mensual.',
+      texto: 'Cuotas, ingresos, egresos y el libro de control mensual.',
       proximamente: true,
     },
     {
       icono: 'payments',
       titulo: 'Portal de familias',
-      texto: 'Estado de cuenta e informe de transferencias.',
+      texto: 'Cuotas al día y aviso de transferencias desde el celular.',
       proximamente: true,
     },
   ];
 
   protected readonly pasos: Tarjeta[] = [
     {
-      icono: 'dns',
-      titulo: 'Se instala con Docker',
-      texto: 'En un servidor del grupo o de su institución, con un solo comando.',
+      icono: 'support_agent',
+      titulo: 'Te ayudamos a empezar',
+      texto: 'Configuramos Talí con tu grupo y cargamos sus unidades y su equipo.',
     },
     {
       icono: 'shield_person',
-      titulo: 'Los datos son del grupo',
-      texto: 'Cada grupo tiene su propia base de datos: nadie más la ve ni la usa.',
+      titulo: 'Los datos son de tu grupo',
+      texto: 'Cada grupo tiene su propio espacio: nadie más ve ni usa su información.',
     },
     {
       icono: 'login',
-      titulo: 'Cada uno con su cuenta',
-      texto: 'Dirigentes, tesorería y apoderados entran y ven solo lo suyo.',
+      titulo: 'Cada persona con su cuenta',
+      texto: 'El equipo de dirigentes, la tesorería y las familias acceden y ven solo lo suyo.',
     },
   ];
 
   protected readonly preguntas = [
     {
-      pregunta: '¿Dónde quedan los datos del grupo?',
+      pregunta: '¿Dónde queda la información de mi grupo?',
       respuesta:
-        'En la base de datos del propio grupo, instalada en un servidor que el grupo elige. Talí no comparte ni usa esos datos, y la información de salud se guarda cifrada.',
+        'En un espacio propio de tu grupo. Talí no la comparte ni la usa para nada más, y la información de salud se guarda protegida.',
     },
     {
       pregunta: '¿Sirve para cualquier grupo de la AGSCH?',
       respuesta:
-        'Sí. Trae las seis ramas con sus subgrupos y el catálogo de cargos del Reglamento, y los límites del PGS (cupos, edades, vigencias) se ajustan a cada grupo.',
+        'Sí. Incluye las seis ramas con sus subgrupos y los cargos del Reglamento, y las reglas del PGS (cupos, edades y vigencias) se ajustan a tu grupo.',
     },
     {
       pregunta: '¿Funciona en el celular?',
       respuesta:
-        'Sí. Está pensado primero para el celular: los apoderados llenan la ficha y revisan las actividades desde el teléfono, sin instalar nada.',
+        'Sí. Está pensado primero para el celular: las familias llenan la ficha y revisan las actividades desde el teléfono, sin instalar nada.',
     },
     {
       pregunta: '¿Cuánto cuesta?',
       respuesta:
-        'Estamos en etapa piloto con grupos de la AGSCH. Escríbenos y conversamos cómo implementarlo en tu grupo.',
+        'Estamos en una etapa piloto con grupos de la AGSCH. Escríbenos y conversamos cómo llevarlo a tu grupo.',
     },
     {
       pregunta: '¿Cómo pido una demo?',
       respuesta:
-        'Con el botón "Solicitar demo" se abre un correo desde tu propia cuenta. Te mostramos Talí funcionando con datos de demostración.',
+        'Con el botón "Solicitar demo" se abre un correo desde tu propia cuenta. Te mostramos Talí funcionando con datos de ejemplo.',
     },
   ];
 
