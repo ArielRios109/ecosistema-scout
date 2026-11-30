@@ -87,6 +87,7 @@ export const routes: Routes = [
       // Sin rolGuard: el apoderado llega desde su inicio; la API decide quién puede ver cada ficha.
       {
         path: 'ficha-medica/:id',
+        canDeactivate: [cambiosSinGuardarGuard],
         loadComponent: () =>
           import('./features/miembros/ficha-medica/ficha-medica-pagina').then(
             (m) => m.FichaMedicaPagina,

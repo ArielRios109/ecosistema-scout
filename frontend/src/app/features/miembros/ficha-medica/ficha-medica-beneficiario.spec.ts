@@ -52,7 +52,7 @@ describe('FichaMedicaBeneficiario', () => {
     expect(pagina.textContent).toContain('Completar ficha');
   });
 
-  it('con ficha, muestra las respuestas por bloque y que falta revisarla', async () => {
+  it('con ficha, la muestra como la hoja oficial con sus respuestas y que falta revisarla', async () => {
     const { pagina } = await mostrar({
       ...VACIA,
       existe: true,
@@ -69,7 +69,8 @@ describe('FichaMedicaBeneficiario', () => {
     expect(pagina.textContent).toContain('Antecedentes médicos');
     expect(pagina.textContent).toContain('Penicilina');
     expect(pagina.textContent).toContain('Asma');
-    expect(pagina.textContent).not.toContain('Salud dental');
+    expect(pagina.textContent).toContain('Ficha Médica y de Necesidades Emocionales');
+    expect(pagina.textContent).toContain('Imprimir / Guardar PDF');
     expect(pagina.textContent).toContain('Pendiente de revisión');
     expect(pagina.textContent).toContain('Marcar como revisada');
   });

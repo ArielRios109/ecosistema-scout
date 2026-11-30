@@ -1,0 +1,184 @@
+@let f = ficha();
+<article class="hoja hoja-imprimible" aria-label="Ficha médica con el formato oficial">
+  <header class="hoja-cabecera">
+    <p class="institucion m-0">Asociación de Guías y Scouts de Chile</p>
+    <h2 class="m-0">Ficha Médica y de Necesidades Emocionales</h2>
+    <p class="nota m-0">
+      Información confidencial. Solo la ven el apoderado y los dirigentes que corresponden.
+    </p>
+  </header>
+
+  @if (f.encabezado; as e) {
+    <section class="bloque">
+      <h3><span class="numero">1</span>Datos personales</h3>
+      <table>
+        <tr>
+          <th scope="row">Nombre completo</th>
+          <td class="fijo">{{ e.nombre }}</td>
+        </tr>
+        <tr>
+          <th scope="row">RUN</th>
+          <td class="fijo">{{ e.rut }}</td>
+        </tr>
+        <tr>
+          <th scope="row">Fecha de nacimiento</th>
+          <td class="fijo">{{ e.fechaNacimiento | date: 'dd-MM-yyyy' }} ({{ e.edad }} años)</td>
+        </tr>
+        @for (campo of bloques[0].campos; track campo.clave) {
+          <ng-container *ngTemplateOutlet="fila; context: { $implicit: campo, nivel: 0 }" />
+        }
+      </table>
+    </section>
+    <section class="bloque">
+      <h3><span class="numero">2</span>Datos del grupo</h3>
+      <table>
+        <tr>
+          <th scope="row">Grupo</th>
+          <td class="fijo">{{ e.grupo }}</td>
+        </tr>
+        <tr>
+          <th scope="row">Rama y unidad</th>
+          <td class="fijo">{{ e.rama }} · {{ e.unidad }}</td>
+        </tr>
+        <tr>
+          <th scope="row">Zona y distrito</th>
+          <td class="fijo">{{ e.zona ?? '—' }} · {{ e.distrito ?? '—' }}</td>
+        </tr>
+      </table>
+    </section>
+    <section class="bloque">
+      <h3><span class="numero">3</span>Contactos de emergencia</h3>
+      <table>
+        @for (c of e.contactos; track $index) {
+          <tr>
+            <th scope="row">{{ c.nombre }}{{ c.parentesco ? ' (' + c.parentesco + ')' : '' }}</th>
+            <td class="fijo">{{ c.telefono }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td class="fijo" colspan="2">Sin contactos registrados en Miembros.</td>
+          </tr>
+        }
+      </table>
+    </section>
+  }
+
+  @for (bloque of bloques.slice(1); track bloque.titulo) {
+    <section class="bloque">
+      <h3>
+        <span class="numero">{{ bloque.numero }}</span
+        >{{ bloque.titulo }}
+      </h3>
+      <table>
+        @for (campo of bloque.campos; track campo.clave) {
+          <ng-container *ngTemplateOutlet="fila; context: { $implicit: campo, nivel: 0 }" />
+        }
+      </table>
+    </section>
+  }
+
+  <!-- Firmas: fecha de llenado, consentimiento del apoderado y revisión de la unidad -->
+  <section class="firmas">
+    <div>
+      <span class="etiqueta-firma">Fecha de llenado</span>
+      <span class="linea-firma">{{
+        formulario() ? (hoy | date: 'dd-MM-yyyy') : fechaLlenado()
+      }}</span>
+    </div>
+    <div>
+      <span class="etiqueta-firma">Consentimiento del apoderado</span>
+      @if (consentimiento(); as control) {
+        <mat-checkbox [formControl]="control" class="consentimiento">
+          Doy fe de que la información es real y autorizo su uso por el equipo de dirigentes.
+        </mat-checkbox>
+      } @else {
+        <span class="linea-firma">{{
+          f.consentimientoEl
+            ? f.consentimientoPor + ', ' + (f.consentimientoEl | date: 'dd-MM-yyyy')
+            : 'Pendiente'
+        }}</span>
+      }
+    </div>
+    <div>
+      <span class="etiqueta-firma">Revisada por</span>
+      <span class="linea-firma">{{
+        f.revisadaEl ? f.revisadaPor + ', ' + (f.revisadaEl | date: 'dd-MM-yyyy') : 'Pendiente'
+      }}</span>
+    </div>
+  </section>
+</article>
+
+<!-- Fila de la tabla: pregunta y respuesta; los "Especifique" van en filas debajo, con sangría -->
+<ng-template #fila let-campo let-nivel="nivel">
+  <tr [class.detalle]="nivel > 0">
+    <th scope="row" [style.padding-left.px]="12 + nivel * 20">{{ campo.etiqueta }}</th>
+    <td>
+      @if (formulario()) {
+        @switch (campo.tipo) {
+          @case ('sino') {
+            <mat-radio-group
+              class="opciones"
+              [formControl]="controlDe(campo.clave)"
+              [attr.aria-label]="campo.etiqueta"
+            >
+              @for (r of respuestas; track r.valor) {
+                <mat-radio-button [value]="r.valor">{{ r.etiqueta }}</mat-radio-button>
+              }
+            </mat-radio-group>
+          }
+          @case ('opciones') {
+            <mat-radio-group
+              class="opciones"
+              [formControl]="controlDe(campo.clave)"
+              [attr.aria-label]="campo.etiqueta"
+            >
+              @for (o of campo.opciones; track o.valor) {
+                <mat-radio-button [value]="o.valor">{{ o.etiqueta }}</mat-radio-button>
+              }
+            </mat-radio-group>
+          }
+          @case ('enfermedades') {
+            <div class="casillas" role="group" [attr.aria-label]="campo.etiqueta">
+              @for (o of campo.opciones; track o.valor) {
+                <mat-checkbox
+                  [checked]="marcada(campo.clave, o.valor)"
+                  (change)="alternar(campo.clave, o.valor, $event.checked)"
+                  >{{ o.etiqueta }}</mat-checkbox
+                >
+              }
+            </div>
+          }
+          @case ('texto') {
+            <input
+              matInput
+              class="linea"
+              [formControl]="controlDe(campo.clave)"
+              [attr.aria-label]="campo.etiqueta"
+              [placeholder]="campo.ayuda ?? ''"
+              maxlength="1000"
+            />
+          }
+          @default {
+            <textarea
+              matInput
+              class="linea"
+              cdkTextareaAutosize
+              cdkAutosizeMinRows="1"
+              [formControl]="controlDe(campo.clave)"
+              [attr.aria-label]="campo.etiqueta"
+              [placeholder]="campo.ayuda ?? ''"
+              maxlength="1000"
+            ></textarea>
+          }
+        }
+      } @else {
+        <span class="respuesta">{{ texto(campo) }}</span>
+      }
+    </td>
+  </tr>
+  @if (campo.detalle && muestraDetalle(campo)) {
+    @for (d of campo.detalle; track d.clave) {
+      <ng-container *ngTemplateOutlet="fila; context: { $implicit: d, nivel: nivel + 1 }" />
+    }
+  }
+</ng-template>

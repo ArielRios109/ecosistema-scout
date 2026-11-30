@@ -1,8 +1,9 @@
-import { Component, input, numberAttribute } from '@angular/core';
+import { Component, input, numberAttribute, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { FichaMedicaBeneficiario } from './ficha-medica-beneficiario';
+import { ConCambiosSinGuardar } from '../../../shared/confirmacion/cambios-sin-guardar.guard';
 import { EncabezadoPagina } from '../../../shared/encabezado-pagina/encabezado-pagina';
 
 /**
@@ -24,6 +25,11 @@ import { EncabezadoPagina } from '../../../shared/encabezado-pagina/encabezado-p
     <app-ficha-medica-beneficiario [beneficiarioId]="id()" />
   `,
 })
-export class FichaMedicaPagina {
+export class FichaMedicaPagina implements ConCambiosSinGuardar {
   readonly id = input.required({ transform: numberAttribute });
+  private readonly ficha = viewChild(FichaMedicaBeneficiario);
+
+  tieneCambiosSinGuardar(): boolean {
+    return this.ficha()?.tieneCambiosSinGuardar() ?? false;
+  }
 }

@@ -125,3 +125,18 @@ app-root {
   max-width: none;
   border-radius: 20px;
 }
+
+// Al imprimir la ficha médica solo sale la hoja (sin menú, barra ni botones).
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .hoja-imprimible,
+  .hoja-imprimible * {
+    visibility: visible;
+  }
+  .hoja-imprimible {
+    position: absolute;
+    inset: 0 0 auto;
+  }
+}
