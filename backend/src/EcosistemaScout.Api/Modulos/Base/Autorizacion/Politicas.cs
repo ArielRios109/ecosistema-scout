@@ -29,7 +29,8 @@ public static class Politicas
     {
         [Miembros] = [Roles.Administrador, Roles.Dirigente],
         [Inventario] = [Roles.Administrador, Roles.Tesoreria, Roles.Dirigente, Roles.Revisor],
-        [Finanzas] = [Roles.Administrador, Roles.Tesoreria, Roles.Revisor],
+        // El dirigente entra para que RG y la Presidencia aprueben y RU y AU vean su unidad (PGS 1.1); el detalle lo decide su cargo.
+        [Finanzas] = [Roles.Administrador, Roles.Tesoreria, Roles.Dirigente, Roles.Revisor],
         [Portal] = [Roles.Administrador, Roles.Tesoreria, Roles.Apoderado],
         [Administracion] = [Roles.Administrador],
         [Eventos] = [Roles.Administrador, Roles.Tesoreria, Roles.Dirigente, Roles.Apoderado, Roles.Revisor],

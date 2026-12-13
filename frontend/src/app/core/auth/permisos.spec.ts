@@ -4,7 +4,7 @@ describe('puedeVerModulo', () => {
   const casos: [rol: string, visibles: Modulo[]][] = [
     ['administrador', ['miembros', 'inventario', 'finanzas', 'portal']],
     ['tesoreria', ['inventario', 'finanzas', 'portal']],
-    ['dirigente', ['miembros', 'inventario']],
+    ['dirigente', ['miembros', 'inventario', 'finanzas']],
     ['apoderado', ['portal']],
     ['revisor', ['inventario', 'finanzas']],
   ];
